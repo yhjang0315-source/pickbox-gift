@@ -24,7 +24,7 @@ const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 </head>
 <body>
-  <header class="site"><div class="wrap"><a href="/" class="logo"><span class="dots" aria-hidden="true"><span class="dot on" /><span class="dot on" /><span class="dot on" /><span class="dot" /><span class="dot on" /><span class="dot" /></span>{SITE_NAME}</a></div></header>
+  <header class="site"><div class="wrap"><a href="/" class="logo"><span class="dots" aria-hidden="true"><span class="dot on" /><span class="dot on" /><span class="dot on" /><span class="dot" /><span class="dot on" /><span class="dot" /></span>{SITE_NAME}</a><nav aria-label="사이트"><a href="/c">품목별로 보기</a></nav></div></header>
   <main><div class="wrap"><slot /></div></main>
   <Footer period={period} />
 </body>

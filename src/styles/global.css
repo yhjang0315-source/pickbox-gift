@@ -84,3 +84,6 @@ details.more summary { cursor: pointer; padding: 12px 0; color: var(--cobalt); f
 .example .legend li { display: inline-flex; border: 0; padding: 0; }
 .example ol:not(.legend) li > a { color: var(--ink); font-weight: 650; text-decoration: none; }
 .example ol:not(.legend) li > a:hover { color: var(--cobalt); text-decoration: underline; }
+
+header.site .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+header.site nav a { font-weight: 500; font-size: 15px; color: var(--slate); }

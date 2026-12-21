@@ -32,3 +32,28 @@ export async function renderVerdictPng(v: BrandVerdict, categoryName: string): P
   const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }
+
+export async function renderBingoPng(cells: { cat: string; brand: string }[]): Promise<Uint8Array> {
+  const grid = [...cells.slice(0, 12), null, ...cells.slice(12)];
+  const marked = new Set([0, 6, 12, 18, 24, 2, 9]); // 예시로 몇 칸만 칠한다(대각선 한 줄)
+  const box = (c: { cat: string; brand: string } | null, i: number) => {
+    const on = marked.has(i);
+    return h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 92, height: 92, padding: 7, borderRadius: 8,
+      border: `2px solid ${c ? (on ? COBALT : '#d5dae1') : INK}`, background: c ? (on ? COBALT : '#fff') : INK, color: on || !c ? '#fff' : INK }, c
+      ? [h('div', { display: 'flex', fontSize: 12, color: on ? '#dfe5ff' : SLATE }, c.cat), h('div', { display: 'flex', fontSize: 14, fontWeight: 700, lineHeight: 1.2 }, c.brand)]
+      : [h('div', { display: 'flex', margin: 'auto', fontSize: 20, fontWeight: 700 }, '빙고')]);
+  };
+  const rows = [0, 1, 2, 3, 4].map((r) => h('div', { display: 'flex', gap: 6 }, grid.slice(r * 5, r * 5 + 5).map((c, k) => box(c, r * 5 + k))));
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#fff', fontFamily: 'Pretendard', color: INK }, [
+    h('div', { width: 520, display: 'flex', flexDirection: 'column', margin: '72px 0 64px 72px' }, [
+      h('div', { display: 'flex', fontSize: 28, color: SLATE }, 'AI 여섯 곳이 가장 많이 추천한 브랜드'),
+      h('div', { display: 'flex', fontSize: 72, fontWeight: 700, letterSpacing: -2, lineHeight: 1.15, marginTop: 16, flexDirection: 'column' }, [h('div', { display: 'flex' }, '나는 몇 개나'), h('div', { display: 'flex' }, '써 봤을까?')]),
+      h('div', { display: 'flex', marginTop: 'auto', fontSize: 22, color: SLATE, borderTop: `2px solid ${INK}`, paddingTop: 16, justifyContent: 'space-between' }, [
+        h('div', { display: 'flex' }, SITE_NAME), h('div', { display: 'flex' }, '출처: GenRank.com'),
+      ]),
+    ]),
+    h('div', { display: 'flex', flexDirection: 'column', gap: 6, margin: 'auto 72px auto auto' }, rows),
+  ]);
+  const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
+  return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
+}
