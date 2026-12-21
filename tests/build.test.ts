@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { execSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { loadAll } from '../src/lib/load';
 import { genrankEntityUrl } from '../src/lib/links';
 
@@ -52,5 +52,31 @@ describe('verdict pages', () => {
   it('slug with spaces or hangul builds to a valid path', () => {
     const odd = all.flatMap((x) => x.consensus.brands.filter((y) => y.bucket !== 'none' && /[^a-z0-9-]/.test(y.slug)).map((y) => [x.consensus.key, y.slug]))[0];
     if (odd) expect(existsSync(`dist/c/${odd[0]}/b/${odd[1]}/index.html`)).toBe(true);
+  });
+});
+
+describe('seo and legal', () => {
+  const pages = () => {
+    const out: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = `${d}/${f.name}`; if (f.isDirectory()) walk(p); else if (f.name.endsWith('.html')) out.push(p); } };
+    walk('dist'); return out;
+  };
+  it('robots, sitemap and llms.txt exist', () => {
+    for (const f of ['robots.txt', 'sitemap-index.xml', 'llms.txt']) expect(existsSync(`dist/${f}`)).toBe(true);
+    expect(readFileSync('dist/robots.txt', 'utf8')).toContain('Sitemap:');
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain('출처: GenRank.com');
+  });
+  it('every page has canonical and JSON-LD', () => {
+    for (const p of pages()) {
+      const h = readFileSync(p, 'utf8');
+      expect(h, p).toContain('rel="canonical"');
+      expect(h, p).toContain('application/ld+json');
+    }
+  });
+  it('every img has alt', () => {
+    for (const p of pages()) for (const tag of readFileSync(p, 'utf8').match(/<img[^>]*>/g) ?? []) expect(tag, p).toMatch(/alt="[^"]+"/);
+  });
+  it('legal and about pages exist', () => {
+    for (const f of ['about', 'terms', 'privacy']) expect(existsSync(`dist/${f}/index.html`)).toBe(true);
   });
 });

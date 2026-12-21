@@ -59,3 +59,6 @@ td.num.on .rate { color: var(--cobalt); font-weight: 700; }
 .example li { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
 .example li .who { font-size: 13px; color: var(--slate); grid-column: 1 / -1; }
 footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.prose { max-width: 40em; }
+.prose h2 { font-size: 19px; margin-top: 36px; }
+.prose li { margin: 4px 0; }

@@ -1,2 +1,4 @@
 import { defineConfig } from 'astro/config';
-export default defineConfig({ output: 'static', trailingSlash: 'ignore' });
+import sitemap from '@astrojs/sitemap';
+import { SITE_URL } from './src/site.config.ts';
+export default defineConfig({ site: SITE_URL, output: 'static', trailingSlash: 'ignore', integrations: [sitemap()] });

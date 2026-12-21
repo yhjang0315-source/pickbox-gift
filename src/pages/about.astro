@@ -1,0 +1,25 @@
+---
+import Prose from '../components/Prose.astro';
+import { TOP_K, MIN_MENTIONS } from '../lib/consensus';
+import { GENRANK_HOME, GENRANK_API_PAGE } from '../lib/links';
+---
+<Prose title="판정 방법" description="AI 합의판이 브랜드를 '꼽았다'고 판정하는 규칙과 데이터 출처를 설명합니다.">
+  <h2>데이터</h2>
+  <p><a href={GENRANK_HOME}>GenRank.com</a>은 매주 같은 질문을 여섯 AI(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 던지고, 답변에 어떤 브랜드가 나오는지 셉니다. 이 사이트는 그중 최근 4주 동안의 품목별 집계(브랜드마다 AI별 언급 횟수와 답변 수)를 <a href={GENRANK_API_PAGE}>GenRank.com API</a>로 받아 씁니다.</p>
+  <h2>"꼽았다"의 기준</h2>
+  <p>한 AI가 그 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고, {MIN_MENTIONS}번 이상 언급했다면 그 AI가 브랜드를 꼽았다고 봅니다. AI마다 답변 길이와 언급하는 브랜드 수가 달라서, 언급률 대신 그 AI 안에서의 순위를 기준으로 삼았습니다.</p>
+  <ul>
+    <li>모든 AI가 꼽음: 측정된 AI 전부가 꼽은 브랜드</li>
+    <li>절반 넘는 AI가 꼽음: 절반 이상이 꼽은 브랜드</li>
+    <li>일부 AI만 꼽음: 그보다 적은 AI가 꼽은 브랜드</li>
+  </ul>
+  <p>한 주라도 측정되지 않은 AI는 그 품목의 계산에서 빼고, 화면에 "5개 중"처럼 실제 개수로 표시합니다.</p>
+  <h2>AI끼리 얼마나 맞는지</h2>
+  <p>품목마다 AI 두 개씩 짝을 지어, 브랜드별 언급률 순서가 얼마나 비슷한지(스피어만 순위 상관)를 구하고 평균을 냈습니다. 0.2 미만은 "거의 안 맞아요", 0.5 미만은 "조금 맞아요", 그 이상은 "대체로 맞아요"로 표시합니다.</p>
+  <h2>한계</h2>
+  <ul>
+    <li>AI 답변에 얼마나 자주 나왔는지를 센 것이지, 제품 품질을 평가한 것이 아닙니다.</li>
+    <li>GenRank 순위 상위 50개 브랜드만 다룹니다.</li>
+    <li>판정과 비율은 GenRank.com의 공식 발표가 아니라 이 서비스가 GenRank.com 데이터를 분석한 결과입니다.</li>
+  </ul>
+</Prose>
