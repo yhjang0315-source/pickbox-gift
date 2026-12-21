@@ -1,0 +1,20 @@
+---
+import type { QuestionView } from '../lib/questions';
+import { genrankEntityUrl } from '../lib/links';
+import { shortModelName } from '../lib/models';
+interface Props { q: QuestionView }
+const { q } = Astro.props;
+const STATUS = { empty: '답변 없음', failed: '측정 실패' } as const;
+---
+<h3>“{q.text}”</h3>
+<div class="scroll"><table>
+  <thead><tr><th scope="col">AI</th><th scope="col">답변에 나온 브랜드(순서대로)</th></tr></thead>
+  <tbody>
+  {q.answers.map((a) => (
+    <tr><td>{shortModelName(a.modelId, a.name)}</td>
+      <td>{a.status === 'ok'
+        ? (a.brands.length ? a.brands.map((b, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a></>) : <span class="muted">브랜드 언급 없음</span>)
+        : <span class="muted">{STATUS[a.status]}</span>}</td></tr>
+  ))}
+  </tbody>
+</table></div>

@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import BrandTable from '../../components/BrandTable.astro';
+import QuestionTable from '../../components/QuestionTable.astro';
+import { loadAll } from '../../lib/load';
+import { agreementLabel, BUCKET_TITLE } from '../../lib/view';
+import { TOP_K, MIN_MENTIONS } from '../../lib/consensus';
+import { SITE_URL } from '../../site.config';
+
+export function getStaticPaths() {
+  return loadAll().map((x) => ({ params: { key: x.consensus.key }, props: x }));
+}
+const { consensus: c, questions } = Astro.props;
+const period = `${c.window.from_week}~${c.window.to_week}`;
+const groups = (['all', 'most', 'few'] as const).map((k) => ({ k, brands: c.brands.filter((b) => b.bucket === k) }));
+const allNames = groups[0].brands.map((b) => b.name);
+const description = allNames.length
+  ? `${c.name}: AI 여섯 곳이 모두 꼽은 브랜드는 ${allNames.join(', ')}입니다. AI별 언급률과 원본 횟수를 함께 보여 드려요.`
+  : `${c.name}: AI 여섯 곳이 모두 꼽은 브랜드가 없습니다. AI마다 어떤 브랜드를 미는지 비교해 보세요.`;
+const jsonLd = {
+  '@context': 'https://schema.org', '@type': 'ItemList', name: `${c.name} AI 합의 브랜드`,
+  url: new URL(`/c/${c.key}`, SITE_URL).href,
+  itemListElement: c.brands.filter((b) => b.bucket !== 'none').map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href })),
+};
+---
+<Base title={`${c.name} AI 추천 비교`} description={description} period={period} jsonLd={jsonLd}>
+  <h1>{c.name}</h1>
+  <p class="lead">{agreementLabel(c.agreement)}. {allNames.length ? `여섯 AI가 모두 꼽은 곳은 ${allNames.join(', ')}입니다.` : '여섯 AI가 모두 꼽은 브랜드는 없습니다.'}</p>
+  <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봅니다. 동그라미가 채워진 칸이 꼽은 AI입니다. 칸 아래 숫자는 언급 횟수/답변 수입니다. <a href="/about">판정 방법 자세히</a></p>
+  {groups.map((g) => g.brands.length > 0 && (
+    <section>
+      <h2>{BUCKET_TITLE[g.k]} <span class="muted">{g.brands.length}개</span></h2>
+      <BrandTable c={c} brands={g.brands} caption={`${c.name}, ${BUCKET_TITLE[g.k]}`} />
+    </section>
+  ))}
+  <p class="muted">어느 AI도 꼽지 않은 브랜드와 GenRank 상위 50위 밖 브랜드는 측정 범위 밖이라 보여 드리지 않아요.</p>
+  {questions.length > 0 && (
+    <section>
+      <h2>질문별로 보기</h2>
+      <p class="muted">가장 최근 주에 AI마다 실제로 답한 브랜드입니다.</p>
+      {questions.map((q) => <QuestionTable q={q} />)}
+    </section>
+  )}
+</Base>

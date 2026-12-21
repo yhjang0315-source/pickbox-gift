@@ -5,3 +5,9 @@ it('builds encoded entity url', () => {
   expect(GENRANK_HOME).toBe('https://www.genrank.com/ko-kr');
   expect(GENRANK_API_PAGE).toBe('https://www.genrank.com/data/api');
 });
+import { shortModelName } from '../src/lib/models';
+it('maps model ids to short Korean names', () => {
+  expect(shortModelName('serpapi/naver-ai-overview', 'Naver AI Briefing')).toBe('네이버 AI 브리핑');
+  expect(shortModelName('openai/gpt-6-luna', 'GPT-6 Luna')).toBe('ChatGPT');
+  expect(shortModelName('unknown/x', 'Fallback')).toBe('Fallback');
+});
