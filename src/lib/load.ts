@@ -9,8 +9,11 @@ export interface LoadedCategory { consensus: CategoryConsensus; questions: Quest
 
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
 
+const FILES = ['matrix.json', 'questions.json', 'results.json'];
+const complete = (dir: string, k: string) => FILES.every((f) => existsSync(join(dir, k, f)));
+
 function resolveDir(dir: string): string {
-  return existsSync(dir) && readdirSync(dir).some((d) => existsSync(join(dir, d, 'matrix.json'))) ? dir : SAMPLE_DIR;
+  return existsSync(dir) && readdirSync(dir).some((d) => complete(dir, d)) ? dir : SAMPLE_DIR;
 }
 
 export function loadCategory(key: string, dir = RAW_DIR): LoadedCategory {
@@ -24,6 +27,6 @@ export function loadCategory(key: string, dir = RAW_DIR): LoadedCategory {
 export function loadAll(dir = RAW_DIR): LoadedCategory[] {
   const d = resolveDir(dir);
   return readdirSync(d)
-    .filter((k) => existsSync(join(d, k, 'matrix.json')))
+    .filter((k) => complete(d, k))
     .map((k) => loadCategory(k, d));
 }

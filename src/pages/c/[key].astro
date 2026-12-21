@@ -4,7 +4,7 @@ import BrandTable from '../../components/BrandTable.astro';
 import QuestionTable from '../../components/QuestionTable.astro';
 import Legend from '../../components/Legend.astro';
 import { loadAll } from '../../lib/load';
-import { agreementLabel, BUCKET_TITLE } from '../../lib/view';
+import { BUCKET_TITLE, categoryLead, categoryDescription } from '../../lib/view';
 import { TOP_K, MIN_MENTIONS } from '../../lib/consensus';
 import { SITE_URL } from '../../site.config';
 
@@ -14,10 +14,7 @@ export function getStaticPaths() {
 const { consensus: c, questions } = Astro.props;
 const period = `${c.window.from_week}~${c.window.to_week}`;
 const groups = (['all', 'most', 'few'] as const).map((k) => ({ k, brands: c.brands.filter((b) => b.bucket === k) }));
-const allNames = groups[0].brands.map((b) => b.name);
-const description = allNames.length
-  ? `${c.name}: AI 여섯 곳이 모두 꼽은 브랜드는 ${allNames.join(', ')}입니다. AI별 언급률과 원본 횟수를 함께 보여 드려요.`
-  : `${c.name}: AI 여섯 곳이 모두 꼽은 브랜드가 없습니다. AI마다 어떤 브랜드를 미는지 비교해 보세요.`;
+const description = categoryDescription(c);
 const jsonLd = {
   '@context': 'https://schema.org', '@type': 'ItemList', name: `${c.name} AI 합의 브랜드`,
   url: new URL(`/c/${c.key}`, SITE_URL).href,
@@ -26,7 +23,7 @@ const jsonLd = {
 ---
 <Base title={`${c.name} AI 추천 비교`} description={description} period={period} jsonLd={jsonLd}>
   <h1>{c.name}</h1>
-  <p class="lead">{agreementLabel(c.agreement)}. {allNames.length ? `여섯 AI가 모두 꼽은 곳은 ${allNames.join(', ')}입니다.` : '여섯 AI가 모두 꼽은 브랜드는 없습니다.'}</p>
+  <p class="lead">{categoryLead(c)}</p>
   <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봅니다. 채워진 동그라미가 꼽은 AI이고, 순서는 아래와 같습니다. 비율 아래 숫자는 언급 횟수/답변 수입니다. <a href="/about">판정 방법 자세히</a></p>
   <Legend models={c.models} />
   {groups.map((g) => g.brands.length > 0 && (

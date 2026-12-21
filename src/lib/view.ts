@@ -8,7 +8,20 @@ export function agreementLabel(a: number | null): string {
 }
 export const BUCKET_TITLE: Record<Exclude<Bucket, 'none'>, string> = {
   all: '모든 AI가 꼽은 브랜드',
-  most: '절반 넘는 AI가 꼽은 브랜드',
+  most: '절반 이상의 AI가 꼽은 브랜드',
   few: '일부 AI만 꼽은 브랜드',
 };
 export const weekRange = (c: CategoryConsensus) => `${c.window.from_week}부터 ${c.window.to_week} 주까지`;
+
+export function categoryLead(c: CategoryConsensus): string {
+  const n = c.models.length;
+  const all = c.brands.filter((b) => b.bucket === 'all').map((b) => b.name);
+  return `${agreementLabel(c.agreement)}. ${all.length ? `AI ${n}곳이 모두 꼽은 곳은 ${all.join(', ')}입니다.` : `AI ${n}곳이 모두 꼽은 브랜드는 없습니다.`}`;
+}
+export function categoryDescription(c: CategoryConsensus): string {
+  const n = c.models.length;
+  const all = c.brands.filter((b) => b.bucket === 'all').map((b) => b.name);
+  return all.length
+    ? `${c.name}: AI ${n}곳이 모두 꼽은 브랜드는 ${all.join(', ')}입니다. AI별 언급률과 원본 횟수를 함께 보여 드려요.`
+    : `${c.name}: AI ${n}곳이 모두 꼽은 브랜드가 없습니다. AI마다 어떤 브랜드를 미는지 비교해 보세요.`;
+}
