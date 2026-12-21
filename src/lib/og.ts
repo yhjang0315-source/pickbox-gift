@@ -41,13 +41,13 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
     return h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 92, height: 92, padding: 7, borderRadius: 8,
       border: `2px solid ${c ? (on ? COBALT : '#d5dae1') : INK}`, background: c ? (on ? COBALT : '#fff') : INK, color: on || !c ? '#fff' : INK }, c
       ? [h('div', { display: 'flex', fontSize: 12, color: on ? '#dfe5ff' : SLATE }, c.cat), h('div', { display: 'flex', fontSize: 14, fontWeight: 700, lineHeight: 1.2 }, c.brand)]
-      : [h('div', { display: 'flex', margin: 'auto', fontSize: 20, fontWeight: 700 }, '빙고')]);
+      : [h('div', { display: 'flex', margin: 'auto', fontSize: 26, fontWeight: 700 }, 'AI')]);
   };
   const rows = [0, 1, 2, 3, 4].map((r) => h('div', { display: 'flex', gap: 6 }, grid.slice(r * 5, r * 5 + 5).map((c, k) => box(c, r * 5 + k))));
   const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#fff', fontFamily: 'Pretendard', color: INK }, [
-    h('div', { width: 520, display: 'flex', flexDirection: 'column', margin: '72px 0 64px 72px' }, [
+    h('div', { width: 460, display: 'flex', flexDirection: 'column', margin: '72px 0 64px 72px' }, [
       h('div', { display: 'flex', fontSize: 28, color: SLATE }, 'AI 여섯 곳이 가장 많이 추천한 브랜드'),
-      h('div', { display: 'flex', fontSize: 72, fontWeight: 700, letterSpacing: -2, lineHeight: 1.15, marginTop: 16, flexDirection: 'column' }, [h('div', { display: 'flex' }, '나는 몇 개나'), h('div', { display: 'flex' }, '써 봤을까?')]),
+      h('div', { display: 'flex', fontSize: 66, fontWeight: 700, letterSpacing: -2, lineHeight: 1.15, marginTop: 16, flexDirection: 'column' }, [h('div', { display: 'flex' }, '나는 몇 개나'), h('div', { display: 'flex' }, '써 봤을까?')]),
       h('div', { display: 'flex', marginTop: 'auto', fontSize: 22, color: SLATE, borderTop: `2px solid ${INK}`, paddingTop: 16, justifyContent: 'space-between' }, [
         h('div', { display: 'flex' }, SITE_NAME), h('div', { display: 'flex' }, '출처: GenRank.com'),
       ]),
