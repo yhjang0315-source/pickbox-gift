@@ -1,216 +1,101 @@
 ---
 import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
-import { buildBingo, LINES } from '../lib/bingo';
-import { SITE_NAME, SITE_TAGLINE, SITE_URL } from '../site.config';
+import { buildGifts, priceLabel } from '../lib/gifts';
+import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const all = loadAll().map((x) => x.consensus);
-const cells = buildBingo(all);
-const grid = [...cells.slice(0, 12), null, ...cells.slice(12)];
+const gifts = buildGifts(all);
 const period = `${all[0].window.from_week}~${all[0].window.to_week}`;
-const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko' };
-const board = cells.map((c) => ({ cat: c.cat, brand: c.brand }));
-const host = new URL(SITE_URL).host;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
+const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
-<Base title={SITE_NAME} description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/bingo.png">
-  <div id="friend" class="friend" hidden>
-    <p id="friend-text"></p>
-  </div>
-  <h1>AI가 추천한 브랜드,<br />나는 몇 개나 써 봤을까</h1>
-  <p class="lead">AI 여섯 곳이 품목마다 가장 많이 추천한 브랜드 24개예요.</p>
+<Base title={SITE_NAME} description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
+  <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>
+  <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내면, 각자 몰래 고른 순위대로 품목이 겹치지 않게 나눠 드려요.</p>
 
-  <p class="hint"><strong>써 보거나 먹어 본 칸</strong>을 눌러 주세요.</p>
-  <div class="board" role="group" aria-label="빙고판">
-    {grid.map((c, i) => c ? (
-      <button type="button" class="cell" data-i={i} aria-pressed="false">
-        <span class="cat">{c.cat}</span>
-        <span class="brand">{c.brand}</span>
-        <span class="sr-only">{`, AI ${c.models}곳 중 ${c.picked}곳이 추천`}</span><span class="by" aria-hidden="true">{Array.from({ length: c.models }, (_, k) => <i class={k < c.picked ? 'on' : ''}></i>)}</span>
-        <span class="tick" aria-hidden="true">✓</span>
-        <span class="their sr-only"></span>
-      </button>
-    ) : (
-      <div class="cell free" aria-hidden="true"><span>AI</span></div>
+  <ol class="steps">
+    <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
+    <li><strong>각자 몰래 고르기</strong><span>예산과 하고 싶은 품목 순위를 넣어요. 다른 가족은 못 봐요.</span></li>
+    <li><strong>안 겹치게 배정</strong><span>먼저 고른 순서대로 겹치지 않는 품목을 하나씩 정해 주고, AI가 많이 추천한 브랜드도 알려 줘요.</span></li>
+  </ol>
+
+  <form id="create" class="create">
+    <fieldset>
+      <legend>누구 선물인가요?</legend>
+      <div class="chips" role="radiogroup">
+        {RECIPIENTS.map((r, i) => (
+          <label class="chip"><input type="radio" name="who" value={r} checked={i === 0} /><span>{r}</span></label>
+        ))}
+      </div>
+      <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 담임 선생님" autocomplete="off" /></label>
+    </fieldset>
+    <button type="submit" class="primary">선물 방 만들기</button>
+    <p id="err" class="err" role="alert"></p>
+    <p class="muted small">이름·연락처는 받지 않아요. 방은 45일 뒤 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
+  </form>
+
+  <h2>고를 수 있는 품목 {gifts.length}가지</h2>
+  <p class="muted">품목마다 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 물었을 때 절반 이상이 추천한 브랜드예요. 가격대는 pickbox가 정한 대략적인 선물용 가격이에요.</p>
+  <ul class="gifts">
+    {gifts.map((g) => (
+      <li>
+        <a href={`/c/${g.key}`}>{g.label}</a>
+        <span class="price">{priceLabel(g)}</span>
+        <span class="brands">{g.top.map((b) => b.name).join(' · ')}</span>
+      </li>
     ))}
-  </div>
-  <p class="legend muted"><span class="mini" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> <span class="wide">칸 아래 점은 그 브랜드를 추천한 AI 수예요(6곳 중). </span>가운데 AI 칸은 처음부터 채워져 있어요.</p>
+  </ul>
 
-  <section class="result">
-    <div aria-live="polite">
-      <p class="title" id="title">&nbsp;</p>
-      <p class="score"><strong id="n">0</strong>칸 · <strong id="lines">0</strong>빙고</p>
-      <p id="verdict" class="muted">하나씩 눌러 보세요.</p>
-      <p id="together" class="together" hidden></p>
-    </div>
-    <div class="actions">
-      <button type="button" id="share" class="primary">친구·부모님께 보내기</button>
-      <button type="button" id="save">결과 이미지 받기</button>
-      <button type="button" id="reset">처음부터</button>
-    </div>
-    <p id="msg" class="muted" role="status"></p>
-  </section>
-
-  <dialog id="imgdlg" aria-labelledby="imgdlg-t">
-    <p id="imgdlg-t"><strong>이미지를 길게 눌러 저장하세요</strong></p>
-    <img id="imgdlg-img" alt="내 AI 빙고 결과 이미지" />
-    <form method="dialog"><button type="submit">닫기</button></form>
-  </dialog>
-
-  <p class="muted note">ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 반복해서 물은 결과({period})예요. 광고나 판매량 순위가 아닙니다. 어떤 AI가 무엇을 추천했는지는 <a href="/c">품목별로 보기</a>에서 볼 수 있어요.</p>
-
-  <script define:vars={{ LINES, board, host }}>
-    const KEY = 'ai-bingo-v1';
-    const cells = [...document.querySelectorAll('button.cell')];
-    const idx = cells.map((b) => Number(b.dataset.i));
-    const enc = (s) => s.reduce((v, on, k) => v + (on ? 2 ** k : 0), 0).toString(36);
-    const dec = (t) => { const v = parseInt(t, 36) || 0; return idx.map((_, k) => Math.floor(v / 2 ** k) % 2 === 1); };
-    const marked = (s) => { const set = new Set([12]); s.forEach((on, k) => on && set.add(idx[k])); return set; };
-    const doneLines = (s) => { const m = marked(s); return LINES.filter((l) => l.every((x) => m.has(x))); };
-    const count = (s) => s.filter(Boolean).length;
-    let state = (() => { try { const t = localStorage.getItem(KEY); return t ? dec(t) : idx.map(() => false); } catch { return idx.map(() => false); } })();
-
-    const f = new URLSearchParams(location.search).get('f');
-    const friend = f ? dec(f) : null;
-    if (friend) {
-      document.getElementById('friend').hidden = false;
-      document.getElementById('friend-text').innerHTML = `친구가 보낸 빙고판이에요. <strong>${count(friend)}칸 · ${doneLines(friend).length}빙고</strong>. 주황 표시가 친구가 써 본 칸이에요. 내 것도 채우면 둘이 같이 써 본 게 몇 개인지 나와요.`;
-      cells.forEach((b, k) => { if (friend[k]) { b.classList.add('theirs'); b.querySelector('.their').textContent = '친구도 써 봄'; } });
-    }
-
-    // 점수 구간마다 자랑할 만한 이름. 근거 없는 순위(상위 n%)는 쓰지 않는다.
-    function title(n) {
-      if (n === 0) return null;
-      if (n <= 6) return ['나만의 단골 부자', 'AI 추천보다 내 취향대로 고르는 편이에요.'];
-      if (n <= 13) return ['반반 균형파', 'AI 추천과 내 취향이 반쯤 겹쳐요.'];
-      if (n <= 19) return ['AI 추천 단골', 'AI가 추천하는 것들을 꽤 많이 써 봤어요.'];
-      return ['AI 추천 정복자', 'AI가 추천한 브랜드를 거의 다 써 봤어요.'];
-    }
-    function render() {
-      const lines = doneLines(state), on = new Set(lines.flat());
-      cells.forEach((b, k) => { b.setAttribute('aria-pressed', String(state[k])); b.classList.toggle('line', on.has(idx[k])); });
-      const n = count(state), t = title(n);
-      document.getElementById('n').textContent = n;
-      document.getElementById('lines').textContent = lines.length;
-      document.getElementById('title').innerHTML = t ? t[0] : '&nbsp;';
-      document.getElementById('verdict').textContent = t ? t[1] : '하나씩 눌러 보세요.';
-      const tg = document.getElementById('together');
-      if (friend && n) { tg.hidden = false; tg.innerHTML = `친구와 같이 써 본 칸 <strong>${state.filter((x, k) => x && friend[k]).length}개</strong>`; } else tg.hidden = true;
-      try { localStorage.setItem(KEY, enc(state)); } catch { /* 저장 못 해도 진행 */ }
-    }
-    const msg = (t) => { document.getElementById('msg').textContent = t; };
-    cells.forEach((b, k) => b.addEventListener('click', () => {
-      const before = doneLines(state).length;
-      state[k] = !state[k]; render();
-      if (doneLines(state).length > before && navigator.vibrate) navigator.vibrate(30);
-    }));
-    document.getElementById('reset').addEventListener('click', () => {
-      if (count(state) && !confirm('누른 칸을 모두 지울까요?')) return;
-      state = state.map(() => false); render(); msg('');
-    });
-    const shareText = () => { const t = title(count(state)); return `AI 빙고 ${count(state)}칸 · ${doneLines(state).length}빙고${t ? ` (${t[0]})` : ''}. 너는 몇 개 써 봤어?`; };
-    document.getElementById('share').addEventListener('click', async () => {
-      const url = `${location.origin}/?f=${enc(state)}`;
-      if (navigator.share) { try { await navigator.share({ title: 'AI 빙고', text: shareText(), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-      try { await navigator.clipboard.writeText(`${shareText()} ${url}`); msg('링크를 복사했어요. 카톡에 붙여 넣어 보내 보세요.'); }
-      catch { prompt('아래 링크를 복사해 보내 주세요.', url); }
-    });
-
-    async function drawCard() {
-      const FONT = '"Pretendard Variable", Pretendard, sans-serif';
-      const text = board.map((c) => c.cat + c.brand).join('') + '나만의단골부자반균형파AI추천정복자칸빙고너도해봐출처GenRank.com' + host;
-      await Promise.all([document.fonts.load(`700 40px ${FONT}`, text), document.fonts.load(`400 24px ${FONT}`, text)]);
-      const W = 1080, H = 1350, cv = document.createElement('canvas');
-      cv.width = W; cv.height = H;
-      const g = cv.getContext('2d'), t = title(count(state)), lines = doneLines(state);
-      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#586273'; g.font = `400 34px ${FONT}`; g.fillText('AI가 추천한 브랜드, 나는', 72, 110);
-      g.fillStyle = '#18202b'; g.font = `700 84px ${FONT}`; g.fillText(`${count(state)}칸 · ${lines.length}빙고`, 72, 205);
-      if (t) { g.fillStyle = '#2342b8'; g.font = `700 40px ${FONT}`; g.fillText(t[0], 72, 262); }
-      const m = marked(state), S = 176, GAP = 10, X0 = (W - (S * 5 + GAP * 4)) / 2, Y0 = 300;
-      const wrap = (s, max) => { const out = []; let line = ''; for (const w of s.split(' ')) { const next = line ? `${line} ${w}` : w; if (line && g.measureText(next).width > max) { out.push(line); line = w; } else line = next; } out.push(line); return out.slice(0, 3); };
-      const at = (i) => [X0 + (i % 5) * (S + GAP), Y0 + Math.floor(i / 5) * (S + GAP)];
-      const cellOf = (i) => (i === 12 ? null : board[i < 12 ? i : i - 1]);
-      for (let i = 0; i < 25; i++) {
-        const [x, y] = at(i), on = m.has(i), c = cellOf(i);
-        g.fillStyle = c ? (on ? '#2342b8' : '#fff') : '#18202b';
-        g.beginPath(); g.roundRect(x, y, S, S, 12); g.fill();
-        if (c && !on) { g.strokeStyle = '#d5dae1'; g.lineWidth = 2; g.stroke(); }
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY }}>
+    const form = document.getElementById('create');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const who = (fd.get('custom') || '').toString().trim() || fd.get('who');
+      const btn = form.querySelector('button');
+      btn.disabled = true; btn.textContent = '만드는 중…';
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pb_create_room`, {
+          method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_recipient: `${who} 선물` }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const { room, owner } = await res.json();
+        localStorage.setItem(`pb_owner_${room}`, owner);
+        location.href = `/r?id=${room}&new=1`;
+      } catch {
+        document.getElementById('err').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+        btn.disabled = false; btn.textContent = '선물 방 만들기';
       }
-      g.strokeStyle = 'rgba(240,164,58,0.9)'; g.lineWidth = 14; g.lineCap = 'round';
-      for (const l of lines) { const [a, b] = [at(l[0]), at(l[4])]; g.beginPath(); g.moveTo(a[0] + S / 2, a[1] + S / 2); g.lineTo(b[0] + S / 2, b[1] + S / 2); g.stroke(); }
-      for (let i = 0; i < 25; i++) {
-        const [x, y] = at(i), on = m.has(i), c = cellOf(i);
-        if (!c) { g.fillStyle = '#fff'; g.font = `700 44px ${FONT}`; g.textAlign = 'center'; g.fillText('AI', x + S / 2, y + S / 2 + 15); g.textAlign = 'left'; continue; }
-        g.fillStyle = on ? '#dfe5ff' : '#586273'; g.font = `400 22px ${FONT}`; g.fillText(c.cat, x + 16, y + 38);
-        g.fillStyle = on ? '#fff' : '#18202b'; g.font = `700 30px ${FONT}`;
-        const ls = wrap(c.brand, S - 30); ls.forEach((l, k) => g.fillText(l, x + 16, y + S - 22 - (ls.length - 1 - k) * 36));
-      }
-      g.fillStyle = '#18202b'; g.fillRect(72, H - 104, W - 144, 2);
-      g.font = `700 30px ${FONT}`; g.fillText(`너도 해 봐 → ${host}`, 72, H - 56);
-      g.fillStyle = '#586273'; g.font = `400 24px ${FONT}`; g.textAlign = 'right'; g.fillText('출처: GenRank.com', W - 72, H - 56);
-      return cv;
-    }
-    document.getElementById('save').addEventListener('click', async () => {
-      const cv = await drawCard();
-      const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-      const file = new File([blob], 'ai-bingo.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: shareText() }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      // 카톡 같은 앱 안 브라우저는 내려받기가 막히는 경우가 많아 이미지를 띄워 길게 눌러 저장하게 한다.
-      const dlg = document.getElementById('imgdlg');
-      document.getElementById('imgdlg-img').src = URL.createObjectURL(blob);
-      if (dlg.showModal) dlg.showModal(); else window.open(document.getElementById('imgdlg-img').src);
     });
-    render();
   </script>
 </Base>
 
 <style>
-  .friend { background: #fdf1e3; border-left: 4px solid #c86b12; padding: 12px 16px; margin: 8px 0 20px; }
-  .friend p { margin: 0; }
-  .lead { margin-bottom: 0; }
-  .hint { margin: 20px 0 8px; font-size: 17px; }
-  .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 620px; }
-  .cell { aspect-ratio: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left;
-    padding: 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; position: relative;
-    transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease; }
-  .cell:hover { border-color: var(--slate); }
-  .cell:active { transform: scale(0.96); }
-  .cell .cat { font-size: 12px; color: var(--slate); line-height: 1.3; }
-  .cell .brand { font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; word-break: keep-all; overflow-wrap: normal;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .cell .by, .legend .mini { display: inline-flex; gap: 2px; }
-  .cell .by i, .legend .mini i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--hollow); }
-  .cell .by i.on, .legend .mini i.on { background: var(--slate); border-color: var(--slate); }
-  .cell .tick { position: absolute; right: 7px; top: 4px; font-size: 17px; font-weight: 700; line-height: 1; display: none; }
-  .cell[aria-pressed='true'] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
-  .cell[aria-pressed='true'] .tick { display: block; }
-  .cell[aria-pressed='true'] .cat { color: #dfe5ff; }
-  .cell[aria-pressed='true'] .by i { border-color: #8fa0e6; }
-  .cell[aria-pressed='true'] .by i.on { background: #fff; border-color: #fff; }
-  .cell.line { box-shadow: inset 0 0 0 3px #f0a43a; }
-  .cell.theirs::after { content: ''; position: absolute; border-style: solid; bottom: 0; right: 0; border-width: 0 0 16px 16px; border-color: transparent transparent #c86b12 transparent; }
-  .cell.free { background: var(--ink); color: #fff; border-color: var(--ink); justify-content: center; align-items: center; font-weight: 800; font-size: 22px; cursor: default; }
-  .legend { margin: 8px 0 0; font-size: 14px; }
-  .result { border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 24px; }
-  .result .title { margin: 0; font-size: 22px; font-weight: 800; color: var(--cobalt); }
-  .score { font-size: 22px; margin: 0; }
-  .score strong { font-size: 34px; }
-  .together { font-size: 20px; margin: 8px 0 0; padding: 8px 12px; background: #fdf1e3; display: inline-block; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-  .actions button, dialog button { font: inherit; padding: 12px 18px; border-radius: 6px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
-  .actions .primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-  dialog { border: 0; border-radius: 8px; padding: 16px; max-width: min(92vw, 480px); }
-  dialog img { width: 100%; height: auto; display: block; margin: 8px 0 12px; border: 1px solid var(--rule); }
-  .note { margin-top: 32px; }
-  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } .cell:active { transform: none; } }
-  @media (max-width: 520px) {
-    .board { gap: 3px; margin: 0 -14px; }
-    .cell { padding: 5px 4px; border-radius: 4px; }
-    .cell .cat { font-size: 11px; }
-    .cell .brand { font-size: 13px; letter-spacing: -0.05em; }
-    .cell .by { display: none; }
-    .cell .tick { font-size: 13px; right: 4px; top: 3px; }
-    .legend .mini, .legend .wide { display: none; }
-  }
+  .steps { list-style: none; padding: 0; margin: 28px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: s; }
+  .steps li { border-top: 2px solid var(--ink); padding-top: 10px; counter-increment: s; }
+  .steps li::before { content: counter(s); font-weight: 800; color: var(--cobalt); margin-right: 6px; }
+  .steps strong { font-size: 17px; }
+  .steps span { display: block; color: var(--slate); font-size: 15px; margin-top: 4px; }
+  .create { background: var(--mist); padding: 20px; border-radius: 8px; margin: 32px 0; }
+  fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+  legend { font-weight: 700; font-size: 19px; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip input { position: absolute; opacity: 0; }
+  .chip span { display: inline-block; padding: 10px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); cursor: pointer; font-size: 17px; }
+  .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  .other { display: block; margin-top: 12px; color: var(--slate); }
+  .other input { font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; margin-left: 6px; width: 12em; max-width: 60%; }
+  button.primary { font: inherit; font-size: 18px; font-weight: 700; padding: 14px 22px; border-radius: 8px; border: 0; background: var(--cobalt); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
+  button.primary:disabled { opacity: 0.6; }
+  .err { color: #b42318; margin: 8px 0 0; min-height: 1em; }
+  .small { font-size: 14px; margin: 8px 0 0; }
+  .gifts { list-style: none; padding: 0; margin: 12px 0 0; }
+  .gifts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .gifts a { font-weight: 700; color: var(--ink); text-decoration: none; font-size: 17px; }
+  .gifts a:hover { text-decoration: underline; }
+  .gifts .price { color: var(--slate); font-size: 14px; }
+  .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
+  @media (max-width: 620px) { .steps { grid-template-columns: 1fr; } }
 </style>

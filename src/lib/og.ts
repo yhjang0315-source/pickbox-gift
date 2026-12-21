@@ -57,3 +57,21 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
   const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }
+
+export async function renderPickboxPng(): Promise<Uint8Array> {
+  const card = (who: string, gift: string, on: boolean) => h('div', { display: 'flex', flexDirection: 'column', width: 300, padding: '22px 24px', borderRadius: 14,
+    background: on ? COBALT : '#fff', color: on ? '#fff' : INK, border: `2px solid ${on ? COBALT : '#d5dae1'}` }, [
+    h('div', { display: 'flex', fontSize: 22, color: on ? '#dfe5ff' : SLATE }, `${who} 담당`),
+    h('div', { display: 'flex', fontSize: 40, fontWeight: 700, marginTop: 6 }, on ? gift : '???'),
+  ]);
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: '#fff', fontFamily: 'Pretendard', color: INK, padding: '64px 72px 52px' }, [
+    h('div', { display: 'flex', fontSize: 30, color: SLATE }, '홍삼 세트 세 개는 이제 그만'),
+    h('div', { display: 'flex', fontSize: 76, fontWeight: 700, letterSpacing: -2, marginTop: 10 }, '부모님 선물, 가족끼리 안 겹치게'),
+    h('div', { display: 'flex', gap: 24, marginTop: 'auto', marginBottom: 40 }, [card('큰딸', '영양제', true), card('막내', '', false), card('사위', '', false)]),
+    h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: SLATE, borderTop: `2px solid ${INK}`, paddingTop: 16 }, [
+      h('div', { display: 'flex', fontWeight: 700, color: INK }, SITE_NAME), h('div', { display: 'flex' }, '브랜드 추천 데이터 출처: GenRank.com'),
+    ]),
+  ]);
+  const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
+  return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
+}

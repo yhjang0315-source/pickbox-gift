@@ -35,7 +35,7 @@ export function buildGifts(cats: CategoryConsensus[]): GiftView[] {
     if (!c) throw new Error(`gift category missing: ${g.key}`);
     const n = c.models.length;
     const by = c.brands.filter((b) => !NOT_BRANDS.has(b.name)).sort((a, b) => b.pickedCount - a.pickedCount || a.categoryRank - b.categoryRank);
-    const brand = (b: (typeof by)[number]): GiftBrand => ({ name: b.name, slug: b.slug, picked: b.pickedCount });
+    const brand = (b: (typeof by)[number]): GiftBrand => ({ name: b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || b.name, slug: b.slug, picked: b.pickedCount });
     const top = by.filter((b) => b.pickedCount >= Math.ceil(n / 2)).slice(0, 3).map(brand);
     const hidden = by.filter((b) => b.pickedCount >= 1 && b.pickedCount <= 2).slice(0, 2).map(brand);
     return { ...g, models: n, top, hidden };
