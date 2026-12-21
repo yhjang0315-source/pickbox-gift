@@ -32,3 +32,25 @@ describe('built site', () => {
     expect(html(`c/${c.key}/index.html`)).toContain(`${p.mentions}/${p.trials}`);
   });
 });
+
+describe('verdict pages', () => {
+  const c = all[0].consensus;
+  const b = c.brands.find((x) => x.bucket !== 'none')!;
+  const path = `c/${c.key}/b/${encodeURIComponent(b.slug)}/index.html`;
+  it('verdict page exists with og:image absolute URL', () => {
+    const h = readFileSync(`dist/${decodeURIComponent(path)}`, 'utf8');
+    expect(h).toMatch(/<meta property="og:image" content="https?:\/\/[^"]+\/og\/[^"]+\.png"/);
+    expect(h).toContain(`AI ${b.activeModels}개 중 ${b.pickedCount}개가 꼽았어요`);
+  });
+  it('og png file is emitted', () => {
+    expect(existsSync(`dist/og/${c.key}/${decodeURIComponent(encodeURIComponent(b.slug))}.png`)).toBe(true);
+  });
+  it('no verdict page for bucket none', () => {
+    const n = c.brands.find((x) => x.bucket === 'none');
+    if (n) expect(existsSync(`dist/c/${c.key}/b/${n.slug}/index.html`)).toBe(false);
+  });
+  it('slug with spaces or hangul builds to a valid path', () => {
+    const odd = all.flatMap((x) => x.consensus.brands.filter((y) => y.bucket !== 'none' && /[^a-z0-9-]/.test(y.slug)).map((y) => [x.consensus.key, y.slug]))[0];
+    if (odd) expect(existsSync(`dist/c/${odd[0]}/b/${odd[1]}/index.html`)).toBe(true);
+  });
+});
