@@ -13,7 +13,7 @@ const { c, brands, caption } = Astro.props;
   <colgroup><col class="c-brand" /><col class="c-dots" />{c.models.map(() => <col />)}</colgroup>
   <thead><tr>
     <th scope="col">브랜드</th><th scope="col">꼽은 AI</th>
-    {c.models.map((m) => <th scope="col">{shortModelName(m.modelId, m.name)}</th>)}
+    {c.models.map((m) => <th scope="col" class="num">{shortModelName(m.modelId, m.name)}</th>)}
   </tr></thead>
   <tbody>
   {brands.map((b) => (
@@ -22,7 +22,7 @@ const { c, brands, caption } = Astro.props;
         <a href={`/c/${c.key}/b/${encodeURIComponent(b.slug)}`}>{b.name}</a>
         <a class="gr" href={genrankEntityUrl(b.slug)}>GenRank에서 보기</a>
       </td>
-      <td><Dots picks={b.picks} /> <span class="muted">{b.pickedCount}/{b.activeModels}</span></td>
+      <td><Dots picks={b.picks} /> <span class="muted">{b.pickedCount}/{b.activeModels}</span>{b.pickedCount === 1 && <span class="badge">한 AI만</span>}</td>
       {b.picks.map((p) => <td class:list={["num", { on: p.picked }]}><span class="rate">{pct(p.rate)}</span><span class="raw">{p.mentions}/{p.trials}</span></td>)}
     </tr>
   ))}

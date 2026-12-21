@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
 import { agreementLabel } from '../lib/view';
 import Dots from '../components/Dots.astro';
+import Legend from '../components/Legend.astro';
 import { shortModelName } from '../lib/models';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from '../site.config';
 const cats = loadAll().map((x) => x.consensus).sort((a, b) => {
@@ -20,7 +21,9 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SIT
   <p class="lead">ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭. 여섯 AI에게 같은 질문을 4주 동안 반복해서 던진 결과를 품목별로 모았습니다. 모두가 꼽는 브랜드와 한 AI만 미는 브랜드를 나눠 보세요.</p>
   {first && (
     <section class="example" aria-labelledby="ex-title">
-      <p id="ex-title"><strong>{first.name}</strong>에서 가장 자주 나온 브랜드를 AI별로 확인해 봤습니다. 채워진 동그라미가 그 브랜드를 꼽은 AI입니다.</p>
+      <h2 id="ex-title" style="margin-top:0">예시: {first.name}</h2>
+      <p>AI끼리 의견이 가장 갈린 품목입니다. 채워진 동그라미가 그 브랜드를 꼽은 AI예요.</p>
+      <Legend models={first.models} />
       <ol>
         {example.map((b) => (
           <li>
@@ -42,7 +45,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SIT
       return (
         <li>
           <a href={`/c/${c.key}`}>{c.name}</a>
-          <span class="muted">{agreementLabel(c.agreement)}, 모두 꼽은 브랜드 {all}개</span>
+          <span class="muted">{agreementLabel(c.agreement)}{c.agreement !== null && ` (일치도 ${c.agreement.toFixed(2)})`}, 모두 꼽은 브랜드 {all}개</span>
           <span class="meter" aria-hidden="true"><span style={`width:${w}%`} /></span>
         </li>
       );

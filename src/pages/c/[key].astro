@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import BrandTable from '../../components/BrandTable.astro';
 import QuestionTable from '../../components/QuestionTable.astro';
+import Legend from '../../components/Legend.astro';
 import { loadAll } from '../../lib/load';
 import { agreementLabel, BUCKET_TITLE } from '../../lib/view';
 import { TOP_K, MIN_MENTIONS } from '../../lib/consensus';
@@ -26,11 +27,17 @@ const jsonLd = {
 <Base title={`${c.name} AI 추천 비교`} description={description} period={period} jsonLd={jsonLd}>
   <h1>{c.name}</h1>
   <p class="lead">{agreementLabel(c.agreement)}. {allNames.length ? `여섯 AI가 모두 꼽은 곳은 ${allNames.join(', ')}입니다.` : '여섯 AI가 모두 꼽은 브랜드는 없습니다.'}</p>
-  <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봅니다. 동그라미가 채워진 칸이 꼽은 AI입니다. 칸 아래 숫자는 언급 횟수/답변 수입니다. <a href="/about">판정 방법 자세히</a></p>
+  <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봅니다. 채워진 동그라미가 꼽은 AI이고, 순서는 아래와 같습니다. 비율 아래 숫자는 언급 횟수/답변 수입니다. <a href="/about">판정 방법 자세히</a></p>
+  <Legend models={c.models} />
   {groups.map((g) => g.brands.length > 0 && (
     <section>
       <h2>{BUCKET_TITLE[g.k]} <span class="muted">{g.brands.length}개</span></h2>
-      <BrandTable c={c} brands={g.brands} caption={`${c.name}, ${BUCKET_TITLE[g.k]}`} />
+      <BrandTable c={c} brands={g.brands.slice(0, 8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]}`} />
+      {g.brands.length > 8 && (
+        <details class="more"><summary>{g.brands.length - 8}개 더 보기</summary>
+          <BrandTable c={c} brands={g.brands.slice(8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]} (이어서)`} />
+        </details>
+      )}
     </section>
   ))}
   <p class="muted">어느 AI도 꼽지 않은 브랜드와 GenRank 상위 50위 밖 브랜드는 측정 범위 밖이라 보여 드리지 않아요.</p>

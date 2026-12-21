@@ -62,3 +62,25 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px
 .prose { max-width: 40em; }
 .prose h2 { font-size: 19px; margin-top: 36px; }
 .prose li { margin: 4px 0; }
+/* review round 1 */
+td.brand > a:first-child { color: var(--ink); font-weight: 650; text-decoration: none; }
+td.brand > a:first-child:hover { color: var(--cobalt); text-decoration: underline; }
+td.brand a.gr { color: var(--slate); }
+.logo { display: inline-flex; align-items: center; gap: 10px; }
+.logo .dots { gap: 3px; }
+.logo .dot { width: 8px; height: 8px; border-width: 1.5px; }
+.example .dot { width: 18px; height: 18px; }
+.example .dots { gap: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0 4px; padding: 0; list-style: none; font-size: 14px; color: var(--slate); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mist); color: var(--ink); font-size: 12px; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 3px; background: #fff1d6; color: #6b4100; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+details.more summary { cursor: pointer; padding: 12px 0; color: var(--cobalt); font-weight: 600; }
+@media (max-width: 720px) {
+  table.ballot { min-width: 0; table-layout: auto; }
+  table.ballot .num, table.ballot col:not(.c-brand):not(.c-dots) { display: none; }
+  td.brand a.gr { display: none; }
+}
+.example .legend li { display: inline-flex; border: 0; padding: 0; }
+.example ol:not(.legend) li > a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.example ol:not(.legend) li > a:hover { color: var(--cobalt); text-decoration: underline; }
