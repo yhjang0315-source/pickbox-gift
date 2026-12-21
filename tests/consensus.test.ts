@@ -28,10 +28,10 @@ describe('computeConsensus', () => {
     expect(c.brands[0].bucket).toBe('all');
     expect(c.models.length).toBe(5);
   });
-  it('mentions below 3 is not a pick even in top 10', () => {
+  it('mentions below MIN_MENTIONS (2) is not a pick even in top 10', () => {
     const rows = desc(12);
-    rows[0] = [2, 50, 50, 50, 50, 50];
-    rows.forEach((r, i) => { if (i > 0) r[0] = 1; });
+    rows[0] = [1, 50, 50, 50, 50, 50];
+    rows.forEach((r, i) => { if (i > 0) r[0] = 0; });
     const c = computeConsensus(matrix(rows));
     expect(c.brands.find((b) => b.slug === 'b0')!.picks[0].picked).toBe(false);
   });

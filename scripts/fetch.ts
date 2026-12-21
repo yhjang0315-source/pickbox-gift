@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createClient } from '../src/lib/api';
 import { selectTargets } from '../src/lib/targets';
+import { compactResults } from '../src/lib/compact';
 
 const RAW = 'data/raw';
 const client = createClient();
@@ -24,7 +25,7 @@ for (const [i, c] of targets.entries()) {
       const part = (await client.fetchJson('/questions/results', { slugs: slugs.slice(s, s + 50).join(',') })) as { results: unknown[] };
       results.push(...part.results);
     }
-    writeFileSync(resultsFile, JSON.stringify({ results }));
+    writeFileSync(resultsFile, JSON.stringify(compactResults({ results } as any)));
     r = 'written';
   }
   const mx = JSON.parse(readFileSync(`${dir}/matrix.json`, 'utf8'));

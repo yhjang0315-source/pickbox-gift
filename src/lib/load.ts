@@ -28,5 +28,6 @@ export function loadAll(dir = RAW_DIR): LoadedCategory[] {
   const d = resolveDir(dir);
   return readdirSync(d)
     .filter((k) => complete(d, k))
-    .map((k) => loadCategory(k, d));
+    .map((k) => loadCategory(k, d))
+    .filter((x) => x.consensus.brands.length > 0);
 }

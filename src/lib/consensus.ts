@@ -1,5 +1,5 @@
 export const TOP_K = 10;
-export const MIN_MENTIONS = 3;
+export const MIN_MENTIONS = 2;
 export const MIN_ROWS = 10;
 
 export interface MatrixResponse {
