@@ -1,0 +1,46 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import { loadAll } from '../../../../lib/load';
+import { genrankEntityUrl } from '../../../../lib/links';
+import { shortModelName } from '../../../../lib/models';
+import { pct } from '../../../../lib/view';
+import { SITE_URL } from '../../../../site.config';
+
+export function getStaticPaths() {
+  return loadAll().flatMap(({ consensus: c }) =>
+    c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { c, b } })),
+  );
+}
+const { c, b } = Astro.props;
+const verdict = `${b.name}: AI ${b.activeModels}개 중 ${b.pickedCount}개가 꼽았어요`;
+const pickedNames = b.picks.filter((p) => p.picked).map((p) => shortModelName(p.modelId, p.name));
+const missed = b.picks.filter((p) => !p.picked).map((p) => shortModelName(p.modelId, p.name));
+const period = `${c.window.from_week}~${c.window.to_week}`;
+const url = new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href;
+const og = `/og/${c.key}/${encodeURIComponent(b.slug)}.png`;
+const share = encodeURIComponent(`${verdict} (${c.name})`);
+const description = `${c.name}, ${b.name}. 꼽은 AI: ${pickedNames.join(', ') || '없음'}. 측정 기간 ${period}.`;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline: verdict, inLanguage: 'ko', url, datePublished: c.window.to_week, about: { '@type': 'Brand', name: b.name, sameAs: genrankEntityUrl(b.slug) }, isBasedOn: genrankEntityUrl(b.slug) };
+---
+<Base title={verdict} description={description} period={period} jsonLd={jsonLd} ogImage={og}>
+  <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
+  <h1>{verdict}</h1>
+  {pickedNames.length === b.activeModels
+    ? <p class="lead">어느 AI에 물어도 나오는 브랜드입니다.</p>
+    : <p class="lead">꼽은 AI: {pickedNames.join(', ')}<br />꼽지 않은 AI: {missed.join(', ')}</p>}
+  <h2>AI별 숫자</h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">AI</th><th scope="col">꼽음</th><th scope="col">언급률</th><th scope="col">언급/답변</th><th scope="col">그 AI 안 순위</th></tr></thead>
+    <tbody>{b.picks.map((p) => (
+      <tr><td>{shortModelName(p.modelId, p.name)}</td><td>{p.picked ? '꼽음' : '안 꼽음'}</td><td>{pct(p.rate)}</td><td>{p.mentions}/{p.trials}</td><td>{p.rankInModel ?? '언급 없음'}</td></tr>
+    ))}</tbody>
+  </table></div>
+  <p><a href={genrankEntityUrl(b.slug)}>GenRank에서 {b.name} 보기</a></p>
+  <h2>공유하기</h2>
+  <img src={og} width="1200" height="630" loading="lazy" alt={`${verdict}. 꼽은 AI: ${pickedNames.join(', ')}`} style="width:100%;max-width:600px;height:auto;border:1px solid var(--rule)" />
+  <p>
+    <a href={`https://twitter.com/intent/tweet?text=${share}&url=${encodeURIComponent(url)}`}>X에 공유</a>　
+    <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}>페이스북에 공유</a>
+  </p>
+  <p class="muted">이 판정은 GenRank.com 데이터를 이 서비스가 분석한 결과이며 구매 권유가 아닙니다. AI가 얼마나 자주 언급했는지를 센 것이지, 품질을 평가한 것은 아닙니다.</p>
+</Base>

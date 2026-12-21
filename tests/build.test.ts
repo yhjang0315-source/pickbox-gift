@@ -1,0 +1,82 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { execSync } from 'node:child_process';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { loadAll } from '../src/lib/load';
+import { genrankEntityUrl } from '../src/lib/links';
+
+const all = loadAll();
+const html = (p: string) => readFileSync(`dist/${p}`, 'utf8');
+
+beforeAll(() => { execSync('npx astro build', { stdio: 'ignore' }); }, 180_000);
+
+describe('built site', () => {
+  it('index has 출처 link to GenRank home', () => {
+    expect(html('index.html')).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr"[^>]*>출처: GenRank\.com<\/a>/);
+  });
+  it('every category page exists', () => {
+    for (const c of all) expect(existsSync(`dist/c/${c.consensus.key}/index.html`)).toBe(true);
+  });
+  it('category page has no scripts except JSON-LD', () => {
+    const h = html(`c/${all[0].consensus.key}/index.html`);
+    const scripts = h.match(/<script[^>]*>/g) ?? [];
+    expect(scripts.every((s) => s.includes('application/ld+json'))).toBe(true);
+  });
+  it('brand link href equals genrankEntityUrl(slug)', () => {
+    const c = all[0].consensus;
+    const b = c.brands.find((x) => x.bucket !== 'none')!;
+    expect(html(`c/${c.key}/index.html`)).toContain(`href="${genrankEntityUrl(b.slug)}"`);
+  });
+  it('shows raw counts beside rates', () => {
+    const c = all[0].consensus;
+    const p = c.brands.find((x) => x.bucket !== 'none')!.picks[0];
+    expect(html(`c/${c.key}/index.html`)).toContain(`${p.mentions}/${p.trials}`);
+  });
+});
+
+describe('verdict pages', () => {
+  const c = all[0].consensus;
+  const b = c.brands.find((x) => x.bucket !== 'none')!;
+  const path = `c/${c.key}/b/${encodeURIComponent(b.slug)}/index.html`;
+  it('verdict page exists with og:image absolute URL', () => {
+    const h = readFileSync(`dist/${decodeURIComponent(path)}`, 'utf8');
+    expect(h).toMatch(/<meta property="og:image" content="https?:\/\/[^"]+\/og\/[^"]+\.png"/);
+    expect(h).toContain(`AI ${b.activeModels}개 중 ${b.pickedCount}개가 꼽았어요`);
+  });
+  it('og png file is emitted', () => {
+    expect(existsSync(`dist/og/${c.key}/${decodeURIComponent(encodeURIComponent(b.slug))}.png`)).toBe(true);
+  });
+  it('no verdict page for bucket none', () => {
+    const n = c.brands.find((x) => x.bucket === 'none');
+    if (n) expect(existsSync(`dist/c/${c.key}/b/${n.slug}/index.html`)).toBe(false);
+  });
+  it('slug with spaces or hangul builds to a valid path', () => {
+    const odd = all.flatMap((x) => x.consensus.brands.filter((y) => y.bucket !== 'none' && /[^a-z0-9-]/.test(y.slug)).map((y) => [x.consensus.key, y.slug]))[0];
+    if (odd) expect(existsSync(`dist/c/${odd[0]}/b/${odd[1]}/index.html`)).toBe(true);
+  });
+});
+
+describe('seo and legal', () => {
+  const pages = () => {
+    const out: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = `${d}/${f.name}`; if (f.isDirectory()) walk(p); else if (f.name.endsWith('.html')) out.push(p); } };
+    walk('dist'); return out;
+  };
+  it('robots, sitemap and llms.txt exist', () => {
+    for (const f of ['robots.txt', 'sitemap-index.xml', 'llms.txt']) expect(existsSync(`dist/${f}`)).toBe(true);
+    expect(readFileSync('dist/robots.txt', 'utf8')).toContain('Sitemap:');
+    expect(readFileSync('dist/llms.txt', 'utf8')).toContain('출처: GenRank.com');
+  });
+  it('every page has canonical and JSON-LD', () => {
+    for (const p of pages()) {
+      const h = readFileSync(p, 'utf8');
+      expect(h, p).toContain('rel="canonical"');
+      expect(h, p).toContain('application/ld+json');
+    }
+  });
+  it('every img has alt', () => {
+    for (const p of pages()) for (const tag of readFileSync(p, 'utf8').match(/<img[^>]*>/g) ?? []) expect(tag, p).toMatch(/alt="[^"]+"/);
+  });
+  it('legal and about pages exist', () => {
+    for (const f of ['about', 'terms', 'privacy']) expect(existsSync(`dist/${f}/index.html`)).toBe(true);
+  });
+});
