@@ -1,16 +1,19 @@
-import { commonBrands } from './questions';
+import { existsSync, readFileSync } from 'node:fs';
+import { KO_NAME } from './gifts';
 import type { LoadedCategory } from './load';
 
 // "부모님에게서 눈치챈 것" 하나가 GenRank가 AI에게 물은 질문 하나로 이어진다.
 // 병이나 진단처럼 민감한 단서는 넣지 않는다. 가격대는 pickbox가 정한 대략값이며 GenRank 데이터가 아니다.
 export type ClueGroup = '몸과 잠' | '입맛' | '집안일' | '나들이와 취향';
 export interface ClueDef { key: string; group: ClueGroup; text: string; label: string; cat: string; q: string; min: number; max: number }
-export interface ClueView extends ClueDef { question: string; answered: number; brands: { name: string; slug: string; n: number }[] }
+/** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
+export interface ClueBrand { name: string; slug: string; n: number; hits: number }
+export interface ClueView extends ClueDef { question: string; tries: number; from: string; to: string; brands: ClueBrand[] }
 
 export const CLUES: ClueDef[] = [
   { key: 'c-neck', group: '몸과 잠', text: '목·어깨를 자주 주무르신다', label: '목·어깨 마사지기', cat: 'products-health-massage', q: 'health-massage-best-neck-shoulder', min: 50000, max: 200000 },
   { key: 'c-calf', group: '몸과 잠', text: '저녁이면 종아리를 두드리신다', label: '종아리 마사지기', cat: 'products-health-massage', q: 'health-massage-best-leg-massager', min: 50000, max: 300000 },
-  { key: 'c-sleep', group: '몸과 잠', text: '아침마다 잘 못 잤다고 하신다', label: '수면용품', cat: 'products-health-sleep', q: 'sleep-product-brands-better-sleep', min: 30000, max: 200000 },
+  { key: 'c-sleep', group: '몸과 잠', text: '아침마다 잘 못 잤다고 하신다', label: '토퍼·기능성 베개', cat: 'products-health-sleep', q: 'sleep-product-brands-better-sleep', min: 50000, max: 300000 },
   { key: 'c-light', group: '몸과 잠', text: '작은 불빛에도 잠을 깨신다', label: '수면 안대', cat: 'products-health-sleep', q: 'health-sleep-best-eye-mask', min: 10000, max: 40000 },
   { key: 'c-pillow', group: '몸과 잠', text: '베개를 자꾸 고쳐 베신다', label: '경추 베개', cat: 'products-health-sleep', q: 'health-sleep-best-pillow', min: 30000, max: 150000 },
   { key: 'c-warm', group: '몸과 잠', text: '겨울이면 이불 속부터 찾으신다', label: '온수매트', cat: 'products-home-air', q: 'home-air-best-heating', min: 100000, max: 400000 },
@@ -35,15 +38,29 @@ export const CLUES: ClueDef[] = [
 ];
 export const CLUE_GROUPS: ClueGroup[] = ['몸과 잠', '입맛', '집안일', '나들이와 취향'];
 
-/** 단서마다 연결된 질문과, 그 질문에 AI 두 곳 이상이 함께 답한 것(최대 4개)을 붙인다. */
-export function buildClues(cats: LoadedCategory[]): ClueView[] {
+interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
+// 같은 브랜드인데 AI마다 다르게 적은 이름
+const ALIAS: Record<string, string> = { '삼성': '삼성전자', 'KGC인삼공사 정관장': '정관장', 'Tempur-Pedic': '템퍼', 'Bacha Coffee': '바샤커피', 'Centellian24': '센텔리안24' };
+const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n; return ALIAS[t] ?? t; };
+
+/** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
+export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
+  if (!existsSync(file)) throw new Error(`${file} 없음: npm run fetch:clues`);
+  const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
   return CLUES.map((c) => {
-    const q = cats.find((x) => x.consensus.key === c.cat)?.questions.find((x) => x.slug === c.q);
-    if (!q) throw new Error(`clue question missing: ${c.key} ${c.q}`);
-    const brands = commonBrands(q).slice(0, 4).map((b) => ({ ...b, name: b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || b.name }));
-    return { ...c, question: q.text, answered: q.answers.filter((a) => a.status === 'ok').length, brands };
+    const q = cats.find((x) => x.consensus.key === c.cat)?.questions.find((x) => x.slug === c.q), d = all[c.q];
+    if (!q || !d) throw new Error(`clue question missing: ${c.key} ${c.q}`);
+    const by = new Map<string, { slug: string; per: Record<string, number> }>();
+    // 이름만 다른 같은 브랜드는 합친다. 한 답에 둘 다 나왔을 수 있어 AI마다 큰 쪽만 센다(부풀리지 않기).
+    for (const b of d.brands) {
+      const name = clean(b.name), x = by.get(name) ?? { slug: b.slug, per: {} };
+      for (const [m, v] of Object.entries(b.by)) x.per[m] = Math.max(x.per[m] ?? 0, v);
+      by.set(name, x);
+    }
+    const brands = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
+      .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko')).slice(0, 4);
+    return { ...c, question: q.text, tries: Object.values(d.trials).reduce((a, v) => a + v, 0), from: d.from, to: d.to, brands };
   });
 }
-/** 나누기에서 단서가 모자랄 때 쓰는 "AI 답이 모이는 정도": 위 3개를 답한 AI 수의 합 */
-export const clueStrength = (c: ClueView) => c.brands.slice(0, 3).reduce((s, b) => s + b.n, 0);
-export const clueForQuestion = (cat: string, slug: string) => CLUES.find((c) => c.cat === cat && c.q === slug);
+/** 나누기에 쓰는 "AI 답이 모이는 정도"(0~18): 위 3개가 답에 나온 횟수의 합 ÷ 4 */
+export const clueStrength = (c: ClueView) => Math.round(c.brands.slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4);

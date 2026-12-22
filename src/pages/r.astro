@@ -34,6 +34,7 @@ const BUDGETS = [
   <section id="room" hidden>
     <h1 id="title" tabindex="-1"></h1>
     <p id="status" class="status" aria-live="polite"></p>
+    <p id="demobar" class="notice" hidden>꾸며 낸 가족 세 명의 예시예요. 지금 둘째 사위의 화면을 보고 있어요. AI 답과 횟수는 실제 GenRank.com 기록이에요. <a href="/">우리 가족 방 만들기</a></p>
 
     <!-- 방 만든 사람(방장) -->
     <div id="ownerbox" class="panel owner" hidden>
@@ -70,7 +71,7 @@ const BUDGETS = [
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
       <h2>눈치챈 것 몰래 적기</h2>
-      <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누가 뭘 눌렀는지는 나오지 않아요(모인 단서와 사람 수만 보여요).</p>
+      <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수만 보여요). 다만 가족이 두세 명이면 짐작될 수 있어요.</p>
 
       <div class="step">
         <label for="nick" class="q"><span class="n">1</span>가족이 알아볼 이름</label>
@@ -122,13 +123,29 @@ const BUDGETS = [
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, legacy }}>
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    // 예시 방(?demo=1): 서버에 묻지 않고 가상 가족의 결과를 같은 화면으로 보여 준다
+    const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+    const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3 }, bought: false,
+      sets: [['c-neck', 'c-warm', 'c-tea'], ['c-neck', 'c-ginseng', 'c-coffee'], ['c-coffee', 'c-neck', 'c-tea']],
+      who: [['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] };
+    const demoRpc = (fn, body) => {
+      const n = {}; demo.sets.flat().forEach((k) => { n[k] = (n[k] || 0) + 1; });
+      if (fn === 'pb_room_info') return demo.room;
+      if (fn === 'pb_me') return { status: 'done', nickname: '둘째 사위', ranking: demo.sets[1], pick: 'c-neck', lo: 50000, hi: 100000, bought: demo.bought };
+      if (fn === 'pb_result') return demo.who.map(([nickname, pick], i) => ({ nickname, pick, votes: n[pick], bought: i === 1 ? demo.bought : i === 0 }));
+      if (fn === 'pb_clues') return Object.entries(n).map(([key, v]) => ({ key, n: v })).sort((a, b) => b.n - a.n);
+      if (fn === 'pb_overlap') return [{ key: 'c-neck', n: 2 }];
+      if (fn === 'pb_set_bought') { demo.bought = body.p_b; return true; }
+      return null;
+    };
     const rpc = async (fn, body) => {
+      if (DEMO) return demoRpc(fn, body);
       const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!r.ok) throw new Error(await r.text());
       return r.json();
     };
     const q = new URLSearchParams(location.search);
-    const room = (q.get('id') || '').replace(/[^0-9a-f]/g, '');
+    const room = DEMO ? 'demo' : (q.get('id') || '').replace(/[^0-9a-f]/g, '');
     const meKey = `pb_me_${room}`, ownKey = `pb_owner_${room}`;
     const link = `${location.origin}/r?id=${room}`;
     const byKey = Object.fromEntries(clues.map((g) => [g.key, g]));
@@ -155,8 +172,9 @@ const BUDGETS = [
       $('title').textContent = `${info.title} 방`;
       $('whom').textContent = whom() || '부모님';
       const owner = localStorage.getItem(ownKey);
-      const token = localStorage.getItem(meKey);
+      const token = DEMO ? 'demo' : localStorage.getItem(meKey);
       me = null;
+      $('demobar').hidden = !DEMO;
       if (token) {
         try { me = await rpc('pb_me', { p_room: room, p_token: token }); if (!me) localStorage.removeItem(meKey); }
         catch { me = null; }
@@ -179,8 +197,10 @@ const BUDGETS = [
         $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
       }
       // 고르는 중이면 공유 상자를 폼 아래로
-      if (!owner) $('room').appendChild($('sharebox')); else $('ownerbox').after($('sharebox'));
-      $('keepbox').hidden = !(me || owner);
+      // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
+      if (!owner) $('room').appendChild($('sharebox'));
+      else (open && !me ? $('join') : $('demobar')).after($('ownerbox'), $('sharebox'));
+      $('keepbox').hidden = DEMO || !(me || owner);
       if (open && (!me || editing)) showForm(); else showMine();
       if (focus) $('title').focus();
     }
@@ -207,7 +227,7 @@ const BUDGETS = [
     const nOf = (n) => ['', '한 명', '두 명', '세 명', '네 명', '다섯 명', '여섯 명'][n] || `${n}명`;
     function askBlock(g) {
       return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3>
-        <ul class="blist">${g.brands.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">6곳 중 ${b.n}곳</span>
+        <ul class="blist">${g.brands.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
           <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank</a><a href="${shopUrl(b.name)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a></span></li>`).join('')}</ul>
         <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section>`;
     }
@@ -219,21 +239,23 @@ const BUDGETS = [
       const nb = rows.filter((r) => r.bought).length;
       const before = dup.length ? `<p class="beforeafter">각자 첫 번째 단서대로 샀다면 <strong>${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
       return `<h3>우리 가족 나눈 결과</h3>${before}
-        <ul class="fam">${rows.map((r) => `<li><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${esc(textOf(r.pick))}</span></li>`).join('')}</ul>
-        <p class="small muted">산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
-        <h3>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">단서 ${found.length}개</span></h3>
+        <ul class="fam">${rows.map((r) => `<li><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>
+        <p class="small muted">각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. 산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
+        <details class="fd"><summary>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">단서 ${found.length}개 모두 보기</span></summary>
         <ul class="found">${found.map((f) => `<li class="${given[f.key] ? 'got' : ''}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
-        <p class="small muted">누가 눌렀는지는 나오지 않아요. 굵은 건 이번에 선물로 챙기는 것, 나머지는 다음 기회에 써먹기 좋은 단서예요.</p>
+        <p class="small muted">누가 눌렀는지는 나오지 않아요. 굵은 건 이번에 선물로 챙기는 것, 나머지는 다음 기회에 써먹기 좋은 단서예요.</p></details>
         <button type="button" class="ghost" id="famimg">결과 그림으로 단톡방에 보내기</button>`;
     }
     // 가족 결과를 그림(PNG)으로 만든다. 브라우저 안에서만 그리고 서버로 보내지 않는다.
     async function famImage(rows, found) {
       const w = whom(), head = w ? `우리가 눈치챈 ${w}` : '우리가 눈치챈 것들', sub = `가족 ${rows.length}명이 몰래 모은 단서 ${found.length}개`;
-      const src = '브랜드 데이터: GenRank.com', site = `pickbox · ${location.host}`;
+      const says = (r) => (r.votes ? `“${textOf(r.pick)}”` : '단서가 모자라 AI가 고른 여분');
+      const ai = (r) => { const g = byKey[r.pick], b = g && g.brands[0]; return b ? `AI 답 1위 ${b.name} (${g.tries}번 중 ${b.hits}번)` : ''; };
+      const src = 'AI 답변 데이터: GenRank.com', site = `pickbox · ${location.host}`;
       // 글꼴이 글자 묶음별로 나뉘어 있어, 실제로 그릴 글자를 넘겨 미리 받는다
-      const chars = head + sub + src + site + '담당“”' + rows.map((r) => r.nickname + labelOf(r.pick) + textOf(r.pick)).join('');
+      const chars = head + sub + src + site + '담당“”' + rows.map((r) => r.nickname + labelOf(r.pick) + says(r) + ai(r)).join('');
       try { await Promise.all([400, 700].map((wt) => document.fonts.load(`${wt} 40px "Pretendard Variable"`, chars))); } catch {}
-      const W = 1080, row = 176, H = 330 + rows.length * row + 130;
+      const W = 1080, row = 212, H = 330 + rows.length * row + 130;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d'), F = (wt, px) => `${wt} ${px}px "Pretendard Variable", sans-serif`;
       const fit = (t, wt, px, max) => { do { x.font = F(wt, px); px -= 2; } while (x.measureText(t).width > max && px > 18); x.fillText(t, x._x, x._y); };
@@ -247,11 +269,12 @@ const BUDGETS = [
       rows.forEach((r, i) => {
         const y = 286 + i * row;
         x.fillStyle = '#fffdf9'; x.strokeStyle = '#211b16'; x.lineWidth = 3;
-        x.beginPath(); x.roundRect(72, y, W - 144, 148, [10, 60, 60, 10]); x.fill(); x.stroke();
-        x.beginPath(); x.arc(W - 124, y + 74, 13, 0, Math.PI * 2); x.stroke();
-        x.fillStyle = '#5c5148'; put(`“${textOf(r.pick)}”`, 400, 32, W - 330, 108, y + 56);
+        x.beginPath(); x.roundRect(72, y, W - 144, 184, [10, 70, 70, 10]); x.fill(); x.stroke();
+        x.beginPath(); x.arc(W - 124, y + 92, 13, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = '#5c5148'; put(says(r), 400, 32, W - 330, 108, y + 56);
         x.fillStyle = '#a8321c'; put(labelOf(r.pick), 700, 46, 480, 108, y + 116);
         x.fillStyle = '#211b16'; x.textAlign = 'right'; put(`${r.nickname} 담당`, 700, 32, 280, W - 164, y + 114); x.textAlign = 'left';
+        x.fillStyle = '#1f5c4a'; put(ai(r), 400, 28, W - 330, 108, y + 160);
       });
       x.strokeStyle = '#211b16'; x.lineWidth = 2; x.beginPath(); x.moveTo(72, H - 96); x.lineTo(W - 72, H - 96); x.stroke();
       x.fillStyle = '#a8321c'; put(site, 700, 28, 560, 72, H - 46);
@@ -275,7 +298,8 @@ const BUDGETS = [
         box.hidden = info.status === 'open';
         box.innerHTML = localStorage.getItem(ownKey)
           ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p>${await family()}`
-          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 방을 만든 가족에게 새 방을 부탁하거나 <a href="/">새 방을 만들어</a> 주세요.</p>`;
+          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 이미 참여했다면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열면 내 담당이 보여요.</p>${await family()}<p><a href="/">새 선물 방 만들기</a></p>`;
+        $('famimg')?.addEventListener('click', sendFamImage);
         return;
       }
       box.hidden = false;
@@ -296,17 +320,18 @@ const BUDGETS = [
       }
       const g = byKey[me.pick];
       const rank = me.ranking.indexOf(me.pick);
-      const why = !g ? '' : rank >= 0 ? '내가 누른 단서예요.' : `내가 누른 건 아니지만, 다른 가족이 눈치챘고 내 예산에 맞아서 나에게 왔어요.`;
-      const seenKey = `pb_seen_${room}`, seen = localStorage.getItem(seenKey);
+      const why = !g ? '' : rank >= 0 ? '내가 누른 단서예요.' : `내가 누른 건 아니지만, 다른 가족이 눈치챘고, 겹치지 않게 나누다 보니 나에게 왔어요.`;
+      const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(me.nickname)}님 담당</p>
         <div class="tag${seen ? ' open' : ''}" id="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(labelOf(me.pick))}</span>
           <button type="button" class="cover" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
         ${g ? `<p class="clue"><span id="votes"></span>“${esc(g.text)}”</p><p id="why">${why}</p>
-        <p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo || (me.hi && g.min > me.hi) ? ' · 내 예산과 달라요. 맞는 단서가 모자라 배정된 거라 가족과 상의해 주세요' : ''}</p>
-        ${askBlock(g)}` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p>`}
-        <button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button><div id="fam"></div>
-        <p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물은 결과이며, 품질 평가나 구매 권유가 아니에요.</p></div>`;
+        <p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min > me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : ''}</p>
+        <div id="fam"></div>
+        ${askBlock(g)}` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
+        <button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button>
+        <p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></div>`;
       if (g) rpc('pb_clues', { p_room: room }).then((f) => {
         const n = (f || []).find((c) => c.key === me.pick)?.n || 0;
         if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
@@ -432,6 +457,7 @@ const BUDGETS = [
   #room .danger { background: transparent; color: var(--accent); border-color: var(--accent); }
   .notice { background: var(--mist); border: 0; border-left: 4px solid var(--accent); border-radius: 4px; padding: 12px 14px; margin: 0 0 12px; }
   .notice p { margin: 0; }
+  #demobar { margin-top: 16px; }
   .who { font-weight: 700; margin: 20px 0 8px; }
   #donewrap { margin-top: 16px; }
   #room .linkish { border: 0; padding: 10px 0; display: inline-block; background: none; color: var(--cobalt); text-decoration: underline; font-size: inherit; }
@@ -461,6 +487,7 @@ const BUDGETS = [
   .pick[aria-pressed='true'] .lbl { font-weight: 700; }
   .pick[aria-pressed='true'] .no { background: var(--accent); border-color: var(--accent); color: #fff; }
   .clue { font-size: 20px; font-weight: 700; margin: 8px 0 4px; } #votes { display: block; color: var(--knot); font-size: 17px; }
+  .fd summary { cursor: pointer; font-weight: 700; font-size: 18px; padding: 12px 0; }
   .mine-c { margin: 4px 0 16px; padding-left: 1.4em; } .mine-c li { margin: 4px 0; }
   .found { list-style: none; padding: 0; margin: 0; } .found li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--rule); color: var(--slate); }
   .found li.got { color: var(--ink); font-weight: 700; } .fcnt { flex: none; color: var(--knot); }

@@ -1,0 +1,26 @@
+// 단서 24개에 이어진 질문의 4주 반복 측정(cells_4w)을 모아 data/clue_cells.json으로 저장한다.
+// 실행: npm run fetch:clues  (GenRank API 키 필요)
+import { writeFileSync } from 'node:fs';
+import { createClient } from '../src/lib/api';
+import { CLUES } from '../src/lib/clues';
+
+interface Raw { question: { slug: string }; models: { model_id: string }[]; entities: { id: string; slug: string; name: string }[];
+  cells_4w: { from_week: string; to_week: string; cells: { entity_id: string; model_id: string; trials: number; mentions: number }[] } }
+const res = (await createClient().fetchJson('/questions/results', { slugs: CLUES.map((c) => c.q).join(',') })) as { results: Raw[] };
+const out: Record<string, unknown> = {};
+for (const r of res.results) {
+  const live = new Set(r.models.map((m) => m.model_id)); // 지금 측정 중인 AI 6곳만
+  const names = new Map(r.entities.map((e) => [e.id, e]));
+  const trials: Record<string, number> = {}, brands = new Map<string, { slug: string; name: string; by: Record<string, number> }>();
+  for (const c of r.cells_4w.cells) {
+    if (!live.has(c.model_id)) continue;
+    trials[c.model_id] = Math.max(trials[c.model_id] ?? 0, c.trials);
+    const e = names.get(c.entity_id);
+    if (!c.mentions || !e) continue;
+    const b = brands.get(e.id) ?? { slug: e.slug, name: e.name, by: {} };
+    b.by[c.model_id] = c.mentions; brands.set(e.id, b);
+  }
+  out[r.question.slug] = { from: r.cells_4w.from_week, to: r.cells_4w.to_week, trials, brands: [...brands.values()].filter((b) => Object.keys(b.by).length >= 2) };
+}
+writeFileSync('data/clue_cells.json', JSON.stringify(out));
+console.log('done', Object.keys(out).length);

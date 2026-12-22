@@ -40,8 +40,8 @@ describe('clues', () => {
     for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][])
       expect(CLUES.filter((c) => c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
   });
-  it('DB 단서표(0010)가 clues.ts와 같다', () => {
-    const sql = readFileSync('supabase/migrations/0010_clues.sql', 'utf8');
+  it('DB 단서표(0011)가 clues.ts와 같다', () => {
+    const sql = readFileSync('supabase/migrations/0011_clue_weights.sql', 'utf8');
     const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),(\d+),true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
     expect(db).toEqual(clues.map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
   });
