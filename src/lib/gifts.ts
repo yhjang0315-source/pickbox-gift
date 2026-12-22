@@ -20,7 +20,7 @@ export const GIFTS: GiftDef[] = [
   { key: 'products-fashion-watches', label: '시계', min: 100000, max: 1000000 },
   { key: 'products-sports-camping', label: '등산·캠핑용품', min: 50000, max: 400000 },
   { key: 'products-home-appliances-small', label: '소형 주방가전', min: 50000, max: 400000 },
-  { key: 'products-home-air', label: '공기청정기', min: 100000, max: 600000 },
+  { key: 'products-home-air', label: '공기청정기·온수매트', min: 100000, max: 600000 },
 ];
 
 // 브랜드가 아닌 잡음 행
@@ -60,7 +60,7 @@ export const ASKS: Record<string, Partial<Record<GiftAsk['tier'], string>>> = {
   'products-fashion-watches': { cheap: '가성비 좋은 시계', parent: '데일리로 착용', premium: '명품 시계 브랜드' },
   'products-sports-camping': { cheap: '가성비 좋은 캠핑', parent: '발 편한 등산화', premium: '가장 믿을 만한' },
   'products-home-appliances-small': { cheap: '5만원 이하', parent: 'IH 압력밥솥', premium: '소형 주방가전 브랜드' },
-  'products-home-air': { cheap: '가성비 좋은 공기청정기', premium: '거실용 대형' },
+  'products-home-air': { cheap: '가성비 좋은 공기청정기', parent: '온수매트', premium: '거실용 대형' },
 };
 
 /** AI 절반 이상이 꼽은 브랜드 3개(top), 1~2곳만 꼽은 브랜드 2개(hidden). */

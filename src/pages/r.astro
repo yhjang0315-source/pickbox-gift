@@ -317,10 +317,11 @@ const BUDGETS = [
       const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
       showFam();
       $('bought').addEventListener('click', async (e) => {
-        const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
+        const on = btn.getAttribute('aria-pressed') !== 'true';
         const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
         if (!ok) { alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-        e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요';
+        btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요';
         showFam();
       });
       if (!seen) $('reveal').addEventListener('click', () => {
