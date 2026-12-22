@@ -348,19 +348,20 @@ const BUDGETS = [
       }
       const g = byKey[me.pick];
       const rank = me.ranking.indexOf(me.pick);
-      const why = !g ? '' : rank >= 0 ? '내가 누른 단서예요.' : `내가 누른 건 아니지만, 다른 가족이 눈치챘고, 겹치지 않게 나누다 보니 나에게 왔어요.`;
       const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당</p>
         <div class="tag${seen ? ' open' : ''}" id="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(labelOf(me.pick))}</span>
           <button type="button" class="cover" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
-        ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why">${why}</p>
+        ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>
         <p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산이면 저렴한 쪽에서 골라야 해요' : ''}</p>
         <div id="fam"><p class="muted small">가족 결과를 불러오는 중…</p></div>
         ${askBlock(g)}` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
         <button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button>
         <p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></div>`;
       if (g) famData().then(([rows, found]) => {
+        if (!rows || !rows.length || !found || !found.length) { $('why').textContent = ''; return; } // 못 불러왔으면 이유를 지어내지 않는다
+        $('why').className = 'ok';
         const cnt = Object.fromEntries((found || []).map((c) => [c.key, c.n])), n = cnt[me.pick] || 0;
         const given = new Set((rows || []).map((r) => r.pick));
         if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
@@ -368,7 +369,7 @@ const BUDGETS = [
           $('ctext').textContent = '';
           $('why').innerHTML = '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 가족 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
         } else $('why').innerHTML = whyText(rank, n, cnt, given);
-      }).catch(() => {});
+      }).catch(() => { $('why').textContent = ''; });
       const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
       showFam();
       $('bought').addEventListener('click', async (e) => {
