@@ -1,8 +1,7 @@
-import { commonBrands, type QuestionView } from './questions';
 import type { CategoryConsensus } from './consensus';
 
 // pickbox가 다루는 부모님 선물 품목. 가격대는 pickbox가 정한 대략적인 선물용 가격대(원)이며
-// GenRank 데이터가 아니다. 예산 거르기에만 쓰고 화면에 "대략"이라고 밝힌다.
+// GenRank 데이터가 아니다. 참고용으로만 쓰고 화면에 "대략"이라고 밝힌다.
 export interface GiftDef { key: string; label: string; min: number; max: number }
 export const GIFTS: GiftDef[] = [
   { key: 'products-health-vitamins', label: '영양제', min: 30000, max: 150000 },
@@ -40,31 +39,10 @@ export interface GiftBrand { name: string; slug: string; picked: number }
 // 선물로 어울리지 않는 의료용 제품(연속혈당측정기)은 품목 페이지와 선물 방에서 뺀다(질문 페이지의 AI 답 원문에는 남는다).
 export const GIFT_SKIP: Record<string, Set<string>> = { 'products-health-monitors': new Set(['Dexcom G7', '프리스타일 리브레 2', '케어센스 에어']) };
 
-export interface GiftAsk { tier: 'cheap' | 'parent' | 'premium'; text: string; slug: string; brands: { name: string; slug: string; n: number }[] }
-export interface GiftView extends GiftDef { models: number; top: GiftBrand[]; hidden: GiftBrand[]; asks: GiftAsk[] }
-
-// 예산에 맞춰 보여 줄 GenRank 질문(질문 문장의 일부로 찾는다). cheap: 낮은 예산, parent: 부모님·어르신용, premium: 높은 예산
-export const ASKS: Record<string, Partial<Record<GiftAsk['tier'], string>>> = {
-  'products-health-vitamins': { parent: '중장년층', premium: '홍삼 브랜드' },
-  'products-food-tea': { parent: '고급스러운 티 선물세트' },
-  'products-food-coffee': { parent: '드립백' },
-  'products-health-massage': { parent: '목 어깨' },
-  'products-health-monitors': { parent: '어르신에게 좋은 혈압계', premium: '가장 좋은 가정용' },
-  'products-health-sleep': { parent: '숙면에 도움', premium: '경추 베개' },
-  'products-home-bedding': { cheap: '가성비 좋은 침구', premium: '호텔 느낌' },
-  'products-food-wine': { cheap: '가성비 좋은 와인', parent: '부모님 선물용 와인' },
-  'products-food-makgeolli': { cheap: '요즘 인기 있는 막걸리', parent: '명절 선물로 좋은 전통주' },
-  'products-beauty-skincare': { cheap: '가성비 좋은 스킨케어', parent: '안티에이징' },
-  'products-beauty-fragrance': { cheap: '향수 입문자', premium: '니치 향수' },
-  'products-fashion-bags': { cheap: '가성비 핸드백', premium: '첫 명품백' },
-  'products-fashion-watches': { cheap: '가성비 좋은 시계', premium: '입문용 오토매틱' },
-  'products-sports-camping': { cheap: '가성비 좋은 캠핑', parent: '발 편한 등산화', premium: '가장 믿을 만한' },
-  'products-home-appliances-small': { parent: '소형 주방가전 브랜드' },
-  'products-home-air': { cheap: '가성비 좋은 공기청정기', parent: '온수매트', premium: '거실용 대형' },
-};
+export interface GiftView extends GiftDef { models: number; top: GiftBrand[]; hidden: GiftBrand[] }
 
 /** AI 절반 이상이 꼽은 브랜드 3개(top), 1~2곳만 꼽은 브랜드 2개(hidden). */
-export function buildGifts(cats: CategoryConsensus[], qs: Record<string, QuestionView[]> = {}): GiftView[] {
+export function buildGifts(cats: CategoryConsensus[]): GiftView[] {
   return GIFTS.map((g) => {
     const c = cats.find((x) => x.key === g.key);
     if (!c) throw new Error(`gift category missing: ${g.key}`);
@@ -73,13 +51,7 @@ export function buildGifts(cats: CategoryConsensus[], qs: Record<string, Questio
     const brand = (b: (typeof by)[number]): GiftBrand => ({ name: KO_NAME[b.name] ?? (b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || b.name), slug: b.slug, picked: b.pickedCount });
     const top = by.filter((b) => b.pickedCount >= Math.ceil(n / 2)).slice(0, 3).map(brand);
     const hidden = by.filter((b) => b.pickedCount >= 1 && b.pickedCount <= 2).slice(0, 2).map(brand);
-    const asks: GiftAsk[] = [];
-    for (const [tier, part] of Object.entries(ASKS[g.key] ?? {}) as [GiftAsk['tier'], string][]) {
-      const q = (qs[g.key] ?? []).find((x) => x.text.includes(part));
-      const brands = q ? commonBrands(q).filter((b) => !NOT_BRANDS.has(b.name)).slice(0, 4).map((b) => ({ ...b, name: b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || b.name })) : [];
-      if (q && brands.length >= 2) asks.push({ tier, text: q.text, slug: q.slug, brands });
-    }
-    return { ...g, models: n, top, hidden, asks };
+    return { ...g, models: n, top, hidden };
   });
 }
 

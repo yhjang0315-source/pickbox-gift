@@ -1,5 +1,5 @@
 export const SITE_NAME = 'pickbox';
-export const SITE_TAGLINE = '가족끼리 부모님 선물이 안 겹치게. 각자 몰래 고르면 겹치지 않게 나눠 주고, AI가 많이 추천한 브랜드를 알려 줘요.';
+export const SITE_TAGLINE = '가족이 부모님에게서 눈치챈 것을 각자 몰래 누르면, 단서를 모아 겹치지 않게 선물로 나눠 줘요. 단서마다 AI 여러 곳이 함께 답한 제품도 알려 줘요.';
 export const SITE_URL = 'https://ai-hapui-l3sk.vercel.app';
 export const OPERATOR_NAME = '장예현';
 export const OPERATOR_EMAIL = 'shirueck0315@naver.com';

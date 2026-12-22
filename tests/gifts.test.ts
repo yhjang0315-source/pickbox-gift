@@ -27,12 +27,22 @@ describe('gifts', () => {
   });
 });
 
-import { loadAll as la } from '../src/lib/load';
-import { buildGifts as bg, NOT_BRANDS } from '../src/lib/gifts';
-it('budget questions: each gift has at least one, with 2+ real brands', () => {
-  const all = la();
-  for (const g of bg(all.map((x) => x.consensus), Object.fromEntries(all.map((x) => [x.consensus.key, x.questions])))) {
-    expect(g.asks.length).toBeGreaterThan(0);
-    for (const a of g.asks) { expect(a.brands.length).toBeGreaterThanOrEqual(2); for (const b of a.brands) expect(NOT_BRANDS.has(b.name)).toBe(false); }
-  }
+import { buildClues, clueStrength, CLUES, CLUE_GROUPS } from '../src/lib/clues';
+import { readFileSync } from 'node:fs';
+describe('clues', () => {
+  const clues = buildClues(loadAll());
+  it('단서마다 AI 두 곳 이상이 함께 답한 것이 2개 이상', () => {
+    for (const c of clues) { expect(c.brands.length, c.key).toBeGreaterThanOrEqual(2); for (const b of c.brands) expect(b.n).toBeGreaterThanOrEqual(2); }
+    expect(new Set(CLUES.map((c) => c.key)).size).toBe(CLUES.length);
+    for (const c of CLUES) expect(CLUE_GROUPS).toContain(c.group);
+  });
+  it('모든 예산에서 맞는 단서가 3개 이상', () => {
+    for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][])
+      expect(CLUES.filter((c) => c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
+  });
+  it('DB 단서표(0010)가 clues.ts와 같다', () => {
+    const sql = readFileSync('supabase/migrations/0010_clues.sql', 'utf8');
+    const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),(\d+),true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
+    expect(db).toEqual(clues.map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
+  });
 });

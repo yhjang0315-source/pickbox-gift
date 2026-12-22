@@ -1,6 +1,6 @@
 # pickbox
 
-**부모님 선물, 가족끼리 안 겹치게.** 명절·생신·어버이날에 형제자매가 각자 선물을 사면 홍삼 세트가 세 개씩 겹치곤 합니다. pickbox는 단톡방에 링크 하나를 보내면 가족이 각자 **몰래** 예산과 품목 순위를 넣고, 방을 만든 사람이 누르면 **겹치지 않게 한 번에 나눠** 줍니다. 받은 품목에는 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)이 함께 꼽은 브랜드를 붙여 "그래서 뭘 사지?"까지 답합니다.
+**부모님 선물, 가족끼리 안 겹치게.** 명절·생신·어버이날에 형제자매가 각자 선물을 사면 홍삼 세트가 세 개씩 겹치곤 합니다. pickbox는 "뭘 살래?"를 묻지 않습니다. 가족이 각자 부모님에게서 **눈치챈 것**("저녁이면 종아리를 두드리신다")을 몰래 누르면, 단서를 모아 **겹치지 않게 한 사람에 하나씩** 나눠 줍니다. 단서 24개는 저마다 GenRank가 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 물은 질문 하나와 이어져 있어, 맡은 사람은 AI 여러 곳이 함께 답한 제품을 바로 봅니다.
 
 - 사이트: https://ai-hapui-l3sk.vercel.app/
 - 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) API. 브랜드·품목마다 GenRank.com 원래 페이지로 링크합니다.
@@ -9,11 +9,11 @@
 ## 어떻게 동작하나
 
 1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음).
-2. 가족은 `/r?id=<방>`에서 이름, 예산, 품목 순위를 넣습니다. 서버는 나누기 전까지 누가 무엇을 골랐는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만).
-3. 방장이 "지금 나누기"를 누르면 `pb_assign`이 무작위 순서 300가지로 "한 명씩 자기 순위 중 예산 안이고 아직 안 나간 품목"을 나눠 보고, 받은 순위의 합이 가장 작은(같으면 가장 나쁜 순위가 가장 좋은) 배정을 고릅니다. 순위 안에서 못 받은 사람은 남은 품목 중 예산 안이고 AI 합의가 가장 강한 품목(대표 브랜드 3개가 받은 AI 표 수, `gifts.ai`)으로 채웁니다.
-4. 각자 "내 담당 열어 보기"로 품목과 AI 추천 브랜드(GenRank 링크, 네이버 쇼핑 가격 보기)를 봅니다.
+2. 가족은 `/r?id=<방>`에서 이름, 눈치챈 단서 3~5개, 예산을 넣습니다. 서버는 나누기 전까지 누가 무엇을 눌렀는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만). 나눈 뒤에도 단서는 이름 없이 사람 수만 나갑니다(`pb_clues`).
+3. 방장이 "지금 나누기"를 누르면 `pb_assign`(`0010_clues.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 내가 누른 단서가 먼저, 여러 명이 눈치챈 단서는 더 먼저, 예산에 안 맞으면 다른 가족이 눈치챈 단서로 넘어갑니다. 맞는 단서가 모자라면 AI 답이 가장 잘 모이는 단서로 채웁니다(위 3개를 답한 AI 수의 합, `gifts.ai`).
+4. 각자 "내 담당 열어 보기"로 맡은 단서, 이어진 질문, AI 두 곳 이상이 함께 답한 제품(GenRank 링크, 네이버 쇼핑 가격)을 봅니다.
 
-품목별 브랜드는 빌드할 때 GenRank 데이터로 계산합니다: 한 AI가 그 품목에서 가장 자주 언급한 10개 안에 들고 2번 이상 언급하면 "꼽았다"고 보고(`src/lib/consensus.ts`), AI 절반 이상이 꼽은 브랜드를 대표로 보여 줍니다(`src/lib/gifts.ts`). 품목 가격대는 pickbox가 정한 대략값이며 GenRank 데이터가 아닙니다.
+단서와 질문의 연결은 `src/lib/clues.ts` 한 파일에 있습니다. 병이나 진단 같은 민감한 단서는 일부러 넣지 않았습니다. 품목 페이지(`/c`)의 브랜드는 빌드할 때 계산합니다: 한 AI가 그 품목에서 가장 자주 언급한 10개 안에 들고 2번 이상 언급하면 "꼽았다"고 봅니다(`src/lib/consensus.ts`). 가격대는 pickbox가 정한 대략값이며 GenRank 데이터가 아닙니다.
 
 ## 바로 실행하기 (키 없이)
 
@@ -29,7 +29,7 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물 방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에서 `supabase/migrations/`의 파일을 번호 순서대로(0001 → 0009) 실행합니다. Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에서 `supabase/migrations/`의 파일을 번호 순서대로(0001 → 0010) 실행합니다. Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (선택) 만료된 방 정리: Database → Extensions에서 `pg_cron`을 켜고 `select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 

@@ -5,12 +5,14 @@ import { loadGiftCats } from '../../../../lib/load';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/links';
 import { SITE_URL } from '../../../../site.config';
 import { commonBrands } from '../../../../lib/questions';
+import { clueForQuestion } from '../../../../lib/clues';
 
 export function getStaticPaths() {
   return loadGiftCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q } })));
 }
 const { c, q } = Astro.props;
 const period = `${c.window.from_week}~${c.window.to_week}`;
+const clue = clueForQuestion(c.key, q.slug);
 const common = commonBrands(q).slice(0, 5);
 const answered = q.answers.filter((a) => a.status === 'ok').length;
 const description = `"${q.text}" 질문에 AI ${answered}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : ''}.`;
@@ -22,6 +24,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage
   <h1>“{q.text}”</h1>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 측정 {period}</p>
   <p class="lead">이 질문을 AI 여섯 곳에 물었을 때 답에 나온 브랜드예요({period}).</p>
+  {clue && <p class="clue">부모님이 “{clue.text}”면 물어볼 만한 질문이에요. pickbox 선물 방에서 가족이 이 단서를 누르면, 맡은 사람에게 아래 답을 보여 줘요. <a href="/">선물 방 만들기</a></p>}
   {common.length > 0 && (
     <section>
       <h2>여러 AI가 함께 꼽은 브랜드</h2>
@@ -32,4 +35,4 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage
   <QuestionTable q={q} heading={false} />
   <p><a href="/">이 품목을 가족끼리 겹치지 않게 나누려면 선물 방 만들기</a></p>
 </Base>
-<style>.common { padding-left: 1.2em; } .common li { margin: 6px 0; }</style>
+<style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; } .common { padding-left: 1.2em; } .common li { margin: 6px 0; }</style>

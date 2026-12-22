@@ -60,18 +60,20 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
 
 export async function renderPickboxPng(): Promise<Uint8Array> {
   const BG = '#f8f4ec', RED = '#a8321c', DARK = '#211b16', WARM = '#5c5148';
-  const card = (who: string, gift: string, on: boolean, tilt: number) => h('div', { display: 'flex', flexDirection: 'column', position: 'relative', width: 320, flexShrink: 0, boxSizing: 'border-box', padding: '20px 60px 24px 26px',
-    borderRadius: '10px 40px 40px 10px', background: on ? '#fffdf9' : RED, color: on ? RED : '#fff', border: `3px solid ${RED}`, transform: `rotate(${tilt}deg)` }, [
-    h('div', { display: 'flex', fontSize: 24, fontWeight: 700, color: on ? WARM : '#f6d9d2' }, `${who} 담당`),
-    h('div', { display: 'flex', fontSize: 44, fontWeight: 800, marginTop: 4 }, on ? gift : '열어 보기'),
-    h('div', { display: 'flex', position: 'absolute', right: 22, top: 52, width: 20, height: 20, borderRadius: '50%', border: `3px solid ${on ? RED : '#fff'}`, background: BG }, ''),
-  ]);
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: BG, fontFamily: 'Pretendard', color: DARK, padding: '64px 72px 48px', boxSizing: 'border-box' }, [
-    h('div', { display: 'flex', fontSize: 30, color: WARM }, '홍삼 세트 세 개는 이제 그만'),
-    h('div', { display: 'flex', fontSize: 76, fontWeight: 800, letterSpacing: -2, marginTop: 10 }, '부모님 선물, 가족끼리 안 겹치게'),
-    h('div', { display: 'flex', gap: 28, marginTop: 'auto', marginBottom: 36 }, [card('큰딸', '영양제', true, -2), card('막내', '', false, 1), card('사위', '', false, -1)]),
+  const note = (t: string, n: string, ml: number) => h('div', { display: 'flex', flexDirection: 'column', marginLeft: ml, padding: '14px 22px', background: '#fffdf9', border: `2px dashed ${WARM}`, borderRadius: 10 }, [
+    h('div', { display: 'flex', fontSize: 32, fontWeight: 700 }, `“${t}”`), h('div', { display: 'flex', fontSize: 22, color: '#1f5c4a', fontWeight: 700, marginTop: 4 }, n)]);
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: BG, fontFamily: 'Pretendard', color: DARK, padding: '56px 72px 44px', boxSizing: 'border-box' }, [
+    h('div', { display: 'flex', fontSize: 30, color: WARM }, '부모님 선물, 가족끼리 안 겹치게'),
+    h('div', { display: 'flex', fontSize: 74, fontWeight: 700, letterSpacing: -2, marginTop: 8 }, '요즘 엄마, 어떤 모습 보셨어요?'),
+    h('div', { display: 'flex', alignItems: 'center', marginTop: 'auto', marginBottom: 32 }, [
+      h('div', { display: 'flex', flexDirection: 'column', gap: 16 }, [note('목·어깨를 자주 주무르신다', '두 명이 눈치챘어요', 0), note('아침마다 잘 못 잤다고 하신다', '한 명', 28)]),
+      h('div', { display: 'flex', fontSize: 56, fontWeight: 700, color: RED, margin: '0 28px' }, '→'),
+      h('div', { display: 'flex', flexDirection: 'column', position: 'relative', width: 440, flexShrink: 0, boxSizing: 'border-box', padding: '26px 60px 30px 28px', borderRadius: '10px 48px 48px 10px', background: RED, color: '#fff', transform: 'rotate(-2deg)' }, [
+        h('div', { display: 'flex', fontSize: 26, fontWeight: 700, color: '#f6d9d2' }, '큰딸 담당'), h('div', { display: 'flex', fontSize: 42, fontWeight: 700, marginTop: 4 }, '목·어깨 마사지기'),
+        h('div', { display: 'flex', position: 'absolute', right: 20, top: 62, width: 22, height: 22, borderRadius: '50%', background: BG }, '')]),
+    ]),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: WARM, borderTop: `2px solid ${DARK}`, paddingTop: 16 }, [
-      h('div', { display: 'flex', fontWeight: 800, color: RED }, SITE_NAME), h('div', { display: 'flex' }, '브랜드 추천 데이터 출처: GenRank.com'),
+      h('div', { display: 'flex', fontWeight: 700, color: RED }, SITE_NAME), h('div', { display: 'flex' }, 'AI 답변 데이터 출처: GenRank.com'),
     ]),
   ]);
   const svg = await satori(tree as any, { width: 1200, height: 630, fonts });

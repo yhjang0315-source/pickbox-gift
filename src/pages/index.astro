@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
-import { buildGifts, priceLabel } from '../lib/gifts';
+import { buildClues, CLUE_GROUPS } from '../lib/clues';
 import { genrankEntityUrl } from '../lib/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
-const all = loadAll().map((x) => x.consensus);
-const gifts = buildGifts(all);
+const loaded = loadAll();
+const all = loaded.map((x) => x.consensus);
+const clues = buildClues(loaded);
 const period = `${all[0].window.from_week}~${all[0].window.to_week}`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
@@ -13,15 +14,16 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
 <Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <section class="hero">
     <div>
-      <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>
       <p class="when">설·추석, 생신, 어버이날 선물을 형제끼리 나눌 때</p>
-      <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내고 각자 몰래 순위만 넣으면, 품목이 겹치지 않게 한 번에 나눠 드려요.</p>
+      <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
+      <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 가족이 각자 눈치챈 걸 몰래 누르면, 단서를 모아 겹치지 않게 한 사람에 하나씩 선물로 나눠 드려요.</p>
     </div>
-    <ul class="board" aria-label="나눈 결과 예시">
-      <li class="gtag"><span class="k">큰딸</span><span class="v">영양제</span></li>
-      <li class="gtag tilt"><span class="k">둘째 사위</span><span class="v">안마기</span></li>
-      <li class="gtag"><span class="k">막내</span><span class="v">차 선물세트</span></li>
-    </ul>
+    <div class="board" role="img" aria-label="예시: 큰딸과 막내가 같은 단서 '목·어깨를 자주 주무르신다'를 눌러, 큰딸이 목·어깨 마사지기를 맡았어요">
+      <p class="note">“목·어깨를 자주 주무르신다”<em>두 명이 눈치챘어요</em></p>
+      <p class="note n2">“아침마다 잘 못 잤다고 하신다”<em>한 명</em></p>
+      <p class="arrow">↓</p>
+      <div class="gtag tilt"><span class="k">큰딸 담당</span><span class="v">목·어깨 마사지기</span></div>
+    </div>
   </section>
 
   <form id="create" class="create">
@@ -42,21 +44,26 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
 
   <ol class="steps">
     <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
-    <li><strong>각자 몰래 고르기</strong><span>예산과 하고 싶은 품목 순서를 넣어요. 다른 가족은 못 봐요.</span></li>
-    <li><strong>한 번에 나누기</strong><span>방 만든 사람이 누르면 모두의 순위가 가장 좋게, 겹치지 않게 나누고, AI 여러 곳이 추천한 브랜드도 알려 줘요.</span></li>
+    <li><strong>눈치챈 것 누르기</strong><span>각자 “저녁이면 종아리를 두드리신다” 같은 단서를 3개에서 5개 눌러요. 나눈 뒤에도 누른 사람 이름은 안 나와요.</span></li>
+    <li><strong>한 번에 나누기</strong><span>여러 명이 눈치챈 것부터, 각자 예산에 맞춰 겹치지 않게 나눠요. 단서마다 AI 여섯 곳이 함께 답한 제품도 알려 줘요.</span></li>
   </ol>
 
-  <h2>고를 수 있는 품목 {gifts.length}가지</h2>
-  <p class="muted">품목마다 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 물었을 때 절반 이상이 추천한 브랜드예요. 가격대는 pickbox가 정한 대략적인 선물용 가격이에요. 브랜드 이름을 누르면 GenRank.com의 그 브랜드 페이지로 가요.</p>
-  <ul class="gifts">
-    {gifts.map((g) => (
-      <li>
-        <a href={`/c/${g.key}`}>{g.label}</a>
-        <span class="price">{priceLabel(g)}</span>
-        <span class="brands">{g.top.map((b, i) => <>{i > 0 && ' · '}<a class="b" href={genrankEntityUrl(b.slug)}>{b.name}</a></>)}</span>
-      </li>
-    ))}
-  </ul>
+  <h2>단서 {clues.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
+  <p class="muted">AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 물은 GenRank.com 데이터에서, 두 곳 이상이 함께 답한 것을 보여 줘요. 이름을 누르면 GenRank.com의 그 브랜드 페이지로 가요.</p>
+  {CLUE_GROUPS.map((gr) => (
+    <section class="grp"><h3>{gr}</h3>
+      <ul class="gifts">
+        {clues.filter((c) => c.group === gr).map((c) => (
+          <li>
+            <span class="ct">{c.text}</span>
+            <a class="cq" href={`/c/${c.cat}/q/${c.q}`}>{c.label}</a>
+            <span class="brands">{c.brands.slice(0, 3).map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="nw">{b.n}곳</span></>)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY }}>
     const form = document.getElementById('create');
@@ -113,15 +120,16 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   button.primary:disabled { opacity: 0.6; }
   .err { color: var(--accent); margin: 8px 0 0; min-height: 1em; }
   .small { font-size: 15px; margin: 10px 0 0; }
-  .gifts { list-style: none; padding: 0; margin: 12px 0 0; }
-  .gifts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-  .gifts a { font-weight: 700; color: var(--ink); text-decoration: none; font-size: 17px; display: inline-block; border: 1.5px solid var(--ink); border-radius: 4px 12px 12px 4px; padding: 2px 22px 2px 10px; position: relative; background: var(--paper); }
-  .gifts a::after { content: ""; position: absolute; right: 7px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border-radius: 50%; border: 1.5px solid var(--ink); }
-  .gifts a:hover { text-decoration: underline; }
-  .gifts .price { color: var(--slate); font-size: 15px; }
+  .grp h3 { margin: 22px 0 0; color: var(--knot); font-size: 17px; }
+  .gifts { list-style: none; padding: 0; margin: 0; }
+  .gifts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .gifts .ct { font-weight: 700; font-size: 17px; }
+  .gifts .cq { font-weight: 700; color: var(--accent); white-space: nowrap; }
   .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
-  .gifts .brands a.b { color: var(--slate); border: 0; padding: 0; background: none; font-weight: 400; font-size: 15px; text-decoration: underline; display: inline; }
-  .gifts .brands a.b::after { display: none; }
+  .gifts .brands a { color: var(--slate); }
+  .note { margin: 0; font-weight: 700; font-size: 17px; background: var(--paper); border: 1.5px dashed var(--slate); border-radius: 6px; padding: 10px 14px; }
+  .note em { display: block; font-style: normal; font-size: 14px; color: var(--knot); } .note.n2 { margin-left: 18px; opacity: .85; }
+  .arrow { margin: 0 0 0 24px; font-weight: 800; color: var(--accent); line-height: 1; }
   .when { color: var(--accent); font-weight: 800; margin: 0 0 8px; font-size: 17px; }
   @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } }
 </style>
