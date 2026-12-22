@@ -79,17 +79,17 @@ export async function renderPickboxPng(): Promise<Uint8Array> {
 }
 
 /** 품목 페이지 공유 그림: 품목 이름과 AI 여러 곳이 꼽은 브랜드 3개를 선물 태그로. */
-export async function renderCategoryPng(name: string, brands: { name: string; picked: number }[], n: number): Promise<Uint8Array> {
+export async function renderCategoryPng(name: string, brands: { name: string; picked: number }[], n: number, kicker = 'AI 여섯 곳이 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
   const BG = '#f8f4ec', RED = '#a8321c', DARK = '#211b16', WARM = '#5c5148';
   const tag = (b: { name: string; picked: number }) => h('div', { display: 'flex', flexDirection: 'column', position: 'relative', width: 330, flexShrink: 0, boxSizing: 'border-box', padding: '18px 56px 20px 24px',
     borderRadius: '10px 36px 36px 10px', background: '#fffdf9', border: `3px solid ${DARK}` }, [
-    h('div', { display: 'flex', fontSize: 34, fontWeight: 700, color: DARK, lineHeight: 1.2 }, b.name.length > 14 ? b.name.slice(0, 13) + '…' : b.name),
-    h('div', { display: 'flex', fontSize: 22, color: RED, marginTop: 6, fontWeight: 700 }, `AI ${n}곳 중 ${b.picked}곳`),
+    h('div', { display: 'flex', fontSize: b.name.length > 8 ? 26 : 34, fontWeight: 700, color: DARK, lineHeight: 1.25, wordBreak: 'keep-all' }, b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name),
+    h('div', { display: 'flex', fontSize: 22, color: RED, marginTop: 6, fontWeight: 700 }, `${unit} ${b.picked}곳`),
     h('div', { display: 'flex', position: 'absolute', right: 20, top: 40, width: 18, height: 18, borderRadius: '50%', border: `3px solid ${DARK}`, background: BG }, ''),
   ]);
   const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: BG, fontFamily: 'Pretendard', color: DARK, padding: '64px 72px 48px', boxSizing: 'border-box' }, [
-    h('div', { display: 'flex', fontSize: 30, color: WARM }, 'AI 여섯 곳이 함께 꼽은 브랜드'),
-    h('div', { display: 'flex', fontSize: 76, fontWeight: 700, letterSpacing: -2, marginTop: 10 }, name),
+    h('div', { display: 'flex', fontSize: 30, color: WARM }, kicker),
+    h('div', { display: 'flex', fontSize: name.length > 16 ? 56 : 76, fontWeight: 700, letterSpacing: -2, marginTop: 10, lineHeight: 1.2, wordBreak: 'keep-all' }, name),
     h('div', { display: 'flex', gap: 24, marginTop: 'auto', marginBottom: 36 }, brands.slice(0, 3).map(tag)),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: WARM, borderTop: `2px solid ${DARK}`, paddingTop: 16 }, [
       h('div', { display: 'flex', fontWeight: 700, color: RED }, SITE_NAME), h('div', { display: 'flex' }, '데이터 출처: GenRank.com'),

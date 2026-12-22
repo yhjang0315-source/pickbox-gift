@@ -28,3 +28,10 @@ export function buildQuestionViews(questions: { questions: QItem[] }, results: {
       return { slug: q.slug, text: q.text, intent: q.intent, answers };
     });
 }
+
+/** 한 질문에서 AI 두 곳 이상이 함께 답한 브랜드(많은 순) */
+export function commonBrands(q: QuestionView): { name: string; slug: string; n: number }[] {
+  const count = new Map<string, { name: string; slug: string; n: number }>();
+  for (const a of q.answers) for (const b of a.brands) { const x = count.get(b.slug) ?? { name: b.name, slug: b.slug, n: 0 }; x.n++; count.set(b.slug, x); }
+  return [...count.values()].filter((x) => x.n >= 2).sort((a, b) => b.n - a.n);
+}

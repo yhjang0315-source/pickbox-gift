@@ -4,22 +4,20 @@ import QuestionTable from '../../../../components/QuestionTable.astro';
 import { loadGiftCats } from '../../../../lib/load';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/links';
 import { SITE_URL } from '../../../../site.config';
+import { commonBrands } from '../../../../lib/questions';
 
 export function getStaticPaths() {
   return loadGiftCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q } })));
 }
 const { c, q } = Astro.props;
 const period = `${c.window.from_week}~${c.window.to_week}`;
-// 여러 AI 답에 함께 나온 브랜드를 센다
-const count = new Map<string, { name: string; slug: string; n: number }>();
-for (const a of q.answers) for (const b of a.brands) { const x = count.get(b.slug) ?? { name: b.name, slug: b.slug, n: 0 }; x.n++; count.set(b.slug, x); }
-const common = [...count.values()].filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5);
+const common = commonBrands(q).slice(0, 5);
 const answered = q.answers.filter((a) => a.status === 'ok').length;
 const description = `"${q.text}" 질문에 AI ${answered}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : ''}.`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage: 'ko', url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href,
   mainEntity: { '@type': 'Question', name: q.text, answerCount: answered, isBasedOn: genrankCategoryUrl(c.key) } };
 ---
-<Base title={`${q.text} | AI 답변 모음`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>
+<Base title={`${q.text} | AI 답변 모음`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
   <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
   <h1>“{q.text}”</h1>
   <p class="lead">이 질문을 AI 여섯 곳에 물었을 때 답에 나온 브랜드예요({period}).</p>
