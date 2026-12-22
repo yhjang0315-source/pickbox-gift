@@ -11,6 +11,8 @@ const clues = buildClues(loaded);
 const period = weekRange(all[0].window.from_week, all[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
 const EX = ([['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] as const).map(([w, k]) => [w, clues.find((c) => c.key === k)!] as const);
+const TRY = ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'].map((k) => clues.find((c) => c.key === k)!);
+const tryData = TRY.map((c) => ({ label: c.label, q: c.question, tries: c.tries, clear: clarity(c), b: c.brands.slice(0, 3).map((b) => [b.name, b.hits]) }));
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
@@ -20,13 +22,20 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
       <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 가족이 각자 눈치챈 걸 몰래 누르면, 단서를 모아 겹치지 않게 한 사람에 하나씩 선물로 나눠 드려요.</p>
     </div>
-    <a class="board" href="/r?demo=1">
-      <span class="bt">우리가 눈치챈 엄마 <em>예시 가족 3명</em></span>
-      {EX.map(([who, c]) => (
-        <span class="gtag"><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 {c.brands[0].name}, {c.tries}번 중 {c.brands[0].hits}번</span></span>
-      ))}
-      <span class="ex">예시 가족의 결과 열어 보기</span>
-    </a>
+    <div class="try">
+      <p class="bt">하나 눌러 보세요</p>
+      <div class="tchips" role="group" aria-label="요즘 본 모습">
+        {TRY.map((c, i) => <button type="button" class="tc" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{c.text}</button>)}
+      </div>
+      <div class="tout" id="tout" aria-live="polite">
+        <span class="small0">이 단서의 선물</span>
+        <strong id="tv">{TRY[0].label}</strong>
+        <p id="tq" class="small0">“{TRY[0].question}”</p>
+        <ul id="tb">{TRY[0].brands.slice(0, 3).map((b) => <li><span>{b.name}</span><span class="m" aria-hidden="true"><i style={`width:${(b.hits / TRY[0].tries) * 100}%`}></i></span><span class="nw">{TRY[0].tries}번 중 {b.hits}번</span></li>)}</ul>
+        <p id="tc" class="cl">{clarity(TRY[0])}</p>
+      </div>
+      <p class="small0">AI 6곳에 같은 질문을 4주 동안 24번 물은 GenRank.com 기록이에요.</p>
+    </div>
   </section>
 
   <form id="create" class="create">
@@ -45,10 +54,19 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
+  <h2>가족이 누르면 이렇게 나눠져요</h2>
+  <a class="board" href="/r?demo=1">
+    <span class="bt">우리가 눈치챈 엄마 <em>예시 가족 3명</em></span>
+    {EX.map(([who, c]) => (
+      <span class="gtag"><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 {c.brands[0].name}, {c.tries}번 중 {c.brands[0].hits}번</span></span>
+    ))}
+    <span class="ex">예시 가족의 결과 열어 보기</span>
+  </a>
+
   <ol class="steps">
     <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
     <li><strong>눈치챈 것 누르기</strong><span>각자 “저녁이면 종아리를 두드리신다” 같은 단서를 3개에서 5개 눌러요. 나눈 뒤에도 누른 사람 이름은 안 나와요.</span></li>
-    <li><strong>한 번에 나누기</strong><span>여러 명이 눈치챈 것부터, 각자 예산에 맞춰 겹치지 않게 나눠요. AI 답이 또렷한 단서를 조금 더 먼저 챙기고, AI 여섯 곳 중 두 곳 이상이 답한 제품도 알려 줘요.</span></li>
+    <li><strong>한 번에 나누기</strong><span>각자 먼저 누른 것을 앞세우고, 여러 명이 눈치챈 것은 더 앞당겨 예산에 맞게 나눠요. AI 답이 또렷한 단서를 조금 더 먼저 챙기고, AI 여섯 곳 중 두 곳 이상이 답한 제품도 알려 줘요.</span></li>
   </ol>
 
   <h2>단서 {clues.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
@@ -68,7 +86,18 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   ))}
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY }}>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData }}>
+    // 방을 만들기 전에 단서 하나를 눌러 보면 이어진 선물과 AI 답이 바로 바뀐다
+    document.querySelectorAll('.tc').forEach((b) => b.addEventListener('click', () => {
+      const d = tryData[b.dataset.i], $ = (id) => document.getElementById(id);
+      document.querySelectorAll('.tc').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      $('tv').textContent = d.label; $('tq').textContent = `“${d.q}”`; $('tc').textContent = d.clear;
+      $('tb').replaceChildren(...d.b.map(([name, hits]) => {
+        const li = document.createElement('li'), n = document.createElement('span'), m = document.createElement('span'), f = document.createElement('i'), h = document.createElement('span');
+        n.textContent = name; m.className = 'm'; m.setAttribute('aria-hidden', 'true'); f.style.width = `${(hits / d.tries) * 100}%`; m.append(f); h.className = 'nw'; h.textContent = `${d.tries}번 중 ${hits}번`;
+        li.append(n, m, h); return li;
+      }));
+    }));
     const form = document.getElementById('create');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -134,6 +163,15 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .board .gtag { transform: none; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; padding-right: 44px; }
   .board .k, .board .a { grid-column: 1 / -1; } .board .a { font-size: 14px; color: var(--knot); font-weight: 600; } .board .v { font-size: 20px; } .board .w { font-size: 15px; font-weight: 700; }
   .ex { font-weight: 700; color: var(--cobalt); text-decoration: underline; padding: 4px 0; }
+  .try { background: var(--mist); border-radius: 14px; padding: 20px 18px; min-width: 0; } .try .bt { margin: 0 0 10px; } .small0 { font-size: 14px; color: var(--slate); margin: 0; }
+  .tchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tc { font: inherit; font-size: 15px; padding: 9px 13px; min-height: 44px; border: 1.5px solid var(--slate); border-radius: 6px 16px 16px 6px; background: var(--paper); color: var(--ink); cursor: pointer; text-align: left; }
+  .tc[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); } .tc:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .tout { background: var(--paper); border: 2px solid var(--accent); border-radius: 6px 20px 20px 6px; padding: 12px 16px; margin: 14px 0 10px; min-height: 222px; }
+  .tout strong { display: block; font-size: 24px; color: var(--accent); letter-spacing: -0.02em; }
+  #tb { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 8px; } .try :global(#tb li) { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 15px; }
+  .try :global(.m) { grid-column: 1 / -1; grid-row: 2; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; } .try :global(.m i) { display: block; height: 100%; background: var(--knot); }
+  #tc { margin: 0; font-weight: 700; }
   .cl { font-style: normal; color: var(--knot); white-space: nowrap; }
   .when { color: var(--accent); font-weight: 800; margin: 0 0 8px; font-size: 17px; }
   @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } }

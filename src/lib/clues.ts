@@ -68,5 +68,5 @@ const SHOP: Record<string, string> = { 'c-neck': '마사지기', 'c-calf': '마�
 export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
 
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */
-export const clarity = (c: ClueView) => { const h = c.brands[0].hits / c.tries; return h >= 1 / 2 ? 'AI 답이 또렷해요' : h < 1 / 3 ? 'AI 답이 갈려요' : 'AI 답이 어느 정도 모여요'; };
+export const clarity = (c: ClueView) => { const h = c.brands[0].hits / c.tries; return h >= 3 / 4 ? 'AI 답이 아주 또렷해요' : h >= 1 / 2 ? 'AI 답이 또렷한 편이에요' : h < 1 / 3 ? 'AI 답이 갈려요' : 'AI 답이 어느 정도 모여요'; };
 export const clueStrength = (c: ClueView) => Math.round(c.brands.slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4);

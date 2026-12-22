@@ -48,7 +48,7 @@ const BUDGETS = [
         <div class="row expect"><label for="expected">고를 가족 수</label>
           <select id="expected"><option value="">정하지 않음</option>{[2,3,4,5,6,7,8,9,10,11,12].map((n) => <option value={n}>{n}명</option>)}</select>
           <span class="muted small">정해 두면 "4명 중 3명 골랐어요"처럼 보여요.</span></div>
-        <p class="muted">가족이 다 골랐으면 눌러 주세요. 여러 명이 눈치챈 것부터, 각자 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
+        <p class="muted">가족이 다 골랐으면 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
         <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
         <p id="assignhint" class="muted small"></p>
       </div>
@@ -71,7 +71,7 @@ const BUDGETS = [
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
       <h2>눈치챈 것 몰래 적기</h2>
-      <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수만 보여요). 다만 가족이 두세 명이면 짐작될 수 있어요.</p>
+      <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수, 첫 번째 단서가 겹친 수만 보여요). 다만 가족이 두세 명이면 짐작될 수 있어요.</p>
 
       <div class="step">
         <label for="nick" class="q"><span class="n">1</span>가족이 알아볼 이름</label>
@@ -97,7 +97,7 @@ const BUDGETS = [
 
       <fieldset class="step">
         <legend class="q"><span class="n">3</span>이번 선물에 쓸 수 있는 돈</legend>
-        <p class="muted small">단서와 안 맞아도 괜찮아요. 비싼 단서는 예산이 맞는 가족에게 넘겨요.</p>
+        <p class="muted small">단서와 안 맞아도 괜찮아요. 누른 가족 모두에게 비싼 단서는 예산이 맞는 다른 가족에게 넘어갈 수 있어요.</p>
         <div class="chips">
           {BUDGETS.map((b, i) => (
             <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
@@ -107,10 +107,10 @@ const BUDGETS = [
 
       <p class="consent small">이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
       <div class="bar">
-  <p class="order" id="order" aria-live="polite"></p>
+        <p id="err" class="err" role="alert"></p>
+        <p class="order" id="order" aria-live="polite"></p>
         <div class="row"><button type="submit" class="primary big" id="go">다 골랐어요</button><button type="button" id="cancel" class="ghost" hidden>고치기 취소</button></div>
       </div>
-      <p id="err" class="err" role="alert"></p>
     </form>
 
     <!-- 기다리기 / 결과 -->
@@ -127,15 +127,16 @@ const BUDGETS = [
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     // 예시 방(?demo=1): 서버에 묻지 않고 가상 가족의 결과를 같은 화면으로 보여 준다
     const DEMO = new URLSearchParams(location.search).get('demo') === '1';
-    const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3 }, bought: false,
+    const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3 }, bought: false, plain: 'c-hike',
       sets: [['c-hike', 'c-warm', 'c-neck'], ['c-neck', 'c-ginseng', 'c-coffee'], ['c-neck', 'c-coffee', 'c-tea']],
       who: [['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] };
     const demoRpc = (fn, body) => {
       const n = {}; demo.sets.flat().forEach((k) => { n[k] = (n[k] || 0) + 1; });
       if (fn === 'pb_room_info') return demo.room;
-      if (fn === 'pb_me') return { status: 'done', nickname: '큰딸', ranking: demo.sets[0], pick: 'c-warm', lo: 200000, hi: 500000, bought: demo.bought };
+      if (fn === 'pb_me') return { status: 'done', nickname: '큰딸', ranking: demo.sets[0], pick: 'c-warm', plain: demo.plain, lo: 200000, hi: 500000, bought: demo.bought };
       if (fn === 'pb_result') return demo.who.map(([nickname, pick], i) => ({ nickname, pick, votes: n[pick], bought: i === 0 ? demo.bought : i === 1 }));
       if (fn === 'pb_clues') return Object.entries(n).map(([key, v]) => ({ key, n: v })).sort((a, b) => b.n - a.n);
+      if (fn === 'pb_effect') return 1;
       if (fn === 'pb_overlap') return [{ key: 'c-neck', n: 2 }];
       if (fn === 'pb_set_bought') { demo.bought = body.p_b; return true; }
       return null;
@@ -153,6 +154,8 @@ const BUDGETS = [
     const byKey = Object.fromEntries(clues.map((g) => [g.key, g]));
     const labelOf = (k) => (byKey[k] ? byKey[k].label : legacy[k] || k);
     const nim = (n) => (n.endsWith('님') ? n : `${n}님`);
+    // 받침에 맞는 조사: josa('와인', '은', '는') → '와인은'
+    const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
     const textOf = (k) => (byKey[k] ? byKey[k].text : legacy[k] || k);
     // "엄마 선물" → "엄마". 호칭이 아닌 제목("우리 선물" 등)이면 null
     const whom = () => { const w = info.title.replace(/\s*선물$/, ''); return ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'].includes(w) ? w : null; };
@@ -217,7 +220,7 @@ const BUDGETS = [
         if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
         $('go').textContent = '고친 내용 저장';
         $('cancel').hidden = false;
-      }
+      } else if (!order.length) loadDraft();
       refreshPicks();
     }
 
@@ -250,23 +253,36 @@ const BUDGETS = [
         return '내가 누른 단서는 다른 가족이 맡거나 예산과 안 맞아서, 다른 가족이 눈치챈 걸 맡았어요.';
       }
       const over = free.find((k) => mine.indexOf(k) < rank);
-      if (!over) return rank === 0 ? '내가 가장 먼저 누른 단서예요.' : mine.slice(0, rank).every(dear) ? '내가 누른 단서예요. 먼저 누른 단서는 내 예산보다 비쌌어요.' : '내가 누른 단서예요. 먼저 누른 단서는 다른 가족이 맡았거나 내 예산보다 비쌌어요.';
+      if (!over) {
+        if (rank === 0) return '내가 가장 먼저 누른 단서예요.';
+        const before = mine.slice(0, rank).map((k) => `${esc(josa(labelOf(k), '은', '는'))} ${dear(k) ? '내 예산보다 비쌌어요' : `${esc(nim(given.get(k)))}이 맡았어요`}`);
+        return `내가 누른 단서예요. 먼저 누른 것 중 ${before.join(', ').replace(/어요, /g, '고, ')}.`;
+      }
       const by = { votes: n - (cnt[over] || 0), ai: (g.ai - byKey[over].ai) / 8, budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0) };
       const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
       if (top === 'budget') return `내가 누른 단서예요. 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이라 이걸로 정했어요.`;
       if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 가족이 눈치채서 이걸로 정했어요.`;
+      if (me.plain && me.plain === me.pick) return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 가족이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
       const hit = (x) => `${esc(x.brands[0].name)} 24번 중 ${x.brands[0].hits}번`;
-      return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답 1위가 ${esc(labelOf(over))}는 ${hit(byKey[over])}, ${esc(g.label)}는 ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
+      return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답 1위가 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
     }
-    const famData = () => Promise.all([rpc('pb_result', { p_room: room }).catch(() => null), rpc('pb_clues', { p_room: room }).catch(() => []), rpc('pb_overlap', { p_room: room }).catch(() => [])]);
+    // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
+    function plainText() {
+      if (!me.plain) return '';
+      return me.plain === me.pick
+        ? `<p class="plain"><span>AI 답을 빼고 나눠도</span> <strong>${esc(labelOf(me.pick))}</strong> <span>그대로예요</span></p>`
+        : `<p class="plain"><span>AI 답 없이 나눴다면</span> <s>${esc(labelOf(me.plain))}</s> <span>AI 답까지 보니</span> <strong>${esc(labelOf(me.pick))}</strong></p>`;
+    }
+    const famData = () => Promise.all([rpc('pb_result', { p_room: room }).catch(() => null), rpc('pb_clues', { p_room: room }).catch(() => []), rpc('pb_overlap', { p_room: room }).catch(() => []), rpc('pb_effect', { p_room: room }).catch(() => null)]);
     async function family() {
-      const [rows, found, dup] = await famData();
+      const [rows, found, dup, eff] = await famData();
       if (!rows || !rows.length) return '';
+      const effect = eff === null ? '' : `<p class="small">${eff ? `AI 답을 빼고 다시 나눠 보니 <strong>${rows.length}명 중 ${eff}명</strong>의 선물이 달랐어요.` : 'AI 답을 빼고 다시 나눠 봐도 결과는 같았어요.'}</p>`;
       const given = Object.fromEntries(rows.map((r) => [r.pick, r.nickname]));
       const nb = rows.filter((r) => r.bought).length;
       const before = dup.length ? `<p class="beforeafter">각자 첫 번째 단서대로 샀다면 <strong>${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
       return `<h3>우리 가족 나눈 결과</h3>${before}
-        <ul class="fam">${rows.map((r) => `<li><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>
+        <ul class="fam">${rows.map((r) => `<li><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>${effect}
         <p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
         <details class="fd"><summary>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">단서 ${found.length}개 모두 보기</span></summary>
         <ul class="found">${found.map((f) => `<li class="${given[f.key] ? 'got' : ''}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
@@ -321,13 +337,14 @@ const BUDGETS = [
     }
     async function showMine() {
       $('join').hidden = true;
-      const box = $('mine');
+      const box = $('mine'), wait = '<p class="muted small">가족 결과를 불러오는 중…</p>';
+      const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
       if (!me) {
         box.hidden = info.status === 'open';
         box.innerHTML = localStorage.getItem(ownKey)
-          ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p>${await family()}`
-          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 이미 참여했다면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열면 내 담당이 보여요.</p>${await family()}<p><a href="/">새 선물 방 만들기</a></p>`;
-        $('famimg')?.addEventListener('click', sendFamImage);
+          ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p><div id="fam">${wait}</div>`
+          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 이미 참여했다면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열면 내 담당이 보여요.</p><div id="fam">${wait}</div><p><a href="/">새 선물 방 만들기</a></p>`;
+        showFam();
         return;
       }
       box.hidden = false;
@@ -353,24 +370,23 @@ const BUDGETS = [
         <div class="tag${seen ? ' open' : ''}" id="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(labelOf(me.pick))}</span>
           <button type="button" class="cover" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
-        ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>
+        ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}
         <p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산이면 저렴한 쪽에서 골라야 해요' : ''}</p>
-        <div id="fam"><p class="muted small">가족 결과를 불러오는 중…</p></div>
+        <div id="fam">${wait}</div>
         ${askBlock(g)}` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
         <button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button>
-        <p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></div>`;
+        <p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></div>`;
       if (g) famData().then(([rows, found]) => {
         if (!rows || !rows.length || !found || !found.length) { $('why').textContent = ''; return; } // 못 불러왔으면 이유를 지어내지 않는다
         $('why').className = 'ok';
         const cnt = Object.fromEntries((found || []).map((c) => [c.key, c.n])), n = cnt[me.pick] || 0;
-        const given = new Set((rows || []).map((r) => r.pick));
+        const given = new Map(rows.map((r) => [r.pick, r.nickname]));
         if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
         if (!n) {
           $('ctext').textContent = '';
           $('why').innerHTML = '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 가족 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
         } else $('why').innerHTML = whyText(rank, n, cnt, given);
       }).catch(() => { $('why').textContent = ''; });
-      const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
       showFam();
       $('bought').addEventListener('click', async (e) => {
         const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
@@ -391,6 +407,21 @@ const BUDGETS = [
       const r = document.querySelector('input[name=budget]:checked');
       return [Number(r.dataset.lo), r.dataset.hi === '' ? null : Number(r.dataset.hi)];
     }
+    // 고르는 중에 새로고침해도 남도록 이 탭에만 잠시 둔다. 다 고르면 지운다
+    const draftKey = `pb_draft_${room}`;
+    function saveDraft() {
+      if (editing) return;
+      const b = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => r.checked);
+      try { sessionStorage.setItem(draftKey, JSON.stringify({ nick: $('nick').value, order, b })); } catch {}
+    }
+    function loadDraft() {
+      try {
+        const d = JSON.parse(sessionStorage.getItem(draftKey));
+        if (!d) return;
+        $('nick').value = d.nick; order = d.order.filter((k) => byKey[k]).slice(0, 5);
+        const b = document.querySelectorAll('input[name=budget]')[d.b]; if (b) b.checked = true;
+      } catch {}
+    }
     function refreshPicks() {
       document.querySelectorAll('.pick').forEach((b) => {
         const i = order.indexOf(b.dataset.key);
@@ -399,13 +430,16 @@ const BUDGETS = [
         b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}번째, ` : ''}${b.dataset.text}`);
         b.disabled = i < 0 && order.length >= 5;
       });
+      if (order.length >= 3 || !order.length) $('err').textContent = '';
       $('order').textContent = order.length ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}` : '';
     }
     document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.key, i = order.indexOf(k);
       if (i >= 0) order.splice(i, 1); else order.push(k);
-      refreshPicks();
+      refreshPicks(); saveDraft();
     }));
+    $('nick').addEventListener('input', () => { $('err').textContent = ''; saveDraft(); });
+    document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', saveDraft));
     $('join').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nick = $('nick').value.trim();
@@ -415,7 +449,7 @@ const BUDGETS = [
       $('err').textContent = ''; $('go').disabled = true;
       try {
         if (me && editing) await rpc('pb_update', { p_room: room, p_token: localStorage.getItem(meKey), p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi });
-        else { const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi }); localStorage.setItem(meKey, r.token); }
+        else { const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi }); localStorage.setItem(meKey, r.token); sessionStorage.removeItem(draftKey); }
         editing = false; $('cancel').hidden = true; $('go').textContent = '다 골랐어요'; await load(true);
       } catch (err) {
         const m = err.message || '';
@@ -531,6 +565,8 @@ const BUDGETS = [
   .tag:not(.open)::before { background: var(--bg); border-color: #fff; }
   #room .primary:disabled { background: var(--mist); color: var(--slate); border-color: var(--rule); opacity: 1; }
   .bar { position: sticky; bottom: 0; background: var(--paper); border-top: 1.5px solid var(--rule); margin: 0 -20px; padding: 10px 20px 14px; z-index: 3; }
+  .bar .err { margin: 0 0 6px; min-height: 0; } .bar .err:empty { display: none; }
+  .pick, .chip input, #nick, .consent a { scroll-margin-bottom: 150px; }
   .order { font-weight: 700; margin: 0 0 8px; } .order:empty { display: none; }
   .consent { color: var(--slate); }
   .err { color: var(--accent); min-height: 1em; font-weight: 700; }
@@ -560,4 +596,5 @@ const BUDGETS = [
   .fam .fb { grid-column: 2; grid-row: 2; color: var(--knot); font-weight: 700; } .fam .fc { grid-column: 1; grid-row: 2; color: var(--slate); } .fam .fn { font-weight: 700; }
   .fam strong { color: var(--accent); }
   #title:focus { outline: none; }
+  #mine :global(.plain) { background: var(--mist); border-radius: 10px; padding: 10px 14px; margin: 10px 0; } #mine :global(.plain span) { font-size: 15px; } #mine :global(.plain s) { color: var(--slate); margin-right: 6px; } #mine :global(.plain strong) { color: var(--accent); }
 </style>

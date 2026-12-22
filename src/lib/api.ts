@@ -19,6 +19,7 @@ export interface ClientOptions {
 }
 
 async function defaultFetch(url: string): Promise<Response> {
+  try { process.loadEnvFile('.env'); } catch { /* .env가 없으면 환경변수만 쓴다 */ }
   const { fetch, EnvHttpProxyAgent } = await import('undici');
   // 키는 환경변수로만 받는다. 키를 프록시가 넣어 주는 환경이면 비워 둬도 된다.
   const key = process.env.GENRANK_API_KEY;
@@ -50,8 +51,8 @@ export function createClient(opts: ClientOptions = {}) {
     }
   }
 
-  async function fetchToFile(path: string, params: Params, outFile: string): Promise<'skipped' | 'written'> {
-    if (existsSync(outFile) && statSync(outFile).size > 0) return 'skipped';
+  async function fetchToFile(path: string, params: Params, outFile: string, force = false): Promise<'skipped' | 'written'> {
+    if (!force && existsSync(outFile) && statSync(outFile).size > 0) return 'skipped';
     const data = await fetchJson(path, params);
     mkdirSync(dirname(outFile), { recursive: true });
     writeFileSync(outFile, JSON.stringify(data));
