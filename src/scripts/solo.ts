@@ -87,7 +87,7 @@ function calendar(list: { o: Occ; it: Item }[]) {
   const d = (s: string, add = 0) => { const t = new Date(`${s}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + add); return t.toISOString().slice(0, 10).replace(/-/g, ''); };
   const stamp = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
   // 남이 달력을 볼 수도 있어 제목에는 선물 이름을 적지 않는다
-  const ev = list.map(({ o, it }) => ['BEGIN:VEVENT', `UID:${o.key}-${o.day}@pickbox`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d(o.day!, -14)}`, `DTEND;VALUE=DATE:${d(o.day!, -13)}`, `SUMMARY:${o.name} 2주 전`, `DESCRIPTION:본 모습: ${it.text}\\n다시 고르기: ${location.origin}/solo#k=${it.key}&o=${o.key}`, 'END:VEVENT'].join('\r\n'));
+  const ev = list.map(({ o, it }) => ['BEGIN:VEVENT', `UID:${o.key}-${o.day}@pickbox`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d(o.day!, -14)}`, `DTEND;VALUE=DATE:${d(o.day!, -13)}`, `SUMMARY:${o.name} 2주 전\, 선물 챙기기`, `DESCRIPTION:본 모습: ${it.text}\\n다시 고르기: ${location.origin}/solo#${new URLSearchParams({ w: who(), k: it.key, o: o.key, b: form.budget.value })}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${o.name} 2주 전이에요`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
   const url = URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//pickbox//KO\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`], { type: 'text/calendar' }));
   const a = document.createElement('a'); a.href = url; a.download = 'pickbox.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -105,8 +105,11 @@ function result(focus = true) {
     // 겹친 답이 없으면 까닭과, 누른 것과 만나는 조각 하나를 알려 준다
     const near = uncommon() && from.length === 1 && !opened().length && order.length < 5 ? D.mixes.filter((m) => fits(m)).flatMap((m) => m.pairs.map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) }))).filter((x) => x.have && x.add).sort((a, b) => order.indexOf(a.have!) - order.indexOf(b.have!))[0] : undefined;
     const hint = near ? `<p class="near">${order.length > 1 ? '누른 모습끼리는 겹쳐서 열리는 답이 없었어요.' : '하나만 눌러서 겹친 답은 없어요.'} “${esc(clue(near.add!).text)}”도 보셨다면 ${esc(near.m.label)} 쪽이 열려요. <button type="button" id="near">그 모습도 봤어요</button></p>` : '';
+    // 누른 것이 모두 철 지난 것이면, 그 달에 맞는 모습을 먼저 권한다
+    const cold = all.every((c) => c.season > 0) && order.length < 5 ? D.clues.filter((c) => !order.includes(c.key) && seasonOf(dated(c.key)) < 0 && !(hi && dated(c.key).min >= hi)).slice(0, 3) : [];
+    const warmer = cold.length ? `<div class="near cold"><b>누른 모습은 ${mon}월에 철이 지났어요.</b> 이 중에 보신 모습이 있으면 그것부터 골라 드릴게요.${cold.map((c) => `<button type="button" data-cold="${c.key}">${esc(c.text)}</button>`).join('')}</div>` : '';
     const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`, most = `<h3>${it.top.length > 1 ? `공동 1위, 답이 갈려요` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul><p class="small rv">${it.duel}</p>`, rareFirst = uncommon() && it.rare.length > 0;
-    out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>
+    out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
@@ -133,6 +136,7 @@ function result(focus = true) {
     out.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => { shown = b.dataset.go!; history.replaceState(null, '', save(true)); result(); }));
     // 고쳐 쓴 한마디는 새로고침해도 남게 이 화면 기록에만 둔다
     document.getElementById('near')?.addEventListener('click', () => { order.push(near!.add!); shown = null; history.pushState(null, '', save(true)); result(); });
+    out.querySelectorAll<HTMLElement>('[data-cold]').forEach((b) => b.addEventListener('click', () => { order.push(b.dataset.cold!); shown = null; history.pushState(null, '', save(true)); result(); }));
     const note = $('card') as HTMLTextAreaElement, tall = () => { note.style.height = 'auto'; note.style.height = `${note.scrollHeight + 4}px`; }, kept = history.state?.card; if (kept?.key === it.key) note.value = kept.text; tall(); document.fonts?.ready.then(tall);
     note.addEventListener('input', tall); note.addEventListener('input', () => history.replaceState({ card: { key: it.key, text: note.value } }, ''));
     document.getElementById('cal')?.addEventListener('click', () => calendar(plan));

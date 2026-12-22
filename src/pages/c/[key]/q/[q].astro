@@ -11,12 +11,15 @@ import { giftImg, catGift } from '../../../../lib/icons';
 
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)];
-  return loadQuestionCats().flatMap(({ consensus: c, questions, only }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, listed: !only, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
+  return loadQuestionCats().flatMap(({ consensus: c, questions, only }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, near: clues.filter((x) => x.cat === c.key && !('pairs' in x) && !('tag' in x)).slice(0, 3), listed: !only, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
 }
-const { c, q, view, listed } = Astro.props;
+const { c, q, view, listed, near } = Astro.props;
 const mix = view && 'pairs' in view ? (view as any) : null, said = (k: string) => CLUES.find((x) => x.key === k)!;
 const period = weekRange(c.window.from_week, c.window.to_week);
-const common = commonBrands(q).slice(0, 5);
+// 위 목록과 같은 이름이면 GenRank 주소도 같게 한다
+const common = commonBrands(q).slice(0, 5).map((x) => ({ ...x, slug: view?.brands.find((b) => b.name === x.name)?.slug ?? x.slug }));
+const silent = q.answers.filter((a) => a.status === 'ok' && !a.brands.length).length;
+const pct = (n: number, of: number) => `--w:${Math.round((n / of) * 100)}%`;
 const answered = q.answers.filter((a) => a.brands.length > 0).length;
 const description = view
   ? `"${q.text}" 질문을 AI 여섯 곳에 4주 동안 ${view.tries}번 물은 결과. 많이 나온 순: ${view.brands.map((x) => `${x.name}(${x.hits}번)`).join(', ')}.`
@@ -35,18 +38,25 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
     <section>
       <h2>4주 동안 {view.tries}번 물었을 때</h2>
       <p class="muted">AI 6곳에 매주 한 번씩({weekRange(view.from, view.to)}). 두 곳 이상이 답한 것만 많이 나온 순이에요.</p>
-      <ul class="common">{view.brands.map((x) => <li><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
+      <ul class="common">{view.brands.map((x) => <li style={pct(x.hits, view.tries)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
       <Fragment set:html={duelHtml(view)} />
     </section>
   )}
   {common.length > 0 && (
     <section>
       <h2>최근 주에 여러 AI가 함께 꼽은 브랜드</h2>
-      <ul class="common">{common.map((x) => <li><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">AI {x.n}곳</span></li>)}</ul>
+      <ul class="common">{common.map((x) => <li style={pct(x.n, q.answers.length)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">AI {x.n}곳</span></li>)}</ul>
+    </section>
+  )}
+  {!view && near.length > 0 && (
+    <section>
+      <h2>이런 모습을 보셨다면</h2>
+      <ul class="cpatch soft">{near.map((v) => <li class={`g${CLUE_GROUPS.indexOf(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>“{v.text}”</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>)}</ul>
     </section>
   )}
   <h2>AI별 답변</h2>
+  {silent > 1 && <p>AI {q.answers.length}곳 중 {silent}곳은 브랜드를 말하지 않았어요. 이름보다 고르는 기준을 먼저 보는 게 나은 질문이에요.</p>}
   <QuestionTable q={q} heading={false} />
   <p><a href="/">가족이 눈치챈 단서로 선물 방 만들기</a></p>
 </Base>
-<style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; }   .cpatch .sm { font-size: 22px; } .common { padding-left: 1.2em; } .common li { margin: 6px 0; }</style>
+<style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; }   .cpatch .sm { font-size: 22px; } .common { list-style: none; padding: 0; } .common li { margin: 0 0 4px; padding: 13px 16px; background: linear-gradient(#cddcf5, #cddcf5) 0 0 / var(--w) 100% no-repeat #eef3fb; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .common li a { font-weight: 700; } .common li .muted { color: var(--ink); }</style>

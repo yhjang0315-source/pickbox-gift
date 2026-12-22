@@ -10,7 +10,7 @@ export type ClueGroup = '몸과 잠' | '입맛' | '집안일' | '나들이와 �
 export interface ClueDef { key: string; group: ClueGroup; text: string; label: string; cat: string; q: string; min: number; max: number }
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
 export interface ClueBrand { name: string; slug: string; n: number; hits: number }
-export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
+export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; recent: number; asked: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
 export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
 
 export const CLUES: ClueDef[] = [
@@ -129,7 +129,7 @@ const SAME: Record<string, string> = {
   '플레르 드 뽀': '딥티크 플레르 드 뽀', '제니퍼로페즈 글로우 바이 제이로 오 드 뚜왈렛': '글로우 바이 제이로', '조 말론 우드 세이지 & 씨 솔트': '조 말론 우드 세이지 앤 씨 솔트', '조말론 – 라임 바질 앤 맨다린': '조 말론 라임 바질 앤 만다린', '조 말론 런던 - 라임 바질 앤 만다린': '조 말론 라임 바질 앤 만다린',
   '맥심 모카골드': '맥심 모카골드 마일드', '동서식품 - 맥심 카누 다크': '카누 다크 로스트', '이디야 비니스트 아메리카노': '이디야 비니스트 오리지널 아메리카노',
 };
-const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t; return SAME[u] ?? u; };
+export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t; return SAME[u] ?? u; };
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
@@ -168,7 +168,9 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     const topPer = by.get(brands[0].name)!.per, models = Object.keys(d.trials);
     const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) > (topPer[m] ?? 0)).map((m) => shortModelName(m, m));
     const r = list.slice(1).map((b) => ({ b, fans: fansOf(b.name) })).filter((x) => x.fans.length).sort((x, y) => y.fans.length - x.fans.length || y.b.hits - x.b.hits)[0];
-    const duel: Duel = { top: brands[0], steady: models.filter((m) => topPer[m] === d.trials[m]).length, ai: models.length, rival: r?.b, fans: r?.fans ?? [] };
+    // 가장 최근 주에도 같은 이름을 답한 AI 수
+    const ok = q.answers.filter((a) => a.status !== 'failed'), recent = ok.filter((a) => a.brands.some((x) => clean(x.name) === brands[0].name)).length;
+    const duel: Duel = { recent, asked: ok.length, top: brands[0], steady: models.filter((m) => topPer[m] === d.trials[m]).length, ai: models.length, rival: r?.b, fans: r?.fans ?? [] };
     return { ...c, question: q.text, tries, from: d.from, to: d.to, brands, rare, duel };
 }
 const escHtml = (s: string) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]!);
@@ -179,14 +181,12 @@ export function duelHtml({ duel: x, tries }: ClueView): string {
   if (!x.rival) return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 더 자주 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
   return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 이 둘을 견줘 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 이쪽이 더 자주 나왔어요.</span></li></ul></div>`;
 }
-/** 조사: 받침이 있으면 앞엣것. 한글로 끝나지 않으면 '이(가)'처럼 적는다 */
-const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c < 0 || c >= 11172 ? `${a}(${b})` : c % 28 ? a : b; };
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
-export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${nameLink(x.rival)}${josa(x.rival.name, '이', '가')} 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
+export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView): string {
-  const x = c.duel, why = `${c.tries}번 중 ${x.top.hits}번 나왔고, ${x.steady ? `AI ${x.ai}곳 중 ${x.steady}곳은 4주 내내 답했어요` : '4주 내내 답한 AI는 없었어요'}.`;
+  const x = c.duel, why = `4주 동안 ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   const weak = x.top.hits < c.tries / 3 ? ' 답이 많이 갈려서 꼭 이 이름이 아니어도 괜찮아요.' : '';
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong>${nameLink(x.top)}</strong><p>${why}${weak} ${rivalLine(c)}</p></div>`;
 }

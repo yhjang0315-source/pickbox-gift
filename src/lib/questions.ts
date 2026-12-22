@@ -1,4 +1,4 @@
-import { ALIAS } from './gifts';
+import { clean } from './clues';
 export interface QuestionView {
   slug: string; text: string; intent: string;
   answers: { modelId: string; name: string; status: 'ok' | 'empty' | 'failed'; brands: { slug: string; name: string; rank: number }[] }[];
@@ -34,7 +34,7 @@ export function buildQuestionViews(questions: { questions: QItem[] }, results: {
 export function commonBrands(q: QuestionView): { name: string; slug: string; n: number }[] {
   const count = new Map<string, { name: string; slug: string; by: Set<string> }>();
   for (const a of q.answers) for (const b of a.brands) {
-    const name = ALIAS[b.name] ?? b.name, k = ALIAS[b.name] || Object.values(ALIAS).includes(b.name) ? name : b.slug;
+    const name = clean(b.name), k = name;
     const x = count.get(k) ?? { name, slug: b.slug, by: new Set<string>() };
     if (b.name === name) x.slug = b.slug;
     x.by.add(a.modelId); count.set(k, x);
