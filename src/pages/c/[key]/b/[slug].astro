@@ -1,4 +1,5 @@
 ---
+import { weekRange } from '../../../../lib/period';
 import Base from '../../../../layouts/Base.astro';
 import { loadGiftCats } from '../../../../lib/load';
 import { genrankEntityUrl, genrankCategoryUrl } from '../../../../lib/links';
@@ -15,7 +16,7 @@ const { c, b } = Astro.props;
 const verdict = `${b.name}: AI ${b.activeModels}곳 중 ${b.pickedCount}곳이 꼽았어요`;
 const pickedNames = b.picks.filter((p) => p.picked).map((p) => shortModelName(p.modelId, p.name));
 const missed = b.picks.filter((p) => !p.picked).map((p) => shortModelName(p.modelId, p.name));
-const period = `${c.window.from_week}~${c.window.to_week}`;
+const period = weekRange(c.window.from_week, c.window.to_week);
 const url = new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href;
 const og = `/og/${c.key}/${encodeURIComponent(b.slug)}.png`;
 const share = encodeURIComponent(`${verdict} (${c.name})`);

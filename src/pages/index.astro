@@ -1,14 +1,16 @@
 ---
+import { weekRange } from '../lib/period';
 import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
-import { buildClues, CLUE_GROUPS } from '../lib/clues';
+import { buildClues, clarity, CLUE_GROUPS } from '../lib/clues';
 import { genrankEntityUrl } from '../lib/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const loaded = loadAll();
 const all = loaded.map((x) => x.consensus);
 const clues = buildClues(loaded);
-const period = `${all[0].window.from_week}~${all[0].window.to_week}`;
+const period = weekRange(all[0].window.from_week, all[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
+const EX = ([['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] as const).map(([w, k]) => [w, clues.find((c) => c.key === k)!] as const);
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
@@ -18,13 +20,13 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
       <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 가족이 각자 눈치챈 걸 몰래 누르면, 단서를 모아 겹치지 않게 한 사람에 하나씩 선물로 나눠 드려요.</p>
     </div>
-    <div class="board" role="img" aria-label="예시: 큰딸과 막내가 같은 단서 '목·어깨를 자주 주무르신다'를 눌러, 큰딸이 목·어깨 마사지기를 맡았어요">
-      <p class="note">“목·어깨를 자주 주무르신다”<em>두 명이 눈치챘어요</em></p>
-      <p class="note n2">“아침마다 잘 못 잤다고 하신다”<em>한 명</em></p>
-      <p class="arrow">↓</p>
-      <div class="gtag tilt"><span class="k">큰딸 담당</span><span class="v">목·어깨 마사지기</span></div>
-      <p class="ex"><a href="/r?demo=1">예시 가족의 결과 먼저 보기</a></p>
-    </div>
+    <a class="board" href="/r?demo=1">
+      <span class="bt">우리가 눈치챈 엄마 <em>예시 가족 3명</em></span>
+      {EX.map(([who, c]) => (
+        <span class="gtag"><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span></span>
+      ))}
+      <span class="ex">예시 가족의 결과 열어 보기</span>
+    </a>
   </section>
 
   <form id="create" class="create">
@@ -58,7 +60,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
           <li>
             <span class="ct">{c.text}</span>
             <a class="cq" href={`/c/${c.cat}/q/${c.q}`}>{c.label}</a>
-            <span class="brands">{c.brands.slice(0, 3).map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="nw">{c.tries}번 중 {b.hits}번</span></>)}</span>
+            <span class="brands">{c.brands.slice(0, 3).map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="nw">{c.tries}번 중 {b.hits}번</span></>)} <em class="cl">{clarity(c)}</em></span>
           </li>
         ))}
       </ul>
@@ -128,10 +130,11 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .gifts .cq { font-weight: 700; color: var(--accent); white-space: nowrap; }
   .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
   .gifts .brands a { color: var(--slate); }
-  .note { margin: 0; font-weight: 700; font-size: 17px; background: var(--paper); border: 1.5px dashed var(--slate); border-radius: 6px; padding: 10px 14px; }
-  .note em { display: block; font-style: normal; font-size: 14px; color: var(--knot); } .note.n2 { margin-left: 18px; opacity: .85; }
-  .ex { margin: 6px 0 0; } .ex a { display: inline-block; padding: 8px 0; font-weight: 700; }
-  .arrow { margin: 0 0 0 24px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .board { color: var(--ink); text-decoration: none; } .bt { font-weight: 800; font-size: 20px; } .bt em { font-style: normal; font-weight: 400; font-size: 15px; color: var(--slate); margin-left: 4px; }
+  .board .gtag { transform: none; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; padding-right: 44px; }
+  .board .k { grid-column: 1 / -1; } .board .v { font-size: 20px; } .board .w { font-size: 15px; font-weight: 700; }
+  .ex { font-weight: 700; color: var(--cobalt); text-decoration: underline; padding: 4px 0; }
+  .cl { font-style: normal; color: var(--knot); white-space: nowrap; }
   .when { color: var(--accent); font-weight: 800; margin: 0 0 8px; font-size: 17px; }
   @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } }
 </style>

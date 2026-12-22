@@ -1,4 +1,5 @@
 ---
+import { weekRange } from '../../../../lib/period';
 import Base from '../../../../layouts/Base.astro';
 import QuestionTable from '../../../../components/QuestionTable.astro';
 import { loadGiftCats, loadAll } from '../../../../lib/load';
@@ -12,34 +13,35 @@ export function getStaticPaths() {
   return loadGiftCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
 }
 const { c, q, view } = Astro.props;
-const period = `${c.window.from_week}~${c.window.to_week}`;
+const period = weekRange(c.window.from_week, c.window.to_week);
 const common = commonBrands(q).slice(0, 5);
-const answered = q.answers.filter((a) => a.status === 'ok').length;
-const description = `"${q.text}" 질문에 AI ${answered}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : ''}.`;
-const jsonLd = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage: 'ko', url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href,
-  mainEntity: { '@type': 'Question', name: q.text, answerCount: answered, isBasedOn: genrankCategoryUrl(c.key) } };
+const answered = q.answers.filter((a) => a.brands.length > 0).length;
+const description = view
+  ? `"${q.text}" 질문을 AI 여섯 곳에 4주 동안 ${view.tries}번 물은 결과. 많이 나온 순: ${view.brands.map((x) => `${x.name}(${x.hits}번)`).join(', ')}.`
+  : `"${q.text}" 질문에 AI ${answered}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : ''}.`;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: 'ko', name: q.text, description, url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href, isBasedOn: genrankCategoryUrl(c.key) };
 ---
 <Base title={`${q.text} | AI 답변 모음`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
   <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
   <h1>“{q.text}”</h1>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>
-  <p class="lead">이 질문을 AI 여섯 곳에 물었을 때 답에 나온 브랜드예요. GenRank.com이 매주 되풀이해 묻는 질문 중 가장 최근 주의 답이에요.</p>
+  <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
   {view && <p class="clue">부모님이 “{view.text}”면 물어볼 만한 질문이에요. pickbox 선물 방에서 가족이 이 단서를 누르면, 맡은 사람에게 아래 답을 보여 줘요. <a href="/">선물 방 만들기</a></p>}
+  {view && (
+    <section>
+      <h2>4주 동안 {view.tries}번 물었을 때</h2>
+      <p class="muted">AI 6곳에 매주 한 번씩({weekRange(view.from, view.to)}). 두 곳 이상이 답한 것만 많이 나온 순이에요.</p>
+      <ul class="common">{view.brands.map((x) => <li><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
+    </section>
+  )}
   {common.length > 0 && (
     <section>
       <h2>최근 주에 여러 AI가 함께 꼽은 브랜드</h2>
       <ul class="common">{common.map((x) => <li><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">AI {x.n}곳</span></li>)}</ul>
     </section>
   )}
-  {view && (
-    <section>
-      <h2>4주 동안 {view.tries}번 물었을 때</h2>
-      <p class="muted">AI 6곳에 매주 한 번씩({view.from}~{view.to}). 두 곳 이상이 답한 것만 많이 나온 순이에요.</p>
-      <ul class="common">{view.brands.map((x) => <li><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
-    </section>
-  )}
   <h2>AI별 답변</h2>
   <QuestionTable q={q} heading={false} />
-  <p><a href="/">이 품목을 가족끼리 겹치지 않게 나누려면 선물 방 만들기</a></p>
+  <p><a href="/">가족이 눈치챈 단서로 선물 방 만들기</a></p>
 </Base>
 <style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; } .common { padding-left: 1.2em; } .common li { margin: 6px 0; }</style>

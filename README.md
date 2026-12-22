@@ -10,7 +10,7 @@
 
 1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음).
 2. 가족은 `/r?id=<방>`에서 이름, 눈치챈 단서 3~5개, 예산을 넣습니다. 서버는 나누기 전까지 누가 무엇을 눌렀는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만). 나눈 뒤에도 단서는 이름 없이 사람 수만 나갑니다(`pb_clues`).
-3. 방장이 "지금 나누기"를 누르면 `pb_assign`(`0011_clue_weights.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 내가 누른 단서가 먼저, 여러 명이 눈치챈 단서와 AI 답이 또렷하게 모인 단서(`gifts.ai`: 위 3개가 24번 중 나온 횟수로 계산)는 더 먼저입니다. 예산보다 비싸면 다른 가족에게 넘기고, 맞는 단서가 모자라면 AI 답이 가장 또렷한 단서로 채웁니다.
+3. 방장이 "지금 나누기"를 누르면 `pb_assign`(`0012_clue_handover.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 내가 누른 단서가 먼저, 여러 명이 눈치챈 단서와 AI 답이 또렷하게 모인 단서(`gifts.ai`: 위 3개가 24번 중 나온 횟수로 계산)는 더 먼저입니다. 누른 가족 모두에게 비싼 단서는 예산이 되는 다른 가족에게 먼저 넘기고, 맞는 단서가 모자라면 AI 답이 가장 또렷한 단서로 채웁니다.
 4. 각자 "내 담당 열어 보기"로 맡은 단서, 이어진 질문, AI 두 곳 이상이 함께 답한 제품(GenRank 링크, 네이버 쇼핑 가격)을 봅니다.
 
 단서와 질문의 연결은 `src/lib/clues.ts` 한 파일에 있고, 4주 반복 측정은 `npm run fetch:clues`로 `data/clue_cells.json`에 받습니다. 병이나 진단 같은 민감한 단서는 일부러 넣지 않았습니다. 품목 페이지(`/c`)의 브랜드는 빌드할 때 계산합니다: 한 AI가 그 품목에서 가장 자주 언급한 10개 안에 들고 2번 이상 언급하면 "꼽았다"고 봅니다(`src/lib/consensus.ts`). 가격대는 pickbox가 정한 대략값이며 GenRank 데이터가 아닙니다.
@@ -29,7 +29,7 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물 방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에서 `supabase/migrations/`의 파일을 번호 순서대로(0001 → 0011) 실행합니다. Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에서 `supabase/migrations/`의 파일을 번호 순서대로(0001 → 0012) 실행합니다. Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (선택) 만료된 방 정리: Database → Extensions에서 `pg_cron`을 켜고 `select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
