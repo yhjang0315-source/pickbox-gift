@@ -3,7 +3,7 @@ import Prose from '../components/Prose.astro';
 import { TOP_K, MIN_MENTIONS } from '../lib/consensus';
 import { GENRANK_HOME, GENRANK_API_PAGE } from '../lib/links';
 ---
-<Prose title="판정 방법" description="pickbox가 브랜드를 '꼽았다'고 판정하는 규칙과 데이터 출처를 설명합니다.">
+<Prose ogImage="/og/about.png" title="판정 방법" description="pickbox가 브랜드를 '꼽았다'고 판정하는 규칙과 데이터 출처를 설명합니다.">
   <h2>데이터</h2>
   <p><a href={GENRANK_HOME}>GenRank.com</a>은 매주 같은 질문을 여섯 AI(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 던지고, 답변에 어떤 브랜드가 나오는지 셉니다. 이 사이트는 그중 최근 4주 동안의 품목별 집계(브랜드마다 AI별 언급 횟수와 답변 수)를 <a href={GENRANK_API_PAGE}>GenRank.com API</a>로 받아 씁니다.</p>
   <h2>"꼽았다"의 기준</h2>

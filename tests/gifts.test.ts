@@ -66,8 +66,12 @@ describe('clues', () => {
   it('덜 흔한 답: 모든 단서와 짝에 두 개 이상, 두 곳 이상이 꼽고 1위의 절반 안쪽', () => {
     for (const c of [...clues, ...buildVariants(loadAll()), ...buildMixes(loadAll())]) {
       expect(c.rare.length, c.key).toBeGreaterThanOrEqual(2);
-      for (const b of c.rare) { expect(b.n).toBeGreaterThanOrEqual(2); expect(b.hits).toBeLessThanOrEqual(Math.min(c.tries / 3, Math.ceil(c.brands[0].hits / 2))); expect(b.name).not.toBe(c.brands[0].name); }
+      for (const b of c.rare) { expect(b.n).toBeGreaterThanOrEqual(2); expect(b.hits).toBeLessThanOrEqual(Math.min(c.tries / 3, c.brands[0].hits / 2)); expect(b.name).not.toBe(c.brands[0].name); }
     }
     for (const c of CLUES) for (const t of ['ask', 'add', 'card'] as const) expect(TOUCH[c.key][t].length, c.key).toBeGreaterThan(3);
+  });
+  it('겹칠 짝이 하나도 없는 단서가 없다', () => {
+    const paired = new Set(MIXES.flatMap((m) => m.pairs.flat()));
+    expect(CLUES.filter((c) => !paired.has(c.key)).map((c) => c.key)).toEqual([]);
   });
 });

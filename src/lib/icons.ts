@@ -5,6 +5,9 @@ const f = (d: string, c: string) => `<path d="${d}" fill="${c}"/>`;
 const r = (x: number, y: number, w: number, h: number, c: string, q = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${c}"/>`;
 const o = (x: number, y: number, q: number, c: string) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${c}"/>`;
 const ART: Record<string, string> = {
+  'm-gun': r(36, 40, 18, 44, K, 6) + r(39, 50, 12, 22, B, 3) + r(18, 18, 54, 26, B, 10) + r(18, 18, 18, 26, S, 8) + r(70, 25, 10, 12, C, 1) + o(84, 31, 7, Y) + ln('M42 28h18', W, 2.5) + ln('M10 22q-5 9 0 18', Y, 3),
+  'm-towel': r(12, 58, 72, 20, B, 8) + r(12, 40, 72, 20, C, 8) + r(12, 22, 72, 20, M, 8) + ln('M22 68h52', S, 2.5) + ln('M22 50h52', Y, 2.5) + ln('M22 32h52', G, 2.5) + r(40, 16, 14, 66, R, 0) + ln('M47 18q-14-12-16-2 2 6 16 4 14 2 16-4-2-10-16 2z', R, 4),
+  'm-blender': f('M28 10h40l-6 46H34z', L) + f('M30.500 28h35L62 56H34z', R) + [[42, 38], [54, 44], [44, 49]].map(([x, y]) => o(x, y, 3, P)).join('') + r(26, 6, 44, 8, K, 3) + f('M32 56h32l6 28H26z', B) + o(48, 71, 6, Y) + ln('M66 18h9q4 0 3 5l-3 17q-1 4-5 4h-4', K, 4),
   // 두 단서를 겹쳤을 때 나오는 선물
   'm-choco': r(10, 26, 76, 50, R, 6) + r(10, 66, 76, 10, '#9c2a4d', 3) + r(18, 33, 60, 30, C, 3) + [[28, 48], [48, 48], [68, 48]].map(([x, y], i) => o(x, y, 8, i === 1 ? N : '#6d3f22') + ln(`M${x - 4} ${y - 2}q4-4 8 0`, i === 1 ? C : Y, 2)).join(''),
   'm-solid': f('M14 56a34 13 0 0 0 68 0v10a34 13 0 0 1-68 0z', '#d49a1c') + `<ellipse cx="48" cy="56" rx="34" ry="13" fill="${Y}"/><ellipse cx="48" cy="55" rx="27" ry="9" fill="${C}"/>` + ln('M38 55q10-5 20 0', P, 3) + `<ellipse cx="62" cy="28" rx="25" ry="10" transform="rotate(-18 62 28)" fill="${B}"/>` + ln('M50 32q12-3 23-9', S, 2.5),

@@ -10,7 +10,7 @@ const rows = buildGifts(cats).map((g) => ({ g }));
 const period = weekRange(cats[0].window.from_week, cats[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '선물 품목별 AI 추천 브랜드', url: new URL('/c', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="선물 품목별 AI 추천 브랜드" description="영양제, 차, 안마기 등 부모님 선물 품목 16가지마다 AI 여섯 곳이 함께 꼽은 브랜드를 모았습니다. 품목마다 AI별로 어떤 답을 했는지도 볼 수 있어요." period={period} jsonLd={jsonLd}>
+<Base title="선물 품목별 AI 추천 브랜드" description="영양제, 차, 안마기 등 부모님 선물 품목 16가지마다 AI 여섯 곳이 함께 꼽은 브랜드를 모았습니다. 품목마다 AI별로 어떤 답을 했는지도 볼 수 있어요." period={period} jsonLd={jsonLd} ogImage="/og/items.png">
   <h1>선물 품목별 AI 추천 브랜드</h1>
   <p class="lead">단서 대신 품목부터 정하고 싶을 때 보세요. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
   <ul class="glist">

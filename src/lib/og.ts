@@ -74,6 +74,24 @@ export async function renderPickboxPng(): Promise<Uint8Array> {
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }
 
+/** 단서 조각 두세 개와 큰 글자로 만드는 공유 그림(혼자 고르기, 품목 모음, 판정 방법) */
+export async function renderPatchPng(title: string[], sub: string, patches: string[], result = ''): Promise<Uint8Array> {
+  const tones = [['#f2b632', INK], ['#c93a66', '#ffffff'], ['#26796a', '#ffffff']];
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all', padding: '64px 0 52px 68px', boxSizing: 'border-box' }, [
+    h('div', { display: 'flex', flexDirection: 'column', width: 620 }, [
+      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 84, lineHeight: 1.14 }, title.map((t) => h('div', { display: 'flex' }, t))),
+      h('div', { display: 'flex', fontSize: 31, lineHeight: 1.45, marginTop: 24, width: 540 }, sub),
+      h('div', { display: 'flex', alignItems: 'baseline', gap: 24, marginTop: 'auto' }, [h('div', { display: 'flex', fontFamily: DO, fontSize: 40, color: COBALT }, SITE_NAME), h('div', { display: 'flex', fontSize: 23, color: SLATE }, 'AI 답변 데이터 출처: GenRank.com')]),
+    ]),
+    h('div', { display: 'flex', flexDirection: 'column', width: 440, margin: 'auto 0' }, [
+      ...patches.map((t, i) => h('div', { display: 'flex', background: tones[i][0], padding: 9 }, [h('div', { display: 'flex', flexGrow: 1, alignItems: 'center', height: 104, padding: '0 22px', border: `2px dashed ${tones[i][1]}`, color: tones[i][1], fontSize: 29, fontWeight: 700 }, t)])),
+      ...(result ? [h('div', { display: 'flex', fontFamily: DO, fontSize: 60, marginTop: 24 }, result)] : []),
+    ]),
+  ]);
+  const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
+  return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
+}
+
 /** 품목 페이지 공유 그림: 품목 이름과 AI 여러 곳이 꼽은 브랜드 3개를 선물 태그로. */
 export async function renderCategoryPng(name: string, brands: { name: string; picked: number }[], n: number, kicker = 'AI 여섯 곳이 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
   const BG = '#cfe5e4', RED = '#2f4da0', DARK = '#1b2048', WARM = '#535a7b';

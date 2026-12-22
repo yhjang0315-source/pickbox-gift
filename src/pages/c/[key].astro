@@ -5,7 +5,7 @@ import BrandTable from '../../components/BrandTable.astro';
 import QuestionTable from '../../components/QuestionTable.astro';
 import Legend from '../../components/Legend.astro';
 import { loadGiftCats, loadAll } from '../../lib/load';
-import { buildClues, CLUE_GROUPS } from '../../lib/clues';
+import { buildClues, buildMixes, topLine, CLUES, CLUE_GROUPS } from '../../lib/clues';
 import { giftSvg } from '../../lib/icons';
 import { BUCKET_TITLE, categoryLead, categoryDescription } from '../../lib/view';
 import { TOP_K, MIN_MENTIONS } from '../../lib/consensus';
@@ -13,10 +13,11 @@ import { SITE_URL } from '../../site.config';
 import { genrankCategoryUrl } from '../../lib/links';
 
 export function getStaticPaths() {
-  const clues = buildClues(loadAll());
-  return loadGiftCats().map((x) => ({ params: { key: x.consensus.key }, props: { ...x, clues: clues.filter((c) => c.cat === x.consensus.key) } }));
+  const clues = buildClues(loadAll()), mixes = buildMixes(loadAll());
+  return loadGiftCats().map((x) => ({ params: { key: x.consensus.key }, props: { ...x, clues: clues.filter((c) => c.cat === x.consensus.key), mixes: mixes.filter((c) => c.cat === x.consensus.key) } }));
 }
-const { consensus: c, questions, clues } = Astro.props;
+const { consensus: c, questions, clues, mixes } = Astro.props;
+const said = (k: string) => CLUES.find((x) => x.key === k)!;
 const period = weekRange(c.window.from_week, c.window.to_week);
 const groups = (['all', 'most', 'few'] as const).map((k) => ({ k, brands: c.brands.filter((b) => b.bucket === k) }));
 const description = categoryDescription(c);
@@ -30,22 +31,24 @@ const jsonLd = {
   <p class="kick">부모님 선물 품목</p>
   <h1>{c.name}, 어느 브랜드를 살까</h1>
   {clues.length > 0 && <ul class="cpatch">{clues.map((k) => (
-    <li class={`g${CLUE_GROUPS.indexOf(k.group)}`}><i set:html={giftSvg(k.key)} /><div><span>부모님이 “{k.text}”면</span><strong>{k.label}</strong><span>AI 답 1위 <a href={`/c/${c.key}/q/${k.q}`}>{k.brands[0].name}, {k.tries}번 중 {k.brands[0].hits}번</a></span></div></li>))}</ul>}
+    <li class={`g${CLUE_GROUPS.indexOf(k.group)}`}><i set:html={giftSvg(k.key)} /><div><span>부모님이 “{k.text}”면</span><strong>{k.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${k.q}`}>{topLine(k)}, {k.tries}번 중 {k.brands[0].hits}번</a></span></div></li>))}</ul>}
+  {mixes.length > 0 && <h2>두 모습을 겹치면</h2>}
+  {mixes.length > 0 && <ul class="cpatch">{mixes.map((m) => (
+    <li class={`g${CLUE_GROUPS.indexOf(m.group)}`}><i set:html={giftSvg(m.pic ?? m.icon)} /><div><span>“{said(m.pairs[0][0]).text}” + “{said(m.pairs[0][1]).text}”</span><strong>{m.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${m.q}`}>{topLine(m)}, {m.tries}번 중 {m.brands[0].hits}번</a></span></div></li>))}</ul>}
   <p><a class="cta" href="/">가족이 눈치챈 단서로 선물 방 만들기</a></p>
   <p class="lead">{categoryLead(c)}</p>
   <p class="gr-src">이 품목의 원래 순위와 질문·AI 답변 원문: <a href={genrankCategoryUrl(c.key)}>GenRank.com에서 {c.name} 순위 보기</a></p>
   <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봅니다. 채워진 동그라미가 꼽은 AI이고, 순서는 아래와 같습니다. 비율 아래 숫자는 언급 횟수/답변 수입니다. <a href="/about">판정 방법 자세히</a></p>
   <Legend models={c.models} />
   {groups.map((g) => g.brands.length > 0 && (
-    <section>
-      <h2>{BUCKET_TITLE[g.k]} <span class="muted">{g.brands.length}개</span></h2>
+    <details class="bk" open={clues.length === 0 && g.k !== 'few'}><summary><h2>{BUCKET_TITLE[g.k]} <span class="muted">{g.brands.length}개</span></h2></summary>
       <BrandTable c={c} brands={g.brands.slice(0, 8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]}`} />
       {g.brands.length > 8 && (
         <details class="more"><summary>{g.brands.length - 8}개 더 보기</summary>
           <BrandTable c={c} brands={g.brands.slice(8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]} (이어서)`} />
         </details>
       )}
-    </section>
+    </details>
   ))}
   <p class="muted">어느 AI도 꼽지 않은 브랜드와 GenRank 상위 50위 밖 브랜드는 측정 범위 밖이라 보여 드리지 않아요.</p>
   {questions.length > 0 && (
@@ -56,3 +59,4 @@ const jsonLd = {
     </section>
   )}
 </Base>
+<style>.bk { border-top: 1.5px solid var(--rule); } .bk > summary { cursor: pointer; padding: 6px 0; } .bk > summary h2 { display: inline-block; margin: 8px 0; }</style>

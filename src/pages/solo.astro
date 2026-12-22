@@ -3,12 +3,12 @@ import Base from '../layouts/Base.astro';
 import When from '../components/When.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/load';
-import { buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
+import { ties, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
 import { TOUCH } from '../lib/touch';
 import { giftSvg } from '../lib/icons';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), gi = (g: string) => CLUE_GROUPS.indexOf(g as any);
-const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: c.brands[0], rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
+const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], svg: giftSvg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag })),
@@ -19,12 +19,12 @@ const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['
 const WHO = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 부모님 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="혼자 고르는 부모님 선물, 흔하지 않게" description="부모님에게서 본 모습 두 개를 겹치면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/pickbox.png">
+<Base title="혼자 고르는 부모님 선물, 두 모습을 겹쳐서" description="부모님에게서 본 모습 두 개를 겹치면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/solo.png">
   <div id="room">
     <form id="solo" novalidate>
       <h1 tabindex="-1">본 모습 두 개를<br />겹쳐 보세요</h1>
       <p class="lead" id="lead">하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
-      <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 많이들 드리는 무난한 선물부터 보여 줘요.</small></span></label>
+      <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.</small></span></label>
       <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
         <fieldset><legend>누구 선물인가요?</legend><div class="chips">{WHO.map((w, i) => <label class="chip"><input type="radio" name="who" value={w} checked={i === 0} /><span>{w}</span></label>)}</div></fieldset>
         <When />
@@ -58,6 +58,8 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   #room .pick.can { box-shadow: inset 0 0 0 3px var(--c); } .open { margin: 0 0 8px; font-weight: 700; } .open small { font-weight: 400; font-size: 14px; } .open:empty { display: none; } #room h1:focus { outline: 0; } .open b { font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--accent); }
   .sw { display: flex; gap: 14px; align-items: center; min-height: 48px; margin: 20px 0 0; cursor: pointer; position: relative; } .sw input { position: absolute; opacity: 0; width: 54px; height: 30px; margin: 0; } .sw b, .sw small { display: block; } .sw small { color: var(--slate); font-size: 15px; }
   .sw i { flex: 0 0 54px; height: 30px; background: #fff; border: 2px solid var(--slate); border-radius: 4px; box-sizing: border-box; position: relative; } .sw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 2px; background: var(--slate); transition: transform .18s; } .sw input:checked + i { background: var(--accent); border-color: var(--accent); } .sw input:checked + i::after { transform: translateX(24px); background: #fff; } .sw input:focus-visible + i { outline: 3px solid var(--ink); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .sw i::after { transition: none; } }
+  @media (min-width: 900px) { .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: start; margin-top: 22px; } .cols h2 { margin-top: 0 !important; } .cols .touch { grid-template-columns: 1fr; } }
+  .near { background: var(--mist); padding: 16px 18px; } .near button { display: block; margin-top: 10px; background: #fff !important; }
   .two-see { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; } .two-see span { background: var(--c); color: var(--on); padding: 16px; font-size: 18px; line-height: 1.4; outline: 1.5px dashed currentColor; outline-offset: -6px; } .two-see span:only-child { grid-column: 1 / -1; }
   .ans { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; margin: 26px 0; } .ans h3 { margin: 0 0 4px !important; } .ans .common { background: var(--mist); padding: 18px; align-self: start; } .ans .blist li { grid-template-columns: 1fr; } .ans .blist .lk { grid-column: 1; grid-row: auto; } .ans > :first-child li:first-child .bn { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; }
   .note { margin: 0; padding: 26px 22px; background: #fff; border: 1.5px dashed var(--slate); } .note label { display: block; font-weight: 700; margin-bottom: 8px; } .note textarea { width: 100%; font-family: var(--display); font-size: 25px; line-height: 1.45; border: 0; resize: vertical; color: var(--ink); background: none; min-height: 84px; padding: 4px; }

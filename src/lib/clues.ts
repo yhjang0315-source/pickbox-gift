@@ -91,6 +91,22 @@ export const MIXES: MixDef[] = [
     why: '커피는 못 거르시는데 자주 나가시니, 밖에서도 드실 수 있게요.', ask: '밖에 나가시면 커피는 어떻게 하세요?', add: '작은 보온병', card: '나가서도 커피는 드셔야죠.' },
   { key: 'm-fan', pic: 'm-fan', icon: 'c-hot', pairs: [['c-hot', 'c-damp'], ['c-hot', 'c-dust']], on: [5, 6, 7, 8], label: '서큘레이터', cat: 'products-home-air', q: 'home-air-best-fan', min: 50000, max: 250000, shop: '서큘레이터',
     why: '더위와 눅눅함을 같이 신경 쓰시면, 방 안의 바람을 돌려 주는 것도 방법이에요.', ask: '선풍기 몇 년 쓰셨더라?', add: '덮어 둘 선풍기 커버', card: '올여름은 좀 더 시원하게 보내세요.' },
+  { key: 'm-gun', pic: 'm-gun', icon: 'c-neck', pairs: [['c-neck', 'c-calf'], ['c-calf', 'c-hike'], ['c-neck', 'c-hike']], label: '마사지건', cat: 'products-health-massage', q: 'massage-guns-offer-value-money-ko', min: 40000, max: 200000, shop: '마사지건',
+    why: '한 군데만 되는 마사지기 대신, 여기저기 옮겨 가며 쓰실 수 있는 걸로 드려요.', ask: '요즘은 어디가 제일 뻐근하세요?', add: '세기를 어디에 맞출지 적은 쪽지', card: '손이 안 닿는 데는 저 부르세요.' },
+  { key: 'm-dark', icon: 'c-light', pairs: [['c-light', 'c-sleep'], ['c-light', 'c-pillow']], label: '수면 귀마개·소음기', cat: 'products-health-sleep', q: 'sleep-products-light-sleepers-ko', min: 10000, max: 150000, shop: '수면 귀마개',
+    why: '작은 빛에도 깨시면 소리에도 깨실 수 있어요. 잠귀 밝은 사람에게 맞는 걸 찾아봐요.', ask: '밤에 뭐 때문에 제일 자주 깨세요?', add: '침대 옆에 둘 작은 바구니', card: '오늘은 아침까지 푹 주무세요.' },
+  { key: 'm-neckpillow', icon: 'c-pillow', pairs: [['c-neck', 'c-pillow'], ['c-neck', 'c-sleep']], label: '경추 베개', cat: 'products-health-sleep', q: 'health-sleep-best-pillow', min: 30000, max: 200000, shop: '경추 베개',
+    why: '낮에는 목을 주무르시고 밤에는 잠자리가 불편하시니, 목을 받쳐 주는 베개를 골라요.', ask: '베개는 낮은 게 편하세요, 높은 게 편하세요?', add: '갈아 끼울 베갯잇 하나', card: '밤에라도 목이 편하셨으면 해서요.' },
+  { key: 'm-allergy', icon: 'c-quilt', pairs: [['c-dust', 'c-quilt'], ['c-dust', 'c-pillow'], ['c-dust', 'c-sleep']], label: '먼지 덜 나는 침구', cat: 'products-home-bedding', q: 'home-bedding-best-allergy-care', min: 60000, max: 400000, shop: '알러지케어 이불',
+    why: '바닥은 늘 닦으시니, 이번에는 이불에서 나는 먼지를 덜어 드려요.', ask: '이불 털 때 먼지 많이 나요?', add: '이불 세탁망 하나', card: '이제 이불은 덜 터셔도 돼요.' },
+  { key: 'm-towel', pic: 'm-towel', icon: 'c-damp', pairs: [['c-damp', 'c-scent'], ['c-damp', 'c-skin'], ['c-damp', 'c-dust']], label: '수건 세트', cat: 'products-home-bedding', q: 'home-bedding-transactional-towel', min: 20000, max: 100000, shop: '수건 세트',
+    why: '빨래 냄새까지 챙기시는 분께는, 매일 쓰는 수건을 한꺼번에 새것으로 바꿔 드리는 것도 좋아요.', ask: '수건은 도톰한 게 좋으세요, 얇은 게 좋으세요?', add: '같이 쓰실 비누 하나', card: '헌 수건은 걸레로 쓰시고, 이건 꼭 직접 쓰세요.' },
+  { key: 'm-dchoco', pic: 'm-choco', icon: 'c-coffee', pairs: [['c-ginseng', 'c-coffee'], ['c-ginseng', 'c-tea'], ['c-ginseng', 'c-wine']], label: '다크 초콜릿', cat: 'products-food-chocolate', q: 'food-chocolate-best-dark-chocolate', min: 10000, max: 60000, shop: '다크 초콜릿',
+    why: '쌉싸름한 홍삼을 챙겨 드시는 분이라, 단맛이 덜한 초콜릿을 골라요.', ask: '단 거랑 쌉싸름한 거 중에 뭐가 좋으세요?', add: '하나씩 꺼내 드실 작은 통', card: '하루에 한 조각씩, 천천히 드세요.' },
+  { key: 'm-grain', icon: 'c-herb', pairs: [['c-vitamin', 'c-ginseng'], ['c-vitamin', 'c-herb'], ['c-vitamin', 'c-tea']], label: '보리차·옥수수차', cat: 'products-food-tea', q: 'food-tea-best-grain-tea-2', min: 10000, max: 40000, shop: '보리차 티백',
+    why: '이것저것 챙겨 드시는 분이라 하나를 더 얹기보다, 곁에 두고 편하게 드실 차를 골라요.', ask: '집에서 물은 끓여 드세요, 사 드세요?', add: '큼직한 유리 물병', card: '물 드실 때마다 제 생각 한 번씩이요.' },
+  { key: 'm-blender', pic: 'm-blender', icon: 'c-fruit', pairs: [['c-vitamin', 'c-fruit']], label: '믹서기', cat: 'products-home-appliances-small', q: 'home-appliances-small-best-blender', min: 80000, max: 500000, shop: '초고속 믹서기',
+    why: '챙겨 드시는 건 좋아하시는데 과일 깎기는 귀찮아하시니, 갈아서 드실 수 있게요.', ask: '아침에 갈아 드시는 거 있어요?', add: '냉동 과일 한 봉지', card: '깎지 말고 갈아 드세요. 씻는 건 제가 할게요.' },
 ];
 /** 2023년 롯데멤버스 어버이날 설문에서 용돈 다음으로 많이 꼽힌 건강기능식품. 혼자 쓰기에서 흔한 선물을 뒤로 미룰 때 쓴다. */
 export const COMMON = ['c-ginseng', 'c-vitamin'];
@@ -131,7 +147,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
       .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko'));
     const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.slice(0, 4);
     // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 1위와 같은 회사, 회사마다 두 번째 것은 뺀다.
-    const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase(), few = Math.min(tries / 3, Math.ceil(brands[0].hits / 2)), seen = new Set([maker(brands[0].name)]);
+    const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase(), few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set([maker(brands[0].name)]);
     const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
     return { ...c, question: q.text, tries, from: d.from, to: d.to, brands, rare };
 }
@@ -142,4 +158,7 @@ export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
 
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */
 export const clarity = (c: ClueView) => { const h = c.brands[0].hits / c.tries; return h >= 3 / 4 ? 'AI 답이 아주 또렷해요' : h >= 1 / 2 ? 'AI 답이 또렷한 편이에요' : h < 1 / 3 ? 'AI 답이 갈려요' : 'AI 답이 어느 정도 모여요'; };
+/** 가장 많이 나온 이름. 횟수가 같으면 1위라고 하지 않고 모두 함께 적는다 */
+export const ties = (c: ClueView) => c.brands.filter((b) => b.hits === c.brands[0].hits);
+export const topLine = (c: ClueView) => { const t = ties(c); return t.length > 1 ? `공동 1위 ${t.map((b) => b.name).join(', ')}` : `1위 ${t[0].name}`; };
 export const clueStrength = (c: ClueView) => Math.round(c.brands.slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4);

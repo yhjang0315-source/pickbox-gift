@@ -1,7 +1,7 @@
 // 혼자 쓰기: 서버에 아무것도 보내지 않고 이 화면에서 후보를 정한다. 고른 내용은 주소의 # 뒤에만 남는다.
 import { mountBojagi } from './bojagi';
 interface Brand { name: string; slug: string; n: number; hits: number }
-interface Item { key: string; g: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand; rare: Brand[]; ai: number; shop: string;
+interface Item { key: string; g: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand[]; rare: Brand[]; ai: number; shop: string;
   ask: string; add: string; card: string; svg: string; why?: string; pairs?: [string, string][]; on?: number[] | null; tag?: string }
 interface Occ { key: string; name: string; tag?: string; day: string | null }
 interface Cand { over: boolean; it: Item; from: string[]; cost: number; season: number }
@@ -47,9 +47,9 @@ function paint() {
   document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => { a.querySelector('b')!.textContent = String(order.filter((k) => clue(k).g === Number(a.dataset.t)).length || ''); });
   document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />겹쳐 보세요' : '본 모습을<br />눌러 보세요';
   $('lead').textContent = uncommon() ? '하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.' : '무난한 게 제일 좋을 때도 있어요. 누른 모습마다 가장 많이 나온 답을 먼저 보여 드려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.';
-  $('swhint').textContent = uncommon() ? '끄면 많이들 드리는 무난한 선물부터 보여 줘요.' : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
+  $('swhint').textContent = uncommon() ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.' : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
   const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림` : order.length ? `${order.length}개 눌렀어요. 테두리가 생긴 조각과 겹쳐 보세요.` : '';
-  if (order.length >= 5) $('open').innerHTML += ' <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>';
+  if (order.length >= 5) $('open').innerHTML = `${o.length ? $('open').innerHTML : '5개 눌렀어요.'} <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>`;
   else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can'))) $('open').textContent = `${order.length}개 눌렀어요.`;
   const w = when.get(); $('sum').textContent = `${who()} · ${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
 }
@@ -95,17 +95,23 @@ function result(focus = true) {
   } else {
     const { it, from } = cur, w = when.get(), { lo, hi } = budget(), mon = month(), rest = all.filter((c) => c !== cur), plan = later(from);
     const over = cur.over ? ` ${all.every((c) => c.over) ? '누른 모습 중에는 예산에 맞는 후보가 없어요. 가족과 나눠 내거나 다른 모습을 더 눌러 보세요.' : '예산보다 비싼 편이에요.'}` : it.max < lo ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.' : '';
-    const time = it.tag ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.` : cur.season < 0 && mon ? `${mon}월에 쓰기 좋은 선물이에요.` : cur.season > 0 ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.` : '';
+    const time = it.tag ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.` : cur.season < 0 && mon ? `${mon}월에 쓰기 좋은 선물이에요.` : cur.season > 0 ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.` : w.o ? `철을 타지 않아서 ${w.o.name}에 드려도 그대로 좋아요.` : '';
     const plainOnly = uncommon() && D.COMMON.includes(it.key) && cur === all[0] ? ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.' : '';
-    const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 8번 이하, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`, most = `<h3>가장 많이 나온 답</h3><ul class="blist">${row(it, it.top)}</ul>`;
+    // 겹친 답이 없으면 까닭과, 누른 것과 만나는 조각 하나를 알려 준다
+    const near = uncommon() && from.length === 1 && !opened().length && order.length < 5 ? D.mixes.filter((m) => fits(m)).flatMap((m) => m.pairs.map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) }))).filter((x) => x.have && x.add).sort((a, b) => order.indexOf(a.have!) - order.indexOf(b.have!))[0] : undefined;
+    const hint = near ? `<p class="near">${order.length > 1 ? '누른 모습끼리는 겹쳐서 열리는 답이 없었어요.' : '하나만 눌러서 겹친 답은 없어요.'} “${esc(clue(near.add!).text)}”도 보셨다면 ${esc(near.m.label)} 쪽이 열려요. <button type="button" id="near">그 모습도 봤어요</button></p>` : '';
+    const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 8번 이하, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`, most = `<h3>${it.top.length > 1 ? `공동 1위, 답이 갈려요` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul>`;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.svg}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
+      <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>
       <p class="muted">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>
+      ${hint}</div><div>
       <h2>이렇게 드려 보세요</h2>
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div>
       <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
+      </div></div>
       <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
         <div class="ans">${uncommon() ? `<div class="rare">${few}</div><div class="common">${most}</div>` : `<div class="most">${most}</div><details class="fd"><summary>덜 흔한 답 ${it.rare.length}개 보기</summary>${few.replace('<h3>덜 흔한 답</h3>', '')}</details>`}</div>
         <p class="small muted">덜 나왔다고 더 좋다는 뜻은 아니에요. 사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
@@ -121,8 +127,9 @@ function result(focus = true) {
     $('flip').addEventListener('click', () => { ($('uncommon') as HTMLInputElement).checked = !uncommon(); shown = null; history.replaceState(null, '', save(true)); result(); });
     out.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => { shown = b.dataset.go!; history.replaceState(null, '', save(true)); result(); }));
     // 고쳐 쓴 한마디는 새로고침해도 남게 이 화면 기록에만 둔다
-    const note = $('card') as HTMLTextAreaElement, kept = history.state?.card; if (kept?.key === it.key) note.value = kept.text;
-    note.addEventListener('input', () => history.replaceState({ card: { key: it.key, text: note.value } }, ''));
+    document.getElementById('near')?.addEventListener('click', () => { order.push(near!.add!); shown = null; history.pushState(null, '', save(true)); result(); });
+    const note = $('card') as HTMLTextAreaElement, tall = () => { note.style.height = 'auto'; note.style.height = `${note.scrollHeight + 4}px`; }, kept = history.state?.card; if (kept?.key === it.key) note.value = kept.text; tall(); document.fonts?.ready.then(tall);
+    note.addEventListener('input', tall); note.addEventListener('input', () => history.replaceState({ card: { key: it.key, text: note.value } }, ''));
     document.getElementById('cal')?.addEventListener('click', () => calendar(plan));
   }
   $('again').addEventListener('click', () => { gone = []; shown = null; history.pushState(null, '', save(false)); edit(true); });

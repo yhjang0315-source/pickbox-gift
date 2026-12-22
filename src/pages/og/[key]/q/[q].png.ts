@@ -2,10 +2,10 @@ import type { APIRoute } from 'astro';
 import { loadAll, loadGiftCats } from '../../../../lib/load';
 import { renderCategoryPng } from '../../../../lib/og';
 import { commonBrands } from '../../../../lib/questions';
-import { buildClues } from '../../../../lib/clues';
+import { buildClues, buildVariants, buildMixes } from '../../../../lib/clues';
 
 export function getStaticPaths() {
-  const clues = buildClues(loadAll());
+  const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)]; // 페이지와 같은 순서로 찾는다
   return loadGiftCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
 }
 export const GET: APIRoute = async ({ props }) => {
