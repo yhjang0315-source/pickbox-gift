@@ -1,47 +1,13 @@
-// 단서 24개에 하나씩 붙는 선물 그림. 천에 덧댄 조각처럼 보이게 모두 직접 그렸다(외부 아이콘 없음).
-const K = '#1b2048', B = '#2f4da0', S = '#8fb4e3', Y = '#f2b632', G = '#26796a', M = '#a9d8cc', R = '#c93a66', P = '#f3a9bb', C = '#fbf3dd', L = '#dfe6f1', W = '#ffffff', N = '#a86a42';
-const ln = (d: string, c: string, w = 3) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const f = (d: string, c: string) => `<path d="${d}" fill="${c}"/>`;
-const r = (x: number, y: number, w: number, h: number, c: string, q = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${c}"/>`;
-const o = (x: number, y: number, q: number, c: string) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${c}"/>`;
-const ART: Record<string, string> = {
-  'm-gun': r(36, 40, 18, 44, K, 6) + r(39, 50, 12, 22, B, 3) + r(18, 18, 54, 26, B, 10) + r(18, 18, 18, 26, S, 8) + r(70, 25, 10, 12, C, 1) + o(84, 31, 7, Y) + ln('M42 28h18', W, 2.5) + ln('M10 22q-5 9 0 18', Y, 3),
-  'm-towel': r(12, 58, 72, 20, B, 8) + r(12, 40, 72, 20, C, 8) + r(12, 22, 72, 20, M, 8) + ln('M22 68h52', S, 2.5) + ln('M22 50h52', Y, 2.5) + ln('M22 32h52', G, 2.5) + r(40, 16, 14, 66, R, 0) + ln('M47 18q-14-12-16-2 2 6 16 4 14 2 16-4-2-10-16 2z', R, 4),
-  'm-blender': f('M28 10h40l-6 46H34z', L) + f('M30.500 28h35L62 56H34z', R) + [[42, 38], [54, 44], [44, 49]].map(([x, y]) => o(x, y, 3, P)).join('') + r(26, 6, 44, 8, K, 3) + f('M32 56h32l6 28H26z', B) + o(48, 71, 6, Y) + ln('M66 18h9q4 0 3 5l-3 17q-1 4-5 4h-4', K, 4),
-  // 두 단서를 겹쳤을 때 나오는 선물
-  'm-choco': r(10, 26, 76, 50, R, 6) + r(10, 66, 76, 10, '#9c2a4d', 3) + r(18, 33, 60, 30, C, 3) + [[28, 48], [48, 48], [68, 48]].map(([x, y], i) => o(x, y, 8, i === 1 ? N : '#6d3f22') + ln(`M${x - 4} ${y - 2}q4-4 8 0`, i === 1 ? C : Y, 2)).join(''),
-  'm-solid': f('M14 56a34 13 0 0 0 68 0v10a34 13 0 0 1-68 0z', '#d49a1c') + `<ellipse cx="48" cy="56" rx="34" ry="13" fill="${Y}"/><ellipse cx="48" cy="55" rx="27" ry="9" fill="${C}"/>` + ln('M38 55q10-5 20 0', P, 3) + `<ellipse cx="62" cy="28" rx="25" ry="10" transform="rotate(-18 62 28)" fill="${B}"/>` + ln('M50 32q12-3 23-9', S, 2.5),
-  'm-fan': o(48, 38, 31, B) + o(48, 38, 25, L) + [0, 120, 240].map((a) => `<path d="M48 38q-13-9-3-21 14 3 3 21z" transform="rotate(${a} 48 38)" fill="${G}"/>`).join('') + o(48, 38, 5, Y) + r(43, 68, 10, 12, K, 0) + r(28, 78, 40, 9, K, 4),
-  'm-stick': r(20, 20, 18, 62, R, 3) + r(20, 20, 18, 9, C, 2) + r(20, 48, 18, 14, C, 0) + r(43, 12, 18, 62, Y, 3) + r(43, 12, 18, 9, C, 2) + r(43, 40, 18, 14, K, 0) + r(66, 24, 14, 58, G, 3) + r(66, 24, 14, 9, C, 2),
-  'c-neck': ln('M23 24v26a25 25 0 0 0 50 0V24', G, 21) + ln('M23 20v8M73 20v8', K, 21) + [[33, 68], [48, 75], [63, 68]].map(([x, y]) => o(x, y, 6.5, C) + o(x, y, 2.5, Y)).join(''),
-  'c-calf': f('M22 12h27v38l24 9q9 4 9 13v10H22z', B) + r(22, 20, 27, 9, S, 0) + r(22, 37, 27, 9, S, 0) + f('M22 74h60v8H22z', K) + o(36, 60, 6, Y) + ln('M36 57v3', K, 2),
-  'c-sleep': r(8, 58, 80, 20, C, 7) + r(8, 46, 80, 18, S, 7) + ln('M16 55q6-5 12 0t12 0 12 0 12 0 12 0', W, 2.5) + f('M20 28q14 5 34 0 6 9 0 19-18-4-34 0-7-10 0-19z', W) + ln('M27 34q10 2 19 0', S, 2.5) + ln('M16 70h64', Y, 2.5),
-  'c-light': ln('M14 42Q4 30 14 22M82 42q10-12 0-20', K, 4) + f('M10 38q38-15 76 0 4 27-16 29-14 1-22-13-8 14-22 13-20-2-16-29z', B) + ln('M22 46q8 8 17 1M57 47q9 7 17-1M25 53l-2 4M31 54v5M65 54v5M71 53l2 4', C, 3),
-  'c-pillow': f('M12 24q36 9 72 0-8 24 0 48-36-9-72 0 8-24 0-48z', S) + f('M12 24q36 9 72 0-3 9-4 18-32 5-64 0-1-9-4-18z', '#b6cff0') + ln('M26 58q20-3 36-1', W, 2.5) + ln('M22 33q6 14 0 29M74 33q-6 14 0 29', B, 2.2),
-  'c-warm': f('M20 18h56l10 60H10z', R) + ln('M26 28q6 6 12 0t12 0 12 0 9 0M23 42q7 6 14 0t14 0 14 0 9 0M20 56q8 6 16 0t16 0 16 0 9 0', P, 3) + r(33, 62, 30, 20, W, 5) + r(38, 67, 12, 10, K, 2) + o(57, 72, 3.5, Y),
-  'c-hot': r(12, 58, 72, 18, S, 8) + r(12, 42, 72, 20, M, 8) + r(12, 26, 72, 20, W, 8) + ln('M22 68h52M22 53h52', W, 2.2) + ln('M48 28v16M41 32l14 8M55 32l-14 8', B, 3),
-  'c-tea': r(10, 30, 76, 50, G, 4) + r(16, 36, 64, 38, C, 2) + r(19, 39, 18, 32, Y, 2) + r(39, 39, 18, 32, R, 2) + r(59, 39, 18, 32, B, 2) + [28, 48, 68].map((x) => f(`M${x} 48q7 5 0 14-7-9 0-14z`, C)).join('') + f('M48 30q-16-4-12-13 6-6 12 8 6-14 12-8 4 9-12 13z', R),
-  'c-herb': f('M16 42h54v14q0 24-27 24T16 56z', W) + ln('M70 48q14-2 13 9t-17 11', W, 6) + `<ellipse cx="43" cy="43" rx="27" ry="6" fill="${Y}"/>` + f('M43 40q2-22 24-24 1 22-24 24z', G) + ln('M45 38q8-12 16-16', M, 2.2) + ln('M23 60q3 10 12 13', S, 2.5) + r(18, 80, 50, 5, G, 2.5),
-  'c-coffee': f('M20 50h46v18q0 14-14 14H34q-14 0-14-14z', B) + ln('M66 56q14-1 13 8t-14 9', B, 6) + f('M26 18h34l5 34H21z', C) + f('M29 30h28l2.6 19H26.400z', N) + ln('M21 46l-7-6M65 46l7-6', C, 5) + ln('M34 23h18', Y, 3),
-  'c-wine': f('M26 10h13v20q9 6 9 16v36H17V46q0-10 9-16z', G) + r(26, 9, 13, 13, R, 2) + r(17, 52, 31, 19, C, 0) + ln('M23 59h19M23 65h12', R, 2.5) + f('M57 40h26q3 23-13 25-16-2-13-25z', W) + f('M57.500 50h25q-1 13-12.500 15-11.500-2-12.500-15z', R) + ln('M70 65v16M61 82h18', W, 4),
-  'c-makgeolli': f('M25 22h17v10q11 7 11 20v24q0 6-6 6H20q-6 0-6-6V52q0-13 11-20z', W) + r(24, 11, 19, 12, G, 3) + r(14, 50, 39, 20, M, 0) + ln('M22 57h23M22 63h14', G, 2.5) + f('M54 58h34q0 24-17 24T54 58z', Y) + `<ellipse cx="71" cy="58" rx="17" ry="5" fill="${C}"/>`,
-  'c-ginseng': ln('M47 24Q38 14 28 13M48 24q0-10 4-15M49 24q8-9 18-8', G, 4) + o(26, 13, 5, R) + o(53, 9, 5, R) + o(69, 16, 5, R) + f('M39 24h18q13 9 9 25-2 10 3 20 3 8 7 14-16-4-22-20-4 10-3 23-8-5-9-20-6 14-20 17 9-12 9-26-7-24 8-33z', '#e2a45f') + ln('M37 38h12M45 47h15M38 55h9', N, 2.5) + ln('M34 44Q22 44 17 54M65 46q12 0 15 9', '#e2a45f', 4),
-  'c-vitamin': r(18, 26, 40, 56, Y, 7) + r(21, 12, 34, 16, W, 4) + ln('M29 16v8M38 16v8M47 16v8', L, 3) + r(18, 42, 40, 24, C, 0) + ln('M38 47v14M31 54h14', G, 5) + `<g transform="rotate(-35 73 68)">` + r(60, 61, 26, 14, R, 7) + f('M73 61h6a7 7 0 0 1 0 14h-6z', W) + '</g>' + o(72, 44, 7, S),
-  'c-quilt': r(10, 54, 76, 26, W, 12) + r(10, 34, 76, 27, C, 12) + ln('M29 36v22M48 36v22M67 36v22M29 63v14M48 63v14M67 63v14', S, 2.5) + f('M30 34Q28 14 58 8q8 18-24 24z', S) + ln('M26 38q10-14 26-24', B, 2.5),
-  'c-fruit': r(16, 12, 36, 12, K, 4) + r(20, 24, 28, 26, S, 2) + f('M25 34h18v16H25z', Y) + r(14, 50, 40, 32, W, 6) + ln('M54 58h9v5', K, 5) + f('M57 62h26l-3 20H60z', L) + f('M58 68h24l-2.300 14H60.300z', Y) + o(75, 38, 12, Y) + o(75, 38, 8, C) + ln('M75 31v14M69 34.500l12 7M81 34.500l-12 7', Y, 2) + o(26, 66, 4, G),
-  'c-fry': f('M20 22q28-16 56 0 8 28 4 60H16q-4-32 4-60z', K) + r(22, 44, 52, 30, B, 6) + r(38, 54, 20, 9, C, 4.5) + o(48, 29, 8, C) + ln('M48 29l4-4', R, 3) + r(24, 82, 12, 4, K, 2) + r(60, 82, 12, 4, K, 2),
-  'c-damp': r(20, 10, 56, 74, W, 9) + ln('M32 21h32M32 28h32M32 35h32', K, 3.500) + r(28, 46, 40, 30, S, 5) + f('M28 60q10-6 20 0t20 0v11q0 5-5 5H33q-5 0-5-5z', B) + f('M48 44q9 11 0 17-9-6 0-17z', W) + r(26, 84, 10, 4, K, 2) + r(60, 84, 10, 4, K, 2),
-  'c-dust': f('M24 20q24-13 48 0v56q-24 12-48 0z', W) + `<ellipse cx="48" cy="19" rx="24" ry="8" fill="${L}"/><ellipse cx="48" cy="19" rx="14" ry="4" fill="${K}"/>` + [0, 1, 2, 3].flatMap((j) => [0, 1, 2, 3, 4].map((i) => o(32 + i * 8, 51 + j * 8 + (i % 4 ? 2 : 0), 2, B))).join('') + o(48, 38, 5, G),
-  'c-hike': f('M22 14h28v22q6 12 22 15 12 3 12 15v6H18q-1-20 4-34z', N) + f('M14 70h72v7q0 5-5 5H19q-5 0-5-5z', K) + r(20, 12, 32, 9, C, 4) + ln('M42 30l12-3M44 39l13-5M51 47l11-7', Y, 3.500) + f('M66 50q18 2 18 20H70q2-12-4-20z', K) + ln('M24 82v3M36 82v3M48 82v3M60 82v3M72 82v3', K, 6),
-  'c-chair': ln('M22 82l50-34M74 82L24 48M24 48l-3-34M72 48l3-34', K, 5) + f('M20 14h56l-5 32H25z', G) + f('M22 46h52l-6 12H28z', M) + ln('M12 44h16M68 44h16', Y, 6) + ln('M30 24h36', M, 2.500),
-  'c-bag': ln('M20 46Q22 8 48 8t28 38', K, 4) + r(14, 38, 68, 44, R, 9) + f('M14 47q0-9 9-9h50q9 0 9 9v8q-34 18-68 0z', '#a92c52') + r(41, 55, 14, 13, Y, 3) + ln('M22 74h52', P, 2),
-  'c-skin': r(10, 50, 44, 32, W, 6) + r(8, 38, 48, 15, Y, 4) + r(20, 60, 24, 12, P, 2) + f('M62 22h22l-3 48H65z', P) + r(65, 70, 16, 12, K, 3) + ln('M69 32h8M69 38h8', W, 2.500) + f('M32 12q3 9 11 11-8 2-11 11-3-9-11-11 8-2 11-11z', Y),
-  'c-scent': r(20, 36, 56, 46, M, 9) + f('M20 58h56v15q0 9-9 9H29q-9 0-9-9z', G) + r(39, 25, 18, 12, Y, 2) + r(36, 10, 24, 16, K, 4) + r(33, 50, 30, 18, C, 2) + ln('M39 59h18', G, 2.500) + o(76, 20, 5, S) + o(86, 30, 3.500, S) + o(84, 12, 3, S),
-};
-/** 같은 모양을 희고 굵게 한 번 더 깔아 덧댄 조각의 테두리를 만든다. */
-const halo = (s: string) => s.replace(/<(path|rect|circle|ellipse)([^>]*)\/>/g, (_, t, a) => a.includes('fill="none"')
-  ? `<${t}${a.replace(/stroke="[^"]*"/, 'stroke="#fff"').replace(/stroke-width="([^"]*)"/, (_m: string, w: string) => `stroke-width="${Number(w) + 6}"`)}/>`
-  : `<${t}${a.replace(/ fill="[^"]*"/, '')} fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>`);
+// 선물 그림: 천을 오려 꿰맨 모양으로 그린 36개(public/gifts, ChatGPT로 만들어 scripts/cut-icons.py로 잘랐다).
+import { existsSync } from 'node:fs';
+export const hasGift = (key: string): boolean => existsSync(`public/gifts/${key}.webp`);
 /** 장식이라 화면 낭독기는 건너뛴다(이름은 늘 글자로 함께 있다). */
-export const giftSvg = (key: string): string => (ART[key] ? `<svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 104 104" width="104" height="104" aria-hidden="true" focusable="false">${halo(ART[key])}${ART[key]}</svg>` : '');
-export const ICON_KEYS = Object.keys(ART);
+export const giftImg = (key: string, eager = false): string => (hasGift(key) ? `<img class="gi" src="/gifts/${key}.webp" width="320" height="320" alt="" decoding="async"${eager ? '' : ' loading="lazy"'}>` : '');
+/** 품목 페이지를 대표하는 그림. 단서가 없는 품목은 보자기로 싼 선물을 쓴다. */
+const OF_CAT: Record<string, string> = {
+  'products-health-vitamins': 'c-vitamin', 'products-food-tea': 'c-tea', 'products-food-coffee': 'c-coffee', 'products-health-massage': 'c-neck',
+  'products-health-sleep': 'c-light', 'products-home-bedding': 'c-quilt', 'products-food-wine': 'c-wine', 'products-food-makgeolli': 'c-makgeolli', 'products-food-chocolate': 'm-choco',
+  'products-beauty-skincare': 'c-skin', 'products-beauty-fragrance': 'c-scent', 'products-fashion-bags': 'c-bag', 'products-sports-camping': 'c-hike',
+  'products-home-appliances-small': 'c-fry', 'products-home-air': 'c-dust',
+};
+export const catGift = (cat: string): string => OF_CAT[cat] ?? 'gift';

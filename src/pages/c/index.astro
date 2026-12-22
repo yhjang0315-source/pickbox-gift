@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { loadGiftCats } from '../../lib/load';
 import { buildGifts, priceLabel } from '../../lib/gifts';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../lib/links';
+import { giftImg, catGift } from '../../lib/icons';
 import { SITE_NAME, SITE_URL } from '../../site.config';
 const cats = loadGiftCats().map((x) => x.consensus);
 const rows = buildGifts(cats).map((g) => ({ g }));
@@ -14,24 +15,20 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', na
   <h1>선물 품목별 AI 추천 브랜드</h1>
   <p class="lead">단서 대신 품목부터 정하고 싶을 때 보세요. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
   <ul class="glist">
-    {rows.map(({ g }) => {
-      const top = g.top;
-      return (
-        <li>
-          <a class="gname" href={`/c/${g.key}`}>{g.label}</a>
-          <span class="muted">{priceLabel(g)}</span>
-          <span class="tops">{top.length ? top.map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="muted">AI {b.picked}곳</span></>) : <span class="muted">AI 절반 이상이 꼽은 브랜드 없음</span>}</span>
-          <a class="gr" href={genrankCategoryUrl(g.key)}>GenRank 순위</a>
-        </li>
-      );
-    })}
+    {rows.map(({ g }) => (
+      <li>
+        <a class="gname" href={`/c/${g.key}`}><i set:html={giftImg(catGift(g.key))} /><strong>{g.label}</strong></a>
+        <span class="tops">{g.top.length ? <>{g.top.map((b, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> AI {b.picked}곳</>)}</> : 'AI 절반 이상이 꼽은 브랜드가 없어요. 답이 갈리는 품목이에요.'}</span>
+        <span class="muted small">{priceLabel(g)}. <a href={genrankCategoryUrl(g.key)}>GenRank 순위</a></span>
+      </li>
+    ))}
   </ul>
   <p>품목을 못 정했다면 <a href="/">가족이 눈치챈 단서로 선물 방 만들기</a></p>
 </Base>
 <style>
-  .glist { list-style: none; padding: 0; margin: 20px 0; }
-  .glist li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-  .gname { font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
-  .tops { grid-column: 1 / -1; font-size: 15px; }
-  .gr { grid-column: 2; grid-row: 1; font-size: 15px; }
+  .glist { list-style: none; padding: 0; margin: 24px 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .glist li { padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; background: #dde7f7; } .glist li:nth-child(4n+2) { background: #fcefc9; } .glist li:nth-child(4n+3) { background: #d8ede7; } .glist li:nth-child(4n) { background: #fbe0e7; }
+  .gname { color: var(--ink); display: block; } .gname i { display: block; width: min(100%, 150px); aspect-ratio: 1; margin: 0 auto 8px; } .gname strong { font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.25; }
+  .tops { display: block; font-size: 15px; line-height: 1.5; margin: 4px 0; } .tops a, .small a { color: inherit; } .small { font-size: 14px; }
+  @media (max-width: 720px) { .glist { grid-template-columns: 1fr 1fr; } .glist li { padding: 12px 12px 16px; } .gname strong { font-size: 20px; } .glist li:nth-child(4n+3) { background: #fbe0e7; } .glist li:nth-child(4n) { background: #d8ede7; } }
 </style>

@@ -5,14 +5,14 @@ import '../styles/room.css';
 import { loadAll } from '../lib/load';
 import { ties, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
 import { TOUCH } from '../lib/touch';
-import { giftSvg } from '../lib/icons';
+import { giftImg } from '../lib/icons';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), gi = (g: string) => CLUE_GROUPS.indexOf(g as any);
 const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
 const data = {
-  clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], svg: giftSvg(c.key) })),
-  variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag })),
-  mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, why: m.why, ask: m.ask, add: m.add, card: m.card, svg: giftSvg(m.pic ?? m.icon) })),
+  clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
+  variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
+  mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, why: m.why, ask: m.ask, add: m.add, card: m.card, img: giftImg(m.pic ?? m.icon) })),
   SEASON, COMMON, from: clues[0].from, to: clues[0].to,
 };
 const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['5~10만 원', 50000, 100000], ['10~20만 원', 100000, 200000], ['20만 원 이상', 200000, 0]] as const;
@@ -63,7 +63,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   .two-see { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; } .two-see span { background: var(--c); color: var(--on); padding: 16px; font-size: 18px; line-height: 1.4; outline: 1.5px dashed currentColor; outline-offset: -6px; } .two-see span:only-child { grid-column: 1 / -1; }
   .ans { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; margin: 26px 0; } .ans h3 { margin: 0 0 4px !important; } .ans .common { background: var(--mist); padding: 18px; align-self: start; } .ans .blist li { grid-template-columns: 1fr; } .ans .blist .lk { grid-column: 1; grid-row: auto; } .ans > :first-child li:first-child .bn { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; }
   .note { margin: 0; padding: 26px 22px; background: #fff; border: 1.5px dashed var(--slate); } .note label { display: block; font-weight: 700; margin-bottom: 8px; } .note textarea { width: 100%; font-family: var(--display); font-size: 25px; line-height: 1.45; border: 0; resize: vertical; color: var(--ink); background: none; min-height: 84px; padding: 4px; }
-  .more-c { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; } #room .more-c button { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; width: 100%; height: 100%; text-align: left; background: var(--c); color: var(--on); border-radius: 0; padding: 14px; box-shadow: inset 0 0 0 1px #fff; } .more-c i { width: 72px; height: 72px; } .more-c b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; } .more-c small { font-size: 14px; }
+  .more-c { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; } #room .more-c button { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; width: 100%; height: 100%; text-align: left; background: var(--c); color: var(--on); border-radius: 0; padding: 14px; box-shadow: inset 0 0 0 1px #fff; } .more-c i { width: 104px; height: 104px; } .more-c b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; } .more-c small { font-size: 14px; }
   .later { list-style: none; padding: 0; margin: 0 0 14px; } .later li { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); } .later b { display: block; }
   @media (max-width: 720px) { .ans, .more-c { grid-template-columns: 1fr; } }
 </style>

@@ -74,7 +74,7 @@ describe('seo and legal', () => {
     }
   });
   it('every img has alt', () => {
-    for (const p of pages()) for (const tag of readFileSync(p, 'utf8').match(/<img[^>]*>/g) ?? []) expect(tag, p).toMatch(/alt="[^"]+"/);
+    for (const p of pages()) for (const tag of readFileSync(p, 'utf8').match(/<img[^>]*>/g) ?? []) expect(tag, p).toMatch(/alt="[^"]+"|class=\\?"gi\\?"[^>]* alt=\\?"\\?"/);
   });
   it('legal and about pages exist', () => {
     for (const f of ['about', 'terms', 'privacy']) expect(existsSync(`dist/${f}/index.html`)).toBe(true);

@@ -2,7 +2,7 @@
 import { mountBojagi } from './bojagi';
 interface Brand { name: string; slug: string; n: number; hits: number }
 interface Item { key: string; g: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand[]; rare: Brand[]; ai: number; shop: string;
-  ask: string; add: string; card: string; svg: string; why?: string; pairs?: [string, string][]; on?: number[] | null; tag?: string }
+  ask: string; add: string; card: string; img: string; why?: string; pairs?: [string, string][]; on?: number[] | null; tag?: string }
 interface Occ { key: string; name: string; tag?: string; day: string | null }
 interface Cand { over: boolean; it: Item; from: string[]; cost: number; season: number }
 const D = JSON.parse(document.getElementById('solodata')!.textContent!) as { clues: Item[]; variants: Item[]; mixes: Item[]; SEASON: Record<string, { on: number[]; off: number[] }>; COMMON: string[]; from: string; to: string };
@@ -102,7 +102,7 @@ function result(focus = true) {
     const hint = near ? `<p class="near">${order.length > 1 ? '누른 모습끼리는 겹쳐서 열리는 답이 없었어요.' : '하나만 눌러서 겹친 답은 없어요.'} “${esc(clue(near.add!).text)}”도 보셨다면 ${esc(near.m.label)} 쪽이 열려요. <button type="button" id="near">그 모습도 봤어요</button></p>` : '';
     const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 8번 이하, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`, most = `<h3>${it.top.length > 1 ? `공동 1위, 답이 갈려요` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul>`;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>
-      <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.svg}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
+      <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>
@@ -116,7 +116,7 @@ function result(focus = true) {
         <div class="ans">${uncommon() ? `<div class="rare">${few}</div><div class="common">${most}</div>` : `<div class="most">${most}</div><details class="fd"><summary>덜 흔한 답 ${it.rare.length}개 보기</summary>${few.replace('<h3>덜 흔한 답</h3>', '')}</details>`}</div>
         <p class="small muted">덜 나왔다고 더 좋다는 뜻은 아니에요. 사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
       <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있으시대요. 다음 후보 보기</button> <button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button></p>
-      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.svg}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : ''}</small></span></button></li>`).join('')}</ul>` : ''}
+      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요. 브랜드는 그때 다시 확인하세요. AI 답은 매주 바뀌어요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">단서 다시 고르기</button></p>
       <p class="small muted">같이 준비하는 가족이 있다면 <a href="/#create">선물 방</a>에서 겹치지 않게 나눠 보세요. 측정 기간 ${D.from} 주부터 ${D.to} 주까지. 곁들임과 문장, 겹치는 짝은 pickbox가 직접 정한 것이고 GenRank.com 데이터가 아니에요.</p>`;

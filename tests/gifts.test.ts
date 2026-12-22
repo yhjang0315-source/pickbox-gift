@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { GIFTS, buildGifts, fitsBudget, priceLabel } from '../src/lib/gifts';
 import { loadAll } from '../src/lib/load';
@@ -73,5 +74,9 @@ describe('clues', () => {
   it('겹칠 짝이 하나도 없는 단서가 없다', () => {
     const paired = new Set(MIXES.flatMap((m) => m.pairs.flat()));
     expect(CLUES.filter((c) => !paired.has(c.key)).map((c) => c.key)).toEqual([]);
+  });
+  it('단서와 겹치기마다 선물 그림 파일이 있다', () => {
+    const need = [...CLUES.map((c) => c.key), ...MIXES.map((m) => m.pic ?? m.icon), 'v-spark', 'gift'];
+    expect(need.filter((k) => !existsSync(`public/gifts/${k}.webp`))).toEqual([]);
   });
 });

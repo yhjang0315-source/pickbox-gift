@@ -5,11 +5,11 @@ import { loadAll } from '../lib/load';
 import { GIFTS } from '../lib/gifts';
 import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, clueStrength, shopWord, ties, topLine, CLUE_GROUPS } from '../lib/clues';
 import { TOUCH } from '../lib/touch';
-import { giftSvg } from '../lib/icons';
+import { giftImg } from '../lib/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물 방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
-const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), shop: shopWord(c), svg: giftSvg(c.key) }));
-const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), svg: giftSvg(c.key) }));
+const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), shop: shopWord(c), img: giftImg(c.key) }));
+const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
 const BUDGETS = [
   { label: '3만 원 이하', lo: 0, hi: 30000 },
@@ -348,7 +348,7 @@ const BUDGETS = [
       const nb = rows.filter((r) => r.bought).length;
       const before = dup.length ? `<p class="beforeafter">각자 첫 번째 단서대로 샀다면 <strong>${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
       return `<h3>우리 가족 나눈 결과</h3>${before}
-        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><i class="fi">${byKey[r.pick] ? byKey[r.pick].svg : ''}</i><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span>${byKey[r.pick] ? `<span class="fa small">AI 답 ${esc(byKey[r.pick].lead)}, 24번 중 ${byKey[r.pick].brands[0].hits}번</span>` : ''}</li>`).join('')}</ul>${effect}
+        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><i class="fi">${byKey[r.pick] ? byKey[r.pick].img : ''}</i><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span>${byKey[r.pick] ? `<span class="fa small">AI 답 ${esc(byKey[r.pick].lead)}, 24번 중 ${byKey[r.pick].brands[0].hits}번</span>` : ''}</li>`).join('')}</ul>${effect}
         <p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
         <h3>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">조각 ${found.length}개</span></h3>
         <ul class="found">${found.map((f) => `<li class="${gOf(f.key)}${given[f.key] ? ' got' : ''}" style="flex-grow:${f.n}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
@@ -375,12 +375,12 @@ const BUDGETS = [
       x.fillStyle = '#cfe5e4'; x.fillRect(0, 0, W, H);
       x.fillStyle = '#1b2048'; big(head, 92, W - 144, 72, 164); put(sub, 400, 34, W - 144, 72, 226); if (chg) put(chg, 700, 34, W - 144, 72, 282);
       // 한 사람이 조각 하나: 이어 붙이고 솔기를 박는다
-      const pics = await Promise.all(rows.map((r) => { const g = byKey[r.pick]; if (!g || !g.svg) return null; const m = new Image(); m.src = `data:image/svg+xml,${encodeURIComponent(g.svg)}`; return m.decode().then(() => m, () => null); }));
+      const pics = await Promise.all(rows.map((r) => { const g = byKey[r.pick]; if (!g || !g.img) return null; const m = new Image(); m.src = g.img.match(/src="([^"]+)"/)[1]; return m.decode().then(() => m, () => null); }));
       rows.forEach((r, i) => {
         const y = top + i * row, [bg, fg] = tone[i % 4], L = 292; // 사람마다 다른 색
         x.fillStyle = bg; x.fillRect(72, y, W - 144, row);
         x.strokeStyle = fg; x.globalAlpha = 0.6; x.lineWidth = 2.5; x.setLineDash([11, 9]); x.strokeRect(84, y + 12, W - 168, row - 24); x.setLineDash([]); x.globalAlpha = 1;
-        x.fillStyle = fg; if (pics[i]) x.drawImage(pics[i], 104, y + 24, 164, 164);
+        x.fillStyle = fg; if (pics[i]) x.drawImage(pics[i], 92, y + 14, 184, 184);
         put(says(r), 400, 32, W - L - 112, L, y + 62); big(labelOf(r.pick), 62, 440, L, y + 128);
         x.textAlign = 'right'; put(`${r.nickname} 담당`, 700, 34, 230, W - 112, y + 126); x.textAlign = 'left';
         put(ai(r), 400, 28, W - L - 112, L, y + 176);
@@ -432,7 +432,7 @@ const BUDGETS = [
       const rank = me.ranking.indexOf(me.pick);
       const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당</p>
-        <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.svg : ''}</div></div>
+        <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
           <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
           <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
         <div id="detail" ${seen ? '' : 'hidden'}>

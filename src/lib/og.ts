@@ -1,6 +1,8 @@
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { hasGift } from './icons';
 import type { BrandVerdict } from './consensus';
 import { shortModelName } from './models';
 import { SITE_NAME } from '../site.config';
@@ -11,10 +13,21 @@ const fonts = [
   { name: 'Do Hyeon', data: readFileSync('node_modules/@fontsource/do-hyeon/files/do-hyeon-korean-400-normal.woff'), weight: 400 as const, style: 'normal' as const },
 ];
 const DO = 'Do Hyeon, Pretendard';
-const BUNDLE = `data:image/png;base64,${readFileSync('public/bojagi.png').toString('base64')}`;
 const INK = '#1b2048', SLATE = '#535a7b', COBALT = '#2f4da0', HOLLOW = '#aeb8cc';
 type El = { type: string; props: Record<string, unknown> };
 const h = (type: string, style: Record<string, unknown>, children?: unknown): El => ({ type, props: { style, children } });
+
+const art = new Map<string, Promise<string>>();
+const gift = async (key: string, size: number, style: Record<string, unknown> = {}): Promise<El> => {
+  if (!hasGift(key)) throw new Error(`선물 그림이 없어요: ${key}`);
+  if (!art.has(key)) art.set(key, sharp(`public/gifts/${key}.webp`).png().toBuffer().then((b) => `data:image/png;base64,${b.toString('base64')}`));
+  return { type: 'img', props: { src: await art.get(key), width: size, height: size, style } };
+};
+const TILE = ['#2f4da0', '#f2b632', '#26796a', '#c93a66', '#fcefc9', '#dde7f7', '#fbe0e7', '#d8ede7'];
+/** 천 조각마다 선물 하나씩 꿰맨 조각보. 공유 그림 오른쪽을 채운다 */
+const quilt = async (keys: string[], colors: number[], cols: number, size: number): Promise<El> => h('div', { display: 'flex', flexWrap: 'wrap', width: cols * size, position: 'absolute', right: 0, top: 0 },
+  await Promise.all(keys.map(async (k, i) => h('div', { display: 'flex', position: 'relative', width: size, height: size, background: TILE[colors[i]], alignItems: 'center', justifyContent: 'center' }, [
+    h('div', { display: 'flex', position: 'absolute', left: 9, top: 9, width: size - 18, height: size - 18, border: `2px dashed ${colors[i] === 0 || colors[i] === 2 || colors[i] === 3 ? 'rgba(255,255,255,.75)' : 'rgba(27,32,72,.45)'}` }), await gift(k, Math.round(size * .84))]))));
 
 export async function renderVerdictPng(v: BrandVerdict, categoryName: string): Promise<Uint8Array> {
   const cols = v.picks.map((p) =>
@@ -63,10 +76,10 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
 
 export async function renderPickboxPng(): Promise<Uint8Array> {
   const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [
-    { type: 'img', props: { src: BUNDLE, width: 640, height: 585, style: { position: 'absolute', right: 0, top: 30 } } } as El,
-    h('div', { display: 'flex', flexDirection: 'column', padding: '64px 0 52px 68px', width: 760 }, [
-      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 92, lineHeight: 1.12 }, [h('div', { display: 'flex' }, '요즘 엄마,'), h('div', { display: 'flex' }, '어떤 모습'), h('div', { display: 'flex' }, '보셨어요?')]),
-      h('div', { display: 'flex', fontSize: 32, lineHeight: 1.45, marginTop: 26, width: 520 }, '각자 눈치챈 걸 몰래 누르면 부모님 선물이 겹치지 않게 나눠져요'),
+    await quilt(['c-warm', 'c-coffee', 'c-neck', 'c-tea', 'gift', 'c-hike', 'c-damp', 'c-scent', 'c-wine'], [1, 0, 6, 7, 5, 1, 3, 4, 2], 3, 210),
+    h('div', { display: 'flex', flexDirection: 'column', padding: '56px 0 46px 56px', width: 570 }, [
+      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 88, lineHeight: 1.12 }, [h('div', { display: 'flex' }, '요즘 엄마,'), h('div', { display: 'flex' }, '어떤 모습'), h('div', { display: 'flex' }, '보셨어요?')]),
+      h('div', { display: 'flex', fontSize: 30, lineHeight: 1.45, marginTop: 24, width: 470 }, '각자 눈치챈 걸 몰래 누르면 부모님 선물이 겹치지 않게 나눠져요'),
       h('div', { display: 'flex', alignItems: 'baseline', gap: 24, marginTop: 'auto' }, [h('div', { display: 'flex', fontFamily: DO, fontSize: 40, color: COBALT }, SITE_NAME), h('div', { display: 'flex', fontSize: 23, color: SLATE }, 'AI 답변 데이터 출처: GenRank.com')]),
     ]),
   ]);
@@ -74,35 +87,34 @@ export async function renderPickboxPng(): Promise<Uint8Array> {
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }
 
-/** 단서 조각 두세 개와 큰 글자로 만드는 공유 그림(혼자 고르기, 품목 모음, 판정 방법) */
-export async function renderPatchPng(title: string[], sub: string, patches: string[], result = ''): Promise<Uint8Array> {
-  const tones = [['#f2b632', INK], ['#c93a66', '#ffffff'], ['#26796a', '#ffffff']];
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all', padding: '64px 0 52px 68px', boxSizing: 'border-box' }, [
-    h('div', { display: 'flex', flexDirection: 'column', width: 620 }, [
-      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 84, lineHeight: 1.14 }, title.map((t) => h('div', { display: 'flex' }, t))),
-      h('div', { display: 'flex', fontSize: 31, lineHeight: 1.45, marginTop: 24, width: 540 }, sub),
-      h('div', { display: 'flex', alignItems: 'baseline', gap: 24, marginTop: 'auto' }, [h('div', { display: 'flex', fontFamily: DO, fontSize: 40, color: COBALT }, SITE_NAME), h('div', { display: 'flex', fontSize: 23, color: SLATE }, 'AI 답변 데이터 출처: GenRank.com')]),
-    ]),
-    h('div', { display: 'flex', flexDirection: 'column', width: 440, margin: 'auto 0' }, [
-      ...patches.map((t, i) => h('div', { display: 'flex', background: tones[i][0], padding: 9 }, [h('div', { display: 'flex', flexGrow: 1, alignItems: 'center', height: 104, padding: '0 22px', border: `2px dashed ${tones[i][1]}`, color: tones[i][1], fontSize: 29, fontWeight: 700 }, t)])),
-      ...(result ? [h('div', { display: 'flex', fontFamily: DO, fontSize: 60, marginTop: 24 }, result)] : []),
-    ]),
-  ]);
+/** 제목과 조각보 공유 그림(혼자 고르기, 품목 모음, 판정 방법). 혼자 고르기는 두 조각이 겹쳐 선물 하나가 열린다 */
+export async function renderPatchPng(title: string[], sub: string, keys: string[], open = ''): Promise<Uint8Array> {
+  const right = open
+    ? h('div', { display: 'flex', position: 'absolute', right: 0, top: 0, width: 630, height: 630, flexWrap: 'wrap', background: '#fcefc9' }, [await quilt(keys, [1, 3], 2, 315),
+      h('div', { display: 'flex', position: 'absolute', left: 135, top: 262, width: 360, height: 340, background: '#ffffff', alignItems: 'center', justifyContent: 'center' }, [h('div', { display: 'flex', position: 'absolute', left: 10, top: 10, width: 340, height: 320, border: '2px dashed #535a7b' }), await gift(open, 300)])])
+    : await quilt(keys, [5, 1, 3, 2, 4, 0, 6, 7, 1], 3, 210);
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [right,
+    h('div', { display: 'flex', flexDirection: 'column', width: 570, padding: '56px 0 46px 56px' }, [
+      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 76, lineHeight: 1.14 }, title.map((t) => h('div', { display: 'flex' }, t))),
+      h('div', { display: 'flex', fontSize: 30, lineHeight: 1.45, marginTop: 24, width: 470 }, sub),
+      h('div', { display: 'flex', flexDirection: 'column', marginTop: 'auto' }, [h('div', { display: 'flex', fontFamily: DO, fontSize: 40, color: COBALT }, SITE_NAME), h('div', { display: 'flex', fontSize: 23, color: SLATE }, 'AI 답변 데이터 출처: GenRank.com')]),
+    ])]);
   const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }
 
 /** 품목 페이지 공유 그림: 품목 이름과 AI 여러 곳이 꼽은 브랜드 3개를 선물 태그로. */
-export async function renderCategoryPng(name: string, brands: { name: string; picked: number }[], n: number, kicker = 'AI 여섯 곳이 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
+export async function renderCategoryPng(key: string, name: string, brands: { name: string; picked: number }[], n: number, kicker = 'AI 여섯 곳이 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
   const BG = '#cfe5e4', RED = '#2f4da0', DARK = '#1b2048', WARM = '#535a7b';
   const tones = [['#2f4da0', '#ffffff'], ['#f2b632', INK], ['#26796a', '#ffffff']];
   const tag = (b: { name: string; picked: number }, i: number) => h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: [400, 352, 304][i], height: 200, flexShrink: 0, boxSizing: 'border-box', padding: '22px 24px', background: tones[i][0], color: tones[i][1] }, [
     h('div', { display: 'flex', fontSize: b.name.length > 8 ? 28 : 38, fontWeight: 700, lineHeight: 1.25, wordBreak: 'keep-all' }, b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name),
     h('div', { display: 'flex', fontSize: 25 }, `${unit} ${b.picked}곳`),
   ]);
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: BG, fontFamily: 'Pretendard', color: DARK, padding: '64px 72px 48px', boxSizing: 'border-box' }, [
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', flexDirection: 'column', background: BG, fontFamily: 'Pretendard', color: DARK, padding: '56px 72px 44px', boxSizing: 'border-box' }, [
+    await gift(key, 290, { position: 'absolute', right: 50, top: 34 }),
     h('div', { display: 'flex', fontSize: 30, color: WARM }, kicker),
-    h('div', { display: 'flex', fontFamily: DO, fontSize: name.length > 16 ? 64 : 92, marginTop: 10, lineHeight: 1.2, wordBreak: 'keep-all' }, name),
+    h('div', { display: 'flex', fontFamily: DO, fontSize: name.length > 18 ? 54 : name.length > 14 ? 62 : name.length > 9 ? 76 : 92, marginTop: 10, lineHeight: 1.2, width: 780, wordBreak: 'keep-all', textWrap: 'balance' }, name),
     h('div', { display: 'flex', gap: 0, marginTop: 'auto', marginBottom: 36 }, brands.slice(0, 3).map(tag)),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: WARM,  }, [
       h('div', { display: 'flex', fontWeight: 700, color: RED }, SITE_NAME), h('div', { display: 'flex' }, '데이터 출처: GenRank.com'),

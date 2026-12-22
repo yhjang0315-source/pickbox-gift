@@ -7,7 +7,7 @@ import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/links';
 import { SITE_URL } from '../../../../site.config';
 import { commonBrands } from '../../../../lib/questions';
 import { buildClues, buildVariants, buildMixes, topLine, CLUES, CLUE_GROUPS } from '../../../../lib/clues';
-import { giftSvg } from '../../../../lib/icons';
+import { giftImg } from '../../../../lib/icons';
 
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)];
@@ -28,9 +28,9 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   <h1>“{q.text}”</h1>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
-  {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${CLUE_GROUPS.indexOf(said(k).group)}`}><i set:html={giftSvg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}
+  {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${CLUE_GROUPS.indexOf(said(k).group)}`}><i set:html={giftImg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}
   {mix && <p class="clue">두 모습을 겹치면 열리는 질문이에요. 선물은 <b>{mix.label}</b>. {mix.why} <a href={`/solo#k=${mix.pairs[0].join(',')}`}>이 두 모습으로 고르기</a></p>}
-  {view && !mix && <ul class="cpatch"><li class={`g${CLUE_GROUPS.indexOf(view.group)}`}><i set:html={giftSvg(view.key)} /><div><span>부모님이 “{view.text}”면</span><strong>{view.label}</strong><span>AI 답 {topLine(view)}, {view.tries}번 중 {view.brands[0].hits}번</span></div></li></ul>}
+  {view && !mix && <ul class="cpatch"><li class={`g${CLUE_GROUPS.indexOf(view.group)}`}><i set:html={giftImg(view.key)} /><div><span>부모님이 “{view.text}”면</span><strong>{view.label}</strong><span>AI 답 {topLine(view)}, {view.tries}번 중 {view.brands[0].hits}번</span></div></li></ul>}
   {view && !mix && <p class="clue">부모님이 “{view.text}”면 물어볼 만한 질문이에요. pickbox 선물 방에서 가족이 이 단서를 누르면, 맡은 사람에게 아래 답을 보여 줘요. <a href="/">선물 방 만들기</a></p>}
   {view && (
     <section>

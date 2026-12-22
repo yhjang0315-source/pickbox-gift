@@ -70,6 +70,8 @@ tests/                   단위 테스트
 
 ## 라이선스와 글꼴
 
+- 선물 그림 36개(`public/gifts`): ChatGPT 이미지 생성으로 만든 원본 4장을 `scripts/cut-icons.py`로 잘랐습니다. 원본은 `gift-art` 브랜치에 있습니다.
+
 - 코드: MIT (`LICENSE`).
 - 데이터: GenRank.com 이용약관(Data license)에 따라 출처를 표기해 사용합니다.
 - 제목 글꼴: [Do Hyeon](https://github.com/fontsource/font-files/tree/main/fonts/google/do-hyeon), SIL Open Font License 1.1 (`@fontsource/do-hyeon`).
