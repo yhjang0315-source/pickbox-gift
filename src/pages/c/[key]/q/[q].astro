@@ -20,6 +20,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage
 <Base title={`${q.text} | AI 답변 모음`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
   <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
   <h1>“{q.text}”</h1>
+  <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 측정 {period}</p>
   <p class="lead">이 질문을 AI 여섯 곳에 물었을 때 답에 나온 브랜드예요({period}).</p>
   {common.length > 0 && (
     <section>
@@ -29,7 +30,6 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage
   )}
   <h2>AI별 답변</h2>
   <QuestionTable q={q} heading={false} />
-  <p class="gr-src">질문 원문과 회차별 답변: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a></p>
   <p><a href="/">이 품목을 가족끼리 겹치지 않게 나누려면 선물 방 만들기</a></p>
 </Base>
 <style>.common { padding-left: 1.2em; } .common li { margin: 6px 0; }</style>

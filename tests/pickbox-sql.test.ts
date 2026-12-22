@@ -19,7 +19,8 @@ import { buildGifts } from '../src/lib/gifts';
 describe('pickbox ai strength', () => {
   it('gifts.ai in 0005 matches top-3 AI votes from the data', () => {
     const sql = readFileSync('supabase/migrations/0005_fair_assign.sql', 'utf8');
-    const db = Object.fromEntries([...sql.matchAll(/\('(products-[a-z-]+)',(\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+    const db: Record<string, number> = Object.fromEntries([...sql.matchAll(/\('(products-[a-z-]+)',(\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+    for (const m of readFileSync('supabase/migrations/0007_monitors.sql', 'utf8').matchAll(/set ai = (\d+) where key = '([a-z-]+)'/g)) db[m[2]] = Number(m[1]);
     for (const g of buildGifts(loadAll().map((x) => x.consensus))) expect(db[g.key]).toBe(g.top.reduce((s, b) => s + b.picked, 0));
   });
 });

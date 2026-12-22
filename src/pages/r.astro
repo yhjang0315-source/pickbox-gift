@@ -229,8 +229,13 @@ const BUDGETS = [
       const sum = ranked.length === rows.length
         ? `${rows.length}명 모두 자기가 고른 순위 안에서 받았어요(1순위 ${top}명${worst > 1 ? `, 가장 낮은 게 ${worst}순위` : ''}).`
         : `${rows.length}명 중 ${ranked.length}명이 자기가 고른 순위 안에서 받았어요.`;
-      return `<h3>우리 가족 나눈 결과</h3><p class="small">${sum} 여러 순서를 시험해 모두의 순위 합이 가장 좋은 배정을 골랐어요.</p>
-        <ul class="fam">${rows.map((r) => `<li><span>${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="muted small">${r.rank ? `${r.rank}순위` : '남은 품목'}</span></li>`).join('')}</ul>
+      // 각자 1순위대로 샀다면 몇 개가 겹쳤을지
+      const firsts = {}; for (const r of rows) if (r.first) firsts[r.first] = (firsts[r.first] || 0) + 1;
+      const dup = Object.entries(firsts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+      const before = dup.length ? `<p class="beforeafter">각자 1순위대로 샀다면 <strong>${dup.map(([k, n]) => `${esc(labelOf(k))} ${n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
+      const nb = rows.filter((r) => r.bought).length;
+      return `<h3>우리 가족 나눈 결과</h3>${before}<p class="small">${sum} 여러 순서를 시험해 모두의 순위 합이 가장 좋은 배정을 골랐어요. 산 사람 ${nb}/${rows.length}명.</p>
+        <ul class="fam">${rows.map((r) => `<li><span>${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="muted small">${r.bought ? '✓ 샀어요' : r.rank ? `${r.rank}순위` : '남은 품목'}</span></li>`).join('')}</ul>
         <p class="small muted">산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
         <button type="button" class="ghost" id="famimg">결과 그림으로 단톡방에 보내기</button>`;
     }
@@ -305,11 +310,19 @@ const BUDGETS = [
         <p>${why} 다른 가족은 이 품목을 받지 않았어요.</p>
         <p class="muted">${esc(g.price)} · 가격은 직접 확인해 주세요</p>
         ${askBlock(g)}
-        <h3>AI 여러 곳이 추천한 브랜드 <span class="muted small">품목 전체</span></h3>
+        <details class="all"${pickAsk(g) ? '' : ' open'}><summary>품목 전체에서 AI가 많이 꼽은 브랜드 <span class="muted small">가격대 무관</span></summary>
         <ul class="blist">${brandList(g.top, g.models)}</ul>
-        ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 추천</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}
-        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.key}">GenRank.com 원래 순위</a></p><div id="fam"></div></div>`;
-      family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
+        ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 추천</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}</details>
+        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.key}">GenRank.com 원래 순위</a></p><button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button><div id="fam"></div></div>`;
+      const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
+      showFam();
+      $('bought').addEventListener('click', async (e) => {
+        const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
+        if (!ok) { alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
+        e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요';
+        showFam();
+      });
       if (!seen) $('reveal').addEventListener('click', () => {
         localStorage.setItem(seenKey, '1');
         $('tag').classList.add('open', 'opening'); $('reveal').hidden = true; $('detail').hidden = false;
@@ -447,12 +460,15 @@ const BUDGETS = [
   .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
   .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 1.5px solid var(--slate); border-radius: 8px; background: var(--paper); }
   .ask { background: var(--paper); border: 1.5px solid var(--knot); border-radius: 10px; padding: 4px 16px 8px; margin: 16px 0; }
+  .beforeafter { background: #fbeee9; border-left: 4px solid var(--accent); padding: 10px 14px; margin: 8px 0; }
+  #bought[aria-pressed="true"] { background: var(--knot); color: #fff; border-color: var(--knot); }
   .aibadge { display: inline-block; background: var(--knot); color: #fff; font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
   #room .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 30px 12px 46px; border: 1.5px solid var(--slate); border-radius: 6px 18px 18px 6px; background: var(--paper); }
   #room .pick::after { content: ''; position: absolute; right: 10px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; border: 1.5px solid var(--slate); }
   .pick .no { position: absolute; left: 10px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--slate); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
   .pick .lbl { font-weight: 700; font-size: 17px; }
-  .pick .pr { font-size: 15px; color: var(--slate); }
+  .pick .pr { font-size: 15px; color: var(--slate); white-space: nowrap; }
+  details.all { margin: 12px 0; } details.all summary { cursor: pointer; font-weight: 700; font-size: 18px; padding: 10px 0; }
   .pick .ai { font-size: 14px; color: var(--knot); font-weight: 600; line-height: 1.35; }
   .pick .off { display: none; font-size: 14px; font-weight: 700; color: var(--slate); }
   #room .pick[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); transform: rotate(-1deg); }

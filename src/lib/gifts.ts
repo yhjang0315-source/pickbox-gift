@@ -37,6 +37,9 @@ export const KO_NAME: Record<string, string> = {
 };
 
 export interface GiftBrand { name: string; slug: string; picked: number }
+// 선물로 어울리지 않는 의료용 제품(연속혈당측정기)은 품목 페이지와 선물 방에서 뺀다(질문 페이지의 AI 답 원문에는 남는다).
+export const GIFT_SKIP: Record<string, Set<string>> = { 'products-health-monitors': new Set(['Dexcom G7', '프리스타일 리브레 2', '케어센스 에어']) };
+
 export interface GiftAsk { tier: 'cheap' | 'parent' | 'premium'; text: string; slug: string; brands: { name: string; slug: string; n: number }[] }
 export interface GiftView extends GiftDef { models: number; top: GiftBrand[]; hidden: GiftBrand[]; asks: GiftAsk[] }
 
@@ -57,7 +60,7 @@ export const ASKS: Record<string, Partial<Record<GiftAsk['tier'], string>>> = {
   'products-fashion-watches': { cheap: '가성비 좋은 시계', parent: '데일리로 착용', premium: '명품 시계 브랜드' },
   'products-sports-camping': { cheap: '가성비 좋은 캠핑', parent: '발 편한 등산화', premium: '가장 믿을 만한' },
   'products-home-appliances-small': { cheap: '5만원 이하', parent: 'IH 압력밥솥', premium: '소형 주방가전 브랜드' },
-  'products-home-air': { cheap: '가성비 좋은 공기청정기', parent: '온수매트', premium: '거실용 대형' },
+  'products-home-air': { cheap: '가성비 좋은 공기청정기', premium: '거실용 대형' },
 };
 
 /** AI 절반 이상이 꼽은 브랜드 3개(top), 1~2곳만 꼽은 브랜드 2개(hidden). */
