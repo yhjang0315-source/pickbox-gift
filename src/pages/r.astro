@@ -2,11 +2,12 @@
 import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
 import { GIFTS } from '../lib/gifts';
-import { buildClues, clarity, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
+import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
 import { giftSvg } from '../lib/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물 방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 const clues = buildClues(loadAll()).map((c) => ({ ...c, clear: clarity(c), ai: clueStrength(c), shop: shopWord(c), svg: giftSvg(c.key) }));
+const variants = buildVariants(loadAll()).map((c) => ({ ...c, clear: clarity(c), ai: clueStrength(c), svg: giftSvg(c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
 const BUDGETS = [
   { label: '3만 원 이하', lo: 0, hi: 30000 },
@@ -22,7 +23,7 @@ const BUDGETS = [
 
   <section id="gone" hidden>
     <h1>방을 찾을 수 없어요</h1>
-    <p class="lead">링크가 잘렸거나, 45일이 지나 지워졌거나, 만든 사람이 지운 방이에요.</p>
+    <p class="lead">링크가 잘렸거나, 보관 기간이 지나 지워졌거나, 만든 사람이 지운 방이에요.</p>
     <p><a href="/" class="btn primary">새 선물 방 만들기</a></p>
   </section>
 
@@ -34,6 +35,7 @@ const BUDGETS = [
 
   <section id="room" hidden>
     <h1 id="title" tabindex="-1"></h1>
+    <p id="when" class="when" hidden></p>
     <p id="status" class="status" aria-live="polite"></p>
     <p id="demobar" class="notice" hidden>꾸며 낸 가족 세 명의 예시예요. 지금 큰딸의 화면을 보고 있어요. AI 답과 횟수는 실제 GenRank.com 기록이에요. <a href="/">우리 가족 방 만들기</a></p>
 
@@ -91,7 +93,7 @@ const BUDGETS = [
             <div class="picks">
               {clues.filter((c) => c.group === gr).map((c) => (
                 <button type="button" class="pick" data-key={c.key} data-text={c.text} aria-pressed="false">
-                  <span class="lbl">{c.text}</span><span class="no" aria-hidden="true"></span>
+                  <span class="lbl">{c.text}<small class="now"></small></span><span class="no" aria-hidden="true"></span>
                 </button>
               ))}
             </div>
@@ -109,7 +111,7 @@ const BUDGETS = [
         </div>
       </fieldset>
 
-      <p class="consent small" data-step="3" hidden>이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
+      <p class="consent small" data-step="3" hidden>이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
       <div class="bar">
         <p id="err" class="err" role="alert"></p>
         <div class="tray" id="tray" aria-hidden="true"></div>
@@ -127,12 +129,12 @@ const BUDGETS = [
     </div>
   </section>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, legacy, GROUPS: CLUE_GROUPS }}>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: CLUE_GROUPS }}>
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     // 예시 방(?demo=1): 서버에 묻지 않고 가상 가족의 결과를 같은 화면으로 보여 준다
     const DEMO = new URLSearchParams(location.search).get('demo') === '1';
-    const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3 }, bought: false, plain: 'c-hike',
+    const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3, occ: 'seollal', day: OCCASIONS[0].dates.find((d) => d >= new Date().toISOString().slice(0, 10)) }, bought: false, plain: 'c-hike',
       sets: [['c-hike', 'c-warm', 'c-neck'], ['c-neck', 'c-ginseng', 'c-coffee'], ['c-neck', 'c-coffee', 'c-tea']],
       who: [['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] };
     const demoRpc = (fn, body) => {
@@ -148,7 +150,7 @@ const BUDGETS = [
     };
     const rpc = async (fn, body) => {
       if (DEMO) return demoRpc(fn, body);
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(fn === 'pb_assign' ? 20000 : 8000) : undefined });
       if (!r.ok) throw new Error(await r.text());
       return r.json();
     };
@@ -157,6 +159,27 @@ const BUDGETS = [
     const meKey = `pb_me_${room}`, ownKey = `pb_owner_${room}`;
     const link = `${location.origin}/r?id=${room}`;
     const byKey = Object.fromEntries(clues.map((g) => [g.key, g]));
+    // 언제 드리는지에 맞춰 단서 표를 바꾼다(서버의 pb_room_gifts와 같은 규칙)
+    const month = () => (info && info.day ? Number(info.day.slice(5, 7)) : 0);
+    const occOf = () => (info ? OCCASIONS.find((o) => o.key === info.occ) : null);
+    const swapped = (k) => !!(byKey[k] && byKey[k].tag);
+    const fitOf = (k) => { const s = SEASON[k]; return swapped(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 3 : 0; };
+    const dayText = () => `${month()}월 ${Number(info.day.slice(8))}일`;
+    function applyTime() {
+      const o = occOf();
+      if (o && o.tag) variants.filter((v) => v.tag === o.tag).forEach((v) => { byKey[v.key] = v; });
+      $('when').hidden = !o;
+      if (o) {
+        const t = new Date(), left = info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
+        $('when').textContent = left === null ? `${o.name} 선물` : left > 0 ? `${o.name}(${dayText()})까지 ${left}일` : left === 0 ? `오늘이 ${o.name}이에요` : `${o.name}(${dayText()}) 선물`;
+      }
+      document.querySelectorAll('.pick').forEach((b) => { b.querySelector('.now').textContent = fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) ? `${o.name}에 어울려요` : `${month()}월에 쓰기 좋아요`) : ''; });
+    }
+    // 결과 화면에 적는 때 이야기
+    function timeText(k) {
+      const o = occOf(), f = fitOf(k); if (!o || !f) return '';
+      return swapped(k) ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.` : f < 0 ? `${month()}월에 쓰기 좋은 선물이에요.` : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
+    }
     const labelOf = (k) => (byKey[k] ? byKey[k].label : legacy[k] || k);
     const gOf = (k) => `g${byKey[k] ? GROUPS.indexOf(byKey[k].group) : 0}`;
     const nim = (n) => (n.endsWith('님') ? n : `${n}님`);
@@ -175,22 +198,24 @@ const BUDGETS = [
     async function load(focus) {
       let netErr = false;
       info = room ? await rpc('pb_room_info', { p_room: room }).catch(() => { netErr = true; return null; }) : null;
-      $('loading').hidden = true;
+      if (netErr || !info) $('loading').hidden = true;
       if (netErr) { $('neterr').hidden = false; $('room').hidden = true; return; }
       $('neterr').hidden = true;
       if (!info) { $('gone').hidden = false; $('room').hidden = true; return; }
-      $('room').hidden = false;
+      applyTime();
       document.title = `${info.title} 방 | pickbox`;
       $('title').textContent = `${info.title} 방`;
       $('whom').textContent = whom() || '부모님';
       const owner = localStorage.getItem(ownKey);
       const token = DEMO ? 'demo' : localStorage.getItem(meKey);
-      me = null;
+      me = null; let meErr = false;
       $('demobar').hidden = !DEMO;
       if (token) {
         try { me = await rpc('pb_me', { p_room: room, p_token: token }); if (!me) localStorage.removeItem(meKey); }
-        catch { me = null; }
+        catch { meErr = true; }
       }
+      if (meErr) { $('neterr').hidden = false; $('room').hidden = true; return; } // 이미 고른 사람에게 빈 고르기 칸을 보이지 않는다
+      $('loading').hidden = true;
       const open = info.status === 'open';
       $('status').textContent = open
         ? (info.expected ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}` : (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.'))
@@ -205,8 +230,10 @@ const BUDGETS = [
       $('assignhint').textContent = info.count < 2 ? '2명 이상 골라야 나눌 수 있어요.' : '';
       if (owner && open) {
         $('expected').value = info.expected ?? '';
-        const names = await rpc('pb_owner_info', { p_room: room, p_owner: owner }).catch(() => null);
-        $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
+        // 고르기 칸이 늦게 뜨지 않게 이름은 기다리지 않고 나중에 채운다
+        rpc('pb_owner_info', { p_room: room, p_owner: owner }).then((names) => {
+          $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
+        }).catch(() => { $('who').textContent = '고른 사람을 못 불러왔어요. 새로고침해 주세요.'; });
       }
       // 고르는 중이면 공유 상자를 폼 아래로
       // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
@@ -215,6 +242,7 @@ const BUDGETS = [
       else if (!me) { $('savemsg').after($('sharebox')); $('join').after($('ownerbox')); } // 방장이 아직 안 골랐으면 보내기와 고르기가 먼저
       else $('savemsg').after($('ownerbox'), $('sharebox'));
       $('keepbox').hidden = DEMO || !(me || owner);
+      $('room').hidden = false;
       if (open && (!me || editing)) showForm(); else showMine();
       if (focus) $('title').focus();
     }
@@ -265,6 +293,7 @@ const BUDGETS = [
       if (rank < 0) {
         if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 가족이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
         if (free.length && free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 가족이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
+        if (free.length && free.every((k) => fitOf(k) > 0)) return `내가 누른 단서는 ${month()}월에 철이 지나서, 다른 가족이 눈치챈 걸 맡았어요.`;
         if (free.length) return '내가 누른 것보다 더 많은 가족이 눈치챈 단서라 이걸 맡았어요.';
         return '내가 누른 단서는 다른 가족이 맡거나 예산과 안 맞아서, 다른 가족이 눈치챈 걸 맡았어요.';
       }
@@ -274,19 +303,27 @@ const BUDGETS = [
         const before = mine.slice(0, rank).map((k) => `${esc(josa(labelOf(k), '은', '는'))} ${dear(k) ? '내 예산보다 비쌌어요' : `${esc(nim(given.get(k)))}이 맡았어요`}`);
         return `내가 누른 단서예요. 먼저 누른 것 중 ${before.join(', ').replace(/어요, /g, '고, ')}.`;
       }
-      const by = { votes: n - (cnt[over] || 0), ai: (g.ai - byKey[over].ai) / 8, budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0) };
+      const by = { votes: n - (cnt[over] || 0), ai: (g.ai - byKey[over].ai) / 8, budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0), time: fitOf(over) - fitOf(me.pick) };
       const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
       if (top === 'budget') return `내가 누른 단서예요. 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이라 이걸로 정했어요.`;
+      if (top === 'time') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 ${occOf().name}${month() ? `(${month()}월)` : ''}에 더 잘 맞아서 이걸로 정했어요.`;
       if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 가족이 눈치채서 이걸로 정했어요.`;
       if (me.plain && me.plain === me.pick) return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 가족이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
       const hit = (x) => `${esc(x.brands[0].name)} 24번 중 ${x.brands[0].hits}번`;
       return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답 1위가 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
     }
     // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
+    // 결과가 같아도 내가 누른 다른 단서와 AI 답이 얼마나 다른지 견줘 준다
+    function sameText() {
+      const g = byKey[me.pick], o = me.ranking.filter((k) => k !== me.pick && byKey[k]).map((k) => byKey[k]).sort((a, b) => Math.abs(b.ai - g.ai) - Math.abs(a.ai - g.ai))[0];
+      if (!g || !o || o.brands[0].hits === g.brands[0].hits) return '';
+      const more = g.brands[0].hits > o.brands[0].hits, line = (x) => `${esc(x.brands[0].name)} ${x.tries}번 중 ${x.brands[0].hits}번`;
+      return `<p class="muted">AI 답 1위를 견주면 ${esc(josa(g.label, '은', '는'))} ${line(g)}, 내가 누른 ${esc(josa(o.label, '은', '는'))} ${line(o)}이에요. ${more ? '맡은 쪽이 고를 브랜드가 더 뚜렷해요.' : '맡은 쪽은 AI마다 답이 더 갈리니 아래 다른 답도 함께 보세요.'}</p>`;
+    }
     function plainText() {
       if (!me.plain) return '';
       return me.plain === me.pick
-        ? `<p class="plain"><span>AI 답을 빼고 나눠도</span> <strong>${esc(labelOf(me.pick))}</strong> <span>그대로예요</span></p>`
+        ? `<p class="plain"><span>AI 답을 빼고 나눠도</span> <strong>${esc(labelOf(me.pick))}</strong> <span>그대로예요</span></p>${sameText()}`
         : `<p class="plain"><span>AI 답 없이 나눴다면</span> <s>${esc(labelOf(me.plain))}</s> <span>AI 답까지 보니</span> <strong>${esc(labelOf(me.pick))}</strong></p>`;
     }
     const famData = () => Promise.all([rpc('pb_result', { p_room: room }).catch(() => null), rpc('pb_clues', { p_room: room }).catch(() => []), rpc('pb_overlap', { p_room: room }).catch(() => []), rpc('pb_effect', { p_room: room }).catch(() => null)]);
@@ -306,15 +343,15 @@ const BUDGETS = [
         <button type="button" class="primary" id="famimg">결과 그림으로 단톡방에 보내기</button>`;
     }
     // 가족 결과를 그림(PNG)으로 만든다. 브라우저 안에서만 그리고 서버로 보내지 않는다.
-    async function famImage(rows, found, dup) {
-      const w = whom(), head = w ? `우리가 눈치챈 ${w}` : '우리가 눈치챈 것들', sub = `가족 ${rows.length}명이 몰래 모은 단서 ${found.length}개${dup && dup.length ? ` · ${labelOf(dup[0].key)} ${dup[0].n}개 겹칠 뻔 → 0개` : ''}`;
+    async function famImage(rows, found, dup, eff) {
+      const w = whom(), head = w ? `우리가 눈치챈 ${w}` : '우리가 눈치챈 것들', sub = `가족 ${rows.length}명이 몰래 모은 단서 ${found.length}개${dup && dup.length ? ` · ${labelOf(dup[0].key)} ${dup[0].n}개 겹칠 뻔 → 0개` : ''}`, chg = eff ? `AI 답을 보고 ${rows.length}명 중 ${eff}명의 선물이 바뀌었어요` : '';
       const says = (r) => (r.votes ? `“${textOf(r.pick)}”` : '단서가 모자라 AI가 고른 여분');
       const ai = (r) => { const g = byKey[r.pick], b = g && g.brands[0]; return b ? `AI 답 1위 ${b.name} (${g.tries}번 중 ${b.hits}번)` : ''; };
       const src = 'AI 답변 데이터: GenRank.com', site = `pickbox · ${location.host}`;
       // 글꼴이 글자 묶음별로 나뉘어 있어, 실제로 그릴 글자를 넘겨 미리 받는다
-      const chars = head + sub + src + site + '담당“”' + rows.map((r) => r.nickname + labelOf(r.pick) + says(r) + ai(r)).join('');
+      const chars = head + sub + chg + src + site + '담당“”' + rows.map((r) => r.nickname + labelOf(r.pick) + says(r) + ai(r)).join('');
       try { await Promise.all([400, 700].map((wt) => document.fonts.load(`${wt} 40px "Pretendard Variable"`, chars)).concat(document.fonts.load('400 40px "Do Hyeon"', chars))); } catch {}
-      const W = 1080, row = 212, H = 330 + rows.length * row + 130;
+      const W = 1080, row = 212, top = chg ? 336 : 286, H = top + 44 + rows.length * row + 130;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d'), F = (wt, px) => `${wt} ${px}px "Pretendard Variable", sans-serif`;
       const fit = (t, wt, px, max) => { do { x.font = F(wt, px); px -= 2; } while (x.measureText(t).width > max && px > 18); x.fillText(t, x._x, x._y); };
@@ -323,11 +360,11 @@ const BUDGETS = [
       const big = (t, px, max, X, Y) => { do { x.font = D(px); px -= 2; } while (x.measureText(t).width > max && px > 24); x.fillText(t, X, Y); };
       const tone = [['#2f4da0', '#ffffff'], ['#f2b632', '#1b2048'], ['#26796a', '#ffffff'], ['#c93a66', '#ffffff']];
       x.fillStyle = '#cfe5e4'; x.fillRect(0, 0, W, H);
-      x.fillStyle = '#1b2048'; big(head, 92, W - 144, 72, 164); put(sub, 400, 34, W - 144, 72, 226);
+      x.fillStyle = '#1b2048'; big(head, 92, W - 144, 72, 164); put(sub, 400, 34, W - 144, 72, 226); if (chg) put(chg, 700, 34, W - 144, 72, 282);
       // 한 사람이 조각 하나: 이어 붙이고 솔기를 박는다
       const pics = await Promise.all(rows.map((r) => { const g = byKey[r.pick]; if (!g || !g.svg) return null; const m = new Image(); m.src = `data:image/svg+xml,${encodeURIComponent(g.svg)}`; return m.decode().then(() => m, () => null); }));
       rows.forEach((r, i) => {
-        const y = 286 + i * row, [bg, fg] = tone[i % 4], L = 292; // 사람마다 다른 색
+        const y = top + i * row, [bg, fg] = tone[i % 4], L = 292; // 사람마다 다른 색
         x.fillStyle = bg; x.fillRect(72, y, W - 144, row);
         x.strokeStyle = fg; x.globalAlpha = 0.6; x.lineWidth = 2.5; x.setLineDash([11, 9]); x.strokeRect(84, y + 12, W - 168, row - 24); x.setLineDash([]); x.globalAlpha = 1;
         x.fillStyle = fg; if (pics[i]) x.drawImage(pics[i], 104, y + 24, 164, 164);
@@ -340,9 +377,9 @@ const BUDGETS = [
       return new Promise((res) => cv.toBlob(res, 'image/png'));
     }
     async function sendFamImage() {
-      const [rows, found, dup] = await famData();
+      const [rows, found, dup, eff] = await famData();
       if (!rows || !rows.length) return;
-      const blob = await famImage(rows, found, dup);
+      const blob = await famImage(rows, found, dup, eff);
       const file = new File([blob], 'pickbox-result.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], text: `${info.title}, 우리가 눈치챈 걸로 이렇게 나눴어요.` }); return; } catch { return; }
@@ -387,7 +424,7 @@ const BUDGETS = [
           <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
         ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}
-        <p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산이면 저렴한 쪽에서 골라야 해요' : ''}</p>
+        ${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}<p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산이면 저렴한 쪽에서 골라야 해요' : ''}</p>
         <div id="fam">${wait}</div>
         ${askBlock(g)}` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
         <button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button>
@@ -407,8 +444,10 @@ const BUDGETS = [
       $('bought').addEventListener('click', async (e) => {
         const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
         const on = btn.getAttribute('aria-pressed') !== 'true';
+        const was = btn.textContent; btn.disabled = true; btn.textContent = '저장 중…';
         const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
-        if (!ok) { alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
+        btn.disabled = false;
+        if (!ok) { btn.textContent = was; alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
         btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요';
         showFam();
       });
@@ -497,7 +536,7 @@ const BUDGETS = [
       try { await navigator.clipboard.writeText(text); out.textContent = msg; out.className = 'muted small'; }
       catch { showLink(text, out); out.textContent = '위 칸을 길게 눌러 복사해 주세요.'; }
     }
-    const shareText = () => `${info.title}, 요즘 눈치챈 것만 몰래 눌러 줘요. 안 겹치게 나눠 준대요.`;
+    const shareText = () => `${info.title}${occOf() ? `(${occOf().name}${info.day ? ` ${dayText()}` : ''})` : ''}, 요즘 눈치챈 것만 몰래 눌러 줘요. 안 겹치게 나눠 준대요.`;
     $('share').addEventListener('click', async () => {
       if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물 방', text: shareText(), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       copyText(`${shareText()} ${link}`, '링크를 복사했어요. 단톡방에 붙여 넣어 주세요.');
@@ -551,7 +590,8 @@ const BUDGETS = [
 </script>
 
 <style is:global>
-  .status { font-size: 18px; margin: 0; }
+  .status { font-size: 18px; margin: 0; } .when { display: inline-block; margin: 0 0 10px; padding: 5px 12px; background: var(--accent); color: #fff; font-family: var(--display); font-size: 20px; } .when[hidden] { display: none; }
+  .pick .now { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--accent); } .g1 .pick .now { color: #7a4b00; } .g2 .pick .now { color: var(--knot); } .g3 .pick .now { color: #a92c52; } #room .pick[aria-pressed='true'] .now { color: inherit; }
   .panel { margin: 32px 0; } .panel h2 { margin-top: 0; }
   .owner, .share { background: var(--mist); padding: 22px 20px; border-radius: 4px; } .share p, .owner p { margin: 0 0 12px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -599,7 +639,8 @@ const BUDGETS = [
   .plain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; background: #d8ede7; padding: 14px 16px; margin: 14px 0; } .plain span { font-size: 15px; } .plain s { font-size: 19px; margin-right: 8px; } .plain strong { font-family: var(--display); font-weight: 400; font-size: 25px; }
   .panel h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 34px 0 10px; } .panel h3 span { font-family: 'Pretendard Variable', sans-serif; }
   .beforeafter { margin: 8px 0 14px; } @media (max-width: 720px) { .tabs a { padding: 11px 7px; font-size: 14px; } }
-  .fam { list-style: none; padding: 0; margin: 0; } .fam li { display: grid; grid-template-columns: 76px 1fr auto; gap: 0 14px; padding: 14px 16px; align-items: center; background: var(--c); color: var(--on); box-shadow: inset 0 0 0 1px #fff; }
+  .fam { list-style: none; padding: 0; margin: 0; display: grid; } .fam li { display: grid; grid-template-columns: 76px 1fr auto; gap: 0 14px; padding: 14px 16px; align-items: center; background: var(--c); color: var(--on); box-shadow: inset 0 0 0 1px #fff; }
+  @media (min-width: 900px) { .fam { grid-template-columns: 1fr 1fr; } .fam li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
   .fam .fi { grid-row: 1 / span 3; width: 76px; height: 76px; } .fam .fn { grid-column: 2; font-weight: 700; } .fam strong { grid-column: 2 / -1; grid-row: 2; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.15; } .fam .fc { grid-column: 2 / -1; grid-row: 3; } .fam .fb { grid-column: 3; grid-row: 1; font-weight: 700; }
   .found { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; } .found li { flex: 1 1 42%; min-height: 76px; padding: 12px 14px; background: var(--t); box-shadow: inset 0 0 0 1px #fff; font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; justify-content: space-between; } .found li.got { background: var(--c); color: var(--on); font-weight: 700; } .fcnt { font-size: 14px; }
   .ask { margin: 34px 0 20px; padding-top: 4px; border-top: 3px solid var(--ink); } .ask h3 { margin: 4px 0; } .fd summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 12px 0; }

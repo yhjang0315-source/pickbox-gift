@@ -106,3 +106,5 @@ details.src { margin: 16px 0; } details.src summary { cursor: pointer; color: va
 details.src ul { padding-left: 1.2em; } details.src li { margin: 4px 0; }
 .gr-src { font-size: 15px; color: var(--slate); }
 .nw { white-space: nowrap; }
+/* 품목·질문 페이지 머리의 단서 조각 */
+.cpatch { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); max-width: 760px; } .cpatch li { display: grid; grid-template-columns: 92px 1fr; gap: 16px; align-items: center; padding: 18px; background: var(--c); color: var(--on); outline: 1.5px dashed currentColor; outline-offset: -7px; } .cpatch i { width: 92px; height: 92px; } .cpatch span { display: block; font-size: 15px; } .cpatch strong { display: block; font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1.2; } .cpatch a { color: inherit; }

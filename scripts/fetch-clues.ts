@@ -1,12 +1,12 @@
-// 단서 24개에 이어진 질문의 4주 반복 측정(cells_4w)을 모아 data/clue_cells.json으로 저장한다.
+// 단서 24개와 시기별로 바꿔 묻는 질문의 4주 반복 측정(cells_4w)을 모아 data/clue_cells.json으로 저장한다.
 // 실행: npm run fetch:clues  (GenRank API 키 필요)
 import { writeFileSync } from 'node:fs';
 import { createClient } from '../src/lib/api';
-import { CLUES } from '../src/lib/clues';
+import { CLUES, VARIANTS } from '../src/lib/clues';
 
 interface Raw { question: { slug: string }; models: { model_id: string }[]; entities: { id: string; slug: string; name: string }[];
   cells_4w: { from_week: string; to_week: string; cells: { entity_id: string; model_id: string; trials: number; mentions: number }[] } }
-const res = (await createClient().fetchJson('/questions/results', { slugs: CLUES.map((c) => c.q).join(',') })) as { results: Raw[] };
+const res = (await createClient().fetchJson('/questions/results', { slugs: [...CLUES, ...VARIANTS].map((c) => c.q).join(',') })) as { results: Raw[] };
 const out: Record<string, unknown> = {};
 for (const r of res.results) {
   const live = new Set(r.models.map((m) => m.model_id)); // 지금 측정 중인 AI 6곳만

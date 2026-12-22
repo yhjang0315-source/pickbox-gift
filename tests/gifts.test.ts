@@ -27,7 +27,7 @@ describe('gifts', () => {
   });
 });
 
-import { buildClues, clueStrength, CLUES, CLUE_GROUPS } from '../src/lib/clues';
+import { buildClues, buildVariants, clueStrength, CLUES, CLUE_GROUPS, OCCASIONS, SEASON } from '../src/lib/clues';
 import { readFileSync } from 'node:fs';
 describe('clues', () => {
   const clues = buildClues(loadAll());
@@ -44,5 +44,17 @@ describe('clues', () => {
     const sql = readFileSync('supabase/migrations/0012_clue_handover.sql', 'utf8');
     const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),(\d+),true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
     expect(db).toEqual(clues.map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
+  });
+  it('철과 때(0016)가 clues.ts와 같다', () => {
+    const sql = readFileSync('supabase/migrations/0016_occasion.sql', 'utf8'), nums = (t: string) => (t ? t.split(',').map(Number) : []);
+    expect(Object.fromEntries([...sql.matchAll(/\('(c-[a-z]+)','\{([\d,]*)\}'::int\[\],'\{([\d,]*)\}'::int\[\]\)/g)].map((m) => [m[1], { on: nums(m[2]), off: nums(m[3]) }]))).toEqual(SEASON);
+    expect([...sql.matchAll(/\('(c-[a-z]+)','(holiday|party)',(\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], ...m.slice(3).map(Number)]))
+      .toEqual(buildVariants(loadAll()).map((v) => [v.key, v.tag, v.min, v.max, clueStrength(v)]));
+    for (const v of buildVariants(loadAll())) expect(v.brands.length).toBeGreaterThanOrEqual(2);
+    for (const o of OCCASIONS) expect(sql).toContain(`'${o.key}'`);
+    for (const s of Object.values(SEASON)) expect(s.on.filter((m) => s.off.includes(m))).toEqual([]);
+  });
+  it('어느 달이든 철에 맞거나 안 타는 단서가 열 개 이상', () => {
+    for (let m = 1; m <= 12; m++) expect(CLUES.filter((c) => !SEASON[c.key]?.off.includes(m)).length).toBeGreaterThanOrEqual(10);
   });
 });

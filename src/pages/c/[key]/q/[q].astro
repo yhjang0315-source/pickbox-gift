@@ -6,10 +6,11 @@ import { loadGiftCats, loadAll } from '../../../../lib/load';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/links';
 import { SITE_URL } from '../../../../site.config';
 import { commonBrands } from '../../../../lib/questions';
-import { buildClues } from '../../../../lib/clues';
+import { buildClues, buildVariants, CLUE_GROUPS } from '../../../../lib/clues';
+import { giftSvg } from '../../../../lib/icons';
 
 export function getStaticPaths() {
-  const clues = buildClues(loadAll());
+  const clues = [...buildClues(loadAll()), ...buildVariants(loadAll())];
   return loadGiftCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
 }
 const { c, q, view } = Astro.props;
@@ -26,6 +27,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   <h1>“{q.text}”</h1>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
+  {view && <ul class="cpatch"><li class={`g${CLUE_GROUPS.indexOf(view.group)}`}><i set:html={giftSvg(view.key)} /><div><span>부모님이 “{view.text}”면</span><strong>{view.label}</strong><span>AI 답 1위 {view.brands[0].name}, {view.tries}번 중 {view.brands[0].hits}번</span></div></li></ul>}
   {view && <p class="clue">부모님이 “{view.text}”면 물어볼 만한 질문이에요. pickbox 선물 방에서 가족이 이 단서를 누르면, 맡은 사람에게 아래 답을 보여 줘요. <a href="/">선물 방 만들기</a></p>}
   {view && (
     <section>

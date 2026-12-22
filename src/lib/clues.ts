@@ -38,6 +38,34 @@ export const CLUES: ClueDef[] = [
 ];
 export const CLUE_GROUPS: ClueGroup[] = ['몸과 잠', '입맛', '집안일', '나들이와 취향'];
 
+/** 언제 드리는 선물인지. md는 해마다 같은 날(월-일), 설과 추석은 음력이라 해마다 표로 둔다. */
+export const OCCASIONS = [
+  { key: 'seollal', name: '설날', tag: 'holiday', dates: ['2027-02-07', '2028-01-27', '2029-02-13', '2030-02-03'] },
+  { key: 'parents', name: '어버이날', md: '05-08' },
+  { key: 'chuseok', name: '추석', tag: 'holiday', dates: ['2027-09-15', '2028-10-03', '2029-09-22', '2030-09-12'] },
+  { key: 'xmas', name: '크리스마스', tag: 'party', md: '12-25' },
+  { key: 'newyear', name: '새해', md: '01-01' },
+  { key: 'birthday', name: '생신' },
+  { key: 'jubilee', name: '환갑·칠순', tag: 'party' },
+] as const;
+/** 쓰기 좋은 달(on)과 철이 지난 달(off). pickbox가 정한 것이며 GenRank 데이터가 아니다. 적지 않은 단서는 철을 안 탄다. */
+export const SEASON: Record<string, { on: number[]; off: number[] }> = {
+  'c-warm': { on: [10, 11, 12, 1, 2], off: [4, 5, 6, 7, 8] },
+  'c-quilt': { on: [10, 11, 12, 1, 2], off: [5, 6, 7, 8] },
+  'c-herb': { on: [10, 11, 12, 1, 2], off: [] },
+  'c-hot': { on: [5, 6, 7, 8], off: [10, 11, 12, 1, 2, 3] },
+  'c-damp': { on: [5, 6, 7, 8], off: [10, 11, 12, 1, 2] },
+  'c-dust': { on: [2, 3, 4, 5], off: [] },
+  'c-hike': { on: [3, 4, 9, 10], off: [] },
+  'c-chair': { on: [3, 4, 5, 9, 10], off: [12, 1, 2] },
+};
+/** 같은 단서라도 때가 맞으면 GenRank의 다른 질문으로 바꿔 답을 보여 준다. */
+export type VariantTag = 'holiday' | 'party';
+export const VARIANTS: { key: string; tag: VariantTag; label: string; cat: string; q: string; min: number; max: number; shop: string }[] = [
+  { key: 'c-makgeolli', tag: 'holiday', label: '전통주 선물세트', cat: 'products-food-makgeolli', q: 'food-makgeolli-best-general-4', min: 30000, max: 100000, shop: '전통주 선물세트' },
+  { key: 'c-wine', tag: 'party', label: '스파클링 와인', cat: 'products-food-wine', q: 'food-wine-best-sparkling-wine', min: 30000, max: 100000, shop: '와인' },
+];
+
 interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
 const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n; return ALIAS[t] ?? t; };
 
@@ -45,7 +73,14 @@ const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
   if (!existsSync(file)) throw new Error(`${file} 없음: npm run fetch:clues`);
   const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
-  return CLUES.map((c) => {
+  return CLUES.map((c) => attach(c, cats, all));
+}
+/** 시기에 맞춰 바꿔 끼울 질문의 답 */
+export function buildVariants(cats: LoadedCategory[], file = 'data/clue_cells.json') {
+  const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
+  return VARIANTS.map((v) => ({ ...attach({ ...CLUES.find((c) => c.key === v.key)!, ...v }, cats, all), tag: v.tag, shop: v.shop }));
+}
+function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>): ClueView {
     const q = cats.find((x) => x.consensus.key === c.cat)?.questions.find((x) => x.slug === c.q), d = all[c.q];
     if (!q || !d) throw new Error(`clue question missing: ${c.key} ${c.q}`);
     const by = new Map<string, { slug: string; top: number; per: Record<string, number> }>();
@@ -60,7 +95,6 @@ export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'
     const brands = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
       .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko')).slice(0, 4);
     return { ...c, question: q.text, tries: Object.values(d.trials).reduce((a, v) => a + v, 0), from: d.from, to: d.to, brands };
-  });
 }
 /** 나누기에 쓰는 "AI 답이 모이는 정도"(0~18): 위 3개가 답에 나온 횟수의 합 ÷ 4 */
 /** 브랜드 이름만으로 검색하면 다른 물건이 섞이므로(경동나비엔 → 보일러) 품목 말을 붙인다. */

@@ -2,7 +2,7 @@
 import { weekRange } from '../lib/period';
 import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
-import { buildClues, clarity, CLUE_GROUPS } from '../lib/clues';
+import { buildClues, clarity, CLUE_GROUPS, OCCASIONS } from '../lib/clues';
 import { giftSvg } from '../lib/icons';
 import { genrankEntityUrl } from '../lib/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
@@ -15,6 +15,7 @@ const EX = ([['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-co
 const gi = (c: { group: string }) => CLUE_GROUPS.indexOf(c.group as any);
 const TRY = ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'].map((k) => clues.find((c) => c.key === k)!);
 const tryData = TRY.map((c) => ({ label: c.label, g: gi(c), name: c.brands[0].name, hits: c.brands[0].hits, svg: giftSvg(c.key) }));
+const hike = clues.find((c) => c.key === 'c-hike')!, warm = clues.find((c) => c.key === 'c-warm')!;
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
@@ -22,7 +23,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     <div class="hin">
       <div class="say">
         <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
-        <p class="lead">각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.</p>
+        <p class="lead">설, 생신, 어버이날 앞두고 각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.</p>
       </div>
       <div class="tchips" role="group" aria-label="요즘 본 모습을 눌러 보세요">
         {TRY.map((c, i) => <button type="button" class={`tc g${gi(c)}`} data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{c.text}</button>)}
@@ -47,9 +48,20 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 우리 선물" autocomplete="off" /></label>
       <p class="muted small">엄마도 그 단톡방에 계세요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
     </fieldset>
+    <fieldset>
+      <legend>언제 드려요?</legend>
+      <div class="chips" id="occs">
+        {OCCASIONS.map((o) => (
+          <label class="chip"><input type="radio" name="occ" value={o.key} /><span>{o.name}<small></small></span></label>
+        ))}
+        <label class="chip"><input type="radio" name="occ" value="" checked /><span>날을 안 정했어요</span></label>
+      </div>
+      <label class="other" id="dayrow" hidden>날짜 <input type="date" name="day" /></label>
+      <p class="muted small" id="occhint">날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.</p>
+    </fieldset>
     <button type="submit" class="primary">선물 방 만들기</button>
     <p id="err" class="err" role="alert"></p>
-    <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
+    <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
   <h2>가족이 누르면 이렇게 이어져요</h2>
@@ -58,12 +70,17 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       <span class={`patch g${gi(c)} q${i}`}><span class="k">“{c.text}”</span><i class="pi" set:html={giftSvg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 {c.brands[0].name}, {c.tries}번 중 {c.brands[0].hits}번</span></span>
     ))}
   </a>
+  <div class="swap">
+    <p class="st">큰딸은 원래 등산화였어요</p>
+    <div class="sr"><span class="g3"><i set:html={giftSvg('c-hike')} /><b>{hike.label}</b><small>1위 <a href={genrankEntityUrl(hike.brands[0].slug)}>{hike.brands[0].name}</a>, {hike.tries}번 중 {hike.brands[0].hits}번</small></span><em>AI 답까지 보니</em><span class="g0"><i set:html={giftSvg('c-warm')} /><b>{warm.label}</b><small>1위 <a href={genrankEntityUrl(warm.brands[0].slug)}>{warm.brands[0].name}</a>, {warm.tries}번 중 {warm.brands[0].hits}번</small></span></div>
+    <p class="muted small">둘 다 큰딸이 누른 단서예요. AI 여섯 곳의 답이 갈리는 쪽보다 모이는 쪽을 먼저 챙겨요. 답이 비슷하게 모이면 누른 순서 그대로예요.</p>
+  </div>
   <p><a href="/r?demo=1">예시 가족의 결과 열어 보기</a></p>
 
   <ol class="steps">
     <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
     <li class="g1"><strong>눈치챈 것 누르기</strong><span>각자 “저녁이면 종아리를 두드리신다” 같은 단서를 3개에서 5개 눌러요. 나눈 뒤에도 누른 사람 이름은 안 나와요.</span></li>
-    <li class="g2"><strong>한 번에 나누기</strong><span>각자 먼저 누른 것을 앞세우고, 여러 명이 눈치챈 것은 더 앞당겨 예산에 맞게 나눠요. AI 답이 또렷한 단서를 조금 더 먼저 챙기고, AI 여섯 곳 중 두 곳 이상이 답한 제품도 알려 줘요.</span></li>
+    <li class="g2"><strong>한 번에 나누기</strong><span>각자 먼저 누른 것을 앞세우고, 여러 명이 눈치챈 것은 더 앞당겨 예산에 맞게 나눠요. 드리는 날에 철이 지난 선물은 뒤로 미뤄요. AI 답이 또렷한 단서를 조금 더 먼저 챙기고, AI 여섯 곳 중 두 곳 이상이 답한 제품도 알려 줘요.</span></li>
   </ol>
 
   <h2>단서 {clues.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
@@ -84,7 +101,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   ))}
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData }}>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData, OCCASIONS }}>
     // 단서를 누르면 보자기를 다시 싸서, 그 단서 색 조각으로 풀어 보인다
     document.getElementById('hero').classList.add('wrapped'); // 보자기가 풀릴 때까지 선물을 가려 둔다
     window.pbTry = { data: tryData, i: 0 };
@@ -98,16 +115,31 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       window.pbTry.i = i; dispatchEvent(new Event('pb-try'));
     }));
     const form = document.getElementById('create');
+    // 다가오는 날짜순으로 놓고, 날이 해마다 정해진 것은 날짜를 함께 적는다
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const now = new Date(), today = iso(now), inYear = iso(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
+    const nextDay = (o) => (o.dates ? o.dates.find((d) => d >= today) : o.md ? [0, 1].map((y) => `${now.getFullYear() + y}-${o.md}`).find((d) => d >= today) : null);
+    const occ = Object.fromEntries(OCCASIONS.map((o) => [o.key, { ...o, day: nextDay(o) }])), box = document.getElementById('occs'), last = box.lastElementChild;
+    Object.values(occ).filter((o) => o.day).sort((a, b) => a.day.localeCompare(b.day)).concat(Object.values(occ).filter((o) => !o.day)).forEach((o) => {
+      const el = box.querySelector(`input[value=${o.key}]`).closest('.chip'); box.insertBefore(el, last);
+      if (o.day) el.querySelector('small').textContent = ` ${Number(o.day.slice(5, 7))}/${Number(o.day.slice(8))}`;
+    });
+    form.day.min = today; form.day.max = inYear;
+    const occRow = () => { const o = occ[form.occ.value], own = !!o && !o.day; document.getElementById('dayrow').hidden = !own;
+      document.getElementById('occhint').textContent = own ? '올해 드리는 날만 알려 주세요. 몇 년생인지는 묻지 않아요. 비워 두면 철은 따지지 않아요.' : '날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.'; };
+    box.addEventListener('change', occRow); occRow();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
       const who = (fd.get('custom') || '').toString().trim() || fd.get('who');
+      const o = occ[fd.get('occ')], day = o ? o.day || fd.get('day') || null : null;
+      if (day && (day < today || day > inYear)) { document.getElementById('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; return; }
       const btn = form.querySelector('button');
       btn.disabled = true; btn.textContent = '만드는 중…';
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pb_create_room`, {
           method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물` }),
+          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물`, p_occ: o ? o.key : null, p_day: day }),
         });
         if (!res.ok) throw new Error(String(res.status));
         const { room, owner } = await res.json();
@@ -149,6 +181,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { position: relative; } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
   .chip span { display: block; padding: 11px 18px; background: var(--mist); border-radius: 4px; cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--accent); color: #fff; } .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .chip small { font-size: 14px; opacity: .85; font-variant-numeric: tabular-nums; } .other[hidden] { display: none; }
   .other { display: block; margin-top: 16px; font-weight: 600; }
   .other input { font: inherit; font-weight: 400; padding: 10px 2px; border: 0; border-bottom: 2px solid var(--slate); margin-left: 8px; width: 12em; max-width: 60%; background: none; border-radius: 0; } .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
   button.primary { font-family: var(--display); font-size: 22px; padding: 16px 24px; border-radius: 4px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; } button.primary:disabled { opacity: 0.6; }
@@ -157,6 +190,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .quilt { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; text-decoration: none; }
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
   .patch.q1 { grid-row: 1 / span 2; grid-column: 2; background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi { width: 92px; height: 92px; margin: 10px 0 6px; } .patch .v { font-family: var(--display); font-size: 30px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 14px; margin-top: auto; padding-top: 14px; }
+  .swap { margin: 34px 0 20px; } .swap .st { font-family: var(--display); font-size: 26px; margin: 0 0 10px; } .sr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 760px; } .sr > span { background: var(--c); color: var(--on); padding: 14px 16px; display: grid; grid-template-columns: 72px 1fr; gap: 0 14px; align-items: center; } .sr i { grid-row: 1 / span 2; width: 72px; height: 72px; } .sr b { font-family: var(--display); font-weight: 400; font-size: 24px; align-self: end; } .sr small { font-size: 14px; align-self: start; } .sr a { color: inherit; } .sr em { font-style: normal; font-weight: 700; font-size: 15px; }
   .steps { list-style: none; padding: 0; margin: 44px 0 0; counter-reset: s; } .steps li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; gap: 0 16px; padding-bottom: 18px; } .steps li::before { content: counter(s); grid-row: 1 / span 2; width: 52px; height: 52px; background: var(--c); color: var(--on); font: 400 26px/52px var(--display); text-align: center; outline: 1.5px dashed currentColor; outline-offset: -5px; }
   .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .steps span { color: var(--slate); font-size: 16px; }
   .sw { display: inline-block; width: 16px; height: 16px; background: var(--c); margin-right: 9px; vertical-align: -1px; }
@@ -170,6 +204,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     .hero { padding: 0 0 26px; } .hin { grid-template-columns: minmax(0, 1fr); } .say h1 { margin: 10px 0 6px; font-size: 37px; } .say .lead { font-size: 16px; }
     .cloth { grid-column: 1; grid-row: auto; height: 262px; min-height: 0; } .gicon { width: 124px; height: 124px; margin: -66px 0 0 -62px; } .tout { margin: 0; text-align: center; } .tout strong { font-size: 34px; }
     .tchips { flex-wrap: nowrap; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px; scrollbar-width: none; } .tc { flex: none; } .cta { justify-self: stretch; text-align: center; margin: 16px 0 0; }
+    .sr { grid-template-columns: 1fr; gap: 8px; } .sr em { padding-left: 16px; }
     .gifts { grid-template-columns: 1fr; } .quilt { grid-template-columns: 1fr; } .patch { padding: 18px 18px 18px 126px; position: relative; } .patch.q1 { grid-row: auto; grid-column: 1; } .patch .v { font-size: 25px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 20px; top: 50%; margin: -46px 0 0; }
   }
 </style>
