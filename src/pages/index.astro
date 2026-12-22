@@ -11,30 +11,27 @@ const clues = buildClues(loaded);
 const period = weekRange(all[0].window.from_week, all[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
 const EX = ([['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] as const).map(([w, k]) => [w, clues.find((c) => c.key === k)!] as const);
+const gi = (c: { group: string }) => CLUE_GROUPS.indexOf(c.group as any);
 const TRY = ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'].map((k) => clues.find((c) => c.key === k)!);
-const tryData = TRY.map((c) => ({ label: c.label, q: c.question, tries: c.tries, clear: clarity(c), b: c.brands.slice(0, 3).map((b) => [b.name, b.hits]) }));
+const tryData = TRY.map((c) => ({ label: c.label, g: gi(c), name: c.brands[0].name, hits: c.brands[0].hits }));
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <section class="hero">
-    <div>
-      <p class="when">설·추석, 생신, 어버이날 선물을 형제끼리 나눌 때</p>
-      <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
-      <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 가족이 각자 눈치챈 걸 몰래 누르면, 단서를 모아 겹치지 않게 한 사람에 하나씩 선물로 나눠 드려요.</p>
-    </div>
-    <div class="try">
-      <p class="bt">하나 눌러 보세요</p>
-      <div class="tchips" role="group" aria-label="요즘 본 모습">
-        {TRY.map((c, i) => <button type="button" class="tc" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{c.text}</button>)}
+    <div class="hin">
+      <div class="say">
+        <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
+        <p class="lead">각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.</p>
       </div>
-      <div class="tout" id="tout" aria-live="polite">
-        <span class="small0">이 단서의 선물</span>
+      <div class="tchips" role="group" aria-label="요즘 본 모습을 눌러 보세요">
+        {TRY.map((c, i) => <button type="button" class={`tc g${gi(c)}`} data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{c.text}</button>)}
+      </div>
+      <canvas id="boj" class="boj" aria-hidden="true"></canvas>
+      <div class="tout" aria-live="polite">
         <strong id="tv">{TRY[0].label}</strong>
-        <p id="tq" class="small0">“{TRY[0].question}”</p>
-        <ul id="tb">{TRY[0].brands.slice(0, 3).map((b) => <li><span>{b.name}</span><span class="m" aria-hidden="true"><i style={`width:${(b.hits / TRY[0].tries) * 100}%`}></i></span><span class="nw">{TRY[0].tries}번 중 {b.hits}번</span></li>)}</ul>
-        <p id="tc" class="cl">{clarity(TRY[0])}</p>
+        <p id="ta">AI에게 24번 물었더니 <b>{TRY[0].brands[0].name}</b>, {TRY[0].brands[0].hits}번 나왔어요</p>
       </div>
-      <p class="small0">AI 6곳에 같은 질문을 4주 동안 24번 물은 GenRank.com 기록이에요.</p>
+      <a class="cta" href="#create">우리 가족 방 만들기</a>
     </div>
   </section>
 
@@ -54,14 +51,13 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
-  <h2>가족이 누르면 이렇게 나눠져요</h2>
-  <a class="board" href="/r?demo=1">
-    <span class="bt">우리가 눈치챈 엄마 <em>예시 가족 3명</em></span>
-    {EX.map(([who, c]) => (
-      <span class="gtag"><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 {c.brands[0].name}, {c.tries}번 중 {c.brands[0].hits}번</span></span>
+  <h2>가족이 누르면 이렇게 이어져요</h2>
+  <a class="quilt" href="/r?demo=1">
+    {EX.map(([who, c], i) => (
+      <span class={`patch g${gi(c)} q${i}`}><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 {c.brands[0].name}, {c.tries}번 중 {c.brands[0].hits}번</span></span>
     ))}
-    <span class="ex">예시 가족의 결과 열어 보기</span>
   </a>
+  <p><a href="/r?demo=1">예시 가족의 결과 열어 보기</a></p>
 
   <ol class="steps">
     <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
@@ -72,7 +68,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   <h2>단서 {clues.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
   <p class="muted">AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 매주 한 번씩 4주, 단서마다 24번 물은 GenRank.com 기록({period})이에요. 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 이름을 누르면 GenRank.com의 그 브랜드 페이지로 가요.</p>
   {CLUE_GROUPS.map((gr) => (
-    <details class="grp" open={gr === CLUE_GROUPS[0]}><summary>{gr} <span class="muted small">{clues.filter((c) => c.group === gr).length}가지</span></summary>
+    <details class="grp" open={gr === CLUE_GROUPS[0]}><summary><i class={`sw g${CLUE_GROUPS.indexOf(gr)}`}></i>{gr} <span class="muted small">{clues.filter((c) => c.group === gr).length}가지</span></summary>
       <ul class="gifts">
         {clues.filter((c) => c.group === gr).map((c) => (
           <li>
@@ -87,16 +83,15 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData }}>
-    // 방을 만들기 전에 단서 하나를 눌러 보면 이어진 선물과 AI 답이 바로 바뀐다
+    // 단서를 누르면 보자기를 다시 싸서, 그 단서 색 조각으로 풀어 보인다
+    window.pbTry = { data: tryData, i: 0 };
     document.querySelectorAll('.tc').forEach((b) => b.addEventListener('click', () => {
-      const d = tryData[b.dataset.i], $ = (id) => document.getElementById(id);
+      const i = Number(b.dataset.i), d = tryData[i], $ = (id) => document.getElementById(id);
       document.querySelectorAll('.tc').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      $('tv').textContent = d.label; $('tq').textContent = `“${d.q}”`; $('tc').textContent = d.clear;
-      $('tb').replaceChildren(...d.b.map(([name, hits]) => {
-        const li = document.createElement('li'), n = document.createElement('span'), m = document.createElement('span'), f = document.createElement('i'), h = document.createElement('span');
-        n.textContent = name; m.className = 'm'; m.setAttribute('aria-hidden', 'true'); f.style.width = `${(hits / d.tries) * 100}%`; m.append(f); h.className = 'nw'; h.textContent = `${d.tries}번 중 ${hits}번`;
-        li.append(n, m, h); return li;
-      }));
+      b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      const name = document.createElement('b'); name.textContent = d.name;
+      $('tv').textContent = d.label; $('ta').replaceChildren('AI에게 24번 물었더니 ', name, `, ${d.hits}번 나왔어요`);
+      window.pbTry.i = i; dispatchEvent(new Event('pb-try'));
     }));
     const form = document.getElementById('create');
     form.addEventListener('submit', async (e) => {
@@ -120,59 +115,53 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       }
     });
   </script>
+  <script>
+    import { mountBojagi, GROUP_COLORS } from '../scripts/bojagi';
+    const w = window as any, cv = document.getElementById('boj') as HTMLCanvasElement;
+    const boj = mountBojagi(cv, { hot: w.pbTry.data[0].g });
+    if (boj) {
+      let turn = 0;
+      const show = async () => { const my = ++turn; await boj.close(550); if (my !== turn) return; boj.setPatches(GROUP_COLORS, w.pbTry.data[w.pbTry.i].g); await boj.open(1300); };
+      addEventListener('pb-try', show);
+      setTimeout(() => { if (!turn) boj.open(1700); }, 900); // 처음 한 번만 저절로 풀린다
+    }
+  </script>
 </Base>
 
 <style>
-  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: center; margin-bottom: 8px; }
-  .board { list-style: none; margin: 0; padding: 22px 18px; background: var(--mist); border-radius: 14px; display: grid; gap: 12px; justify-items: start; }
-  .gtag { position: relative; display: inline-flex; flex-direction: column; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px 20px 20px 6px; padding: 8px 40px 10px 14px; }
-  .gtag::after { content: ''; position: absolute; right: 12px; top: 50%; width: 9px; height: 9px; margin-top: -6px; border-radius: 50%; border: 2px solid var(--ink); }
-  .gtag .k { font-size: 14px; color: var(--slate); font-weight: 700; }
-  .gtag .v { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
-  .gtag.tilt { transform: rotate(-2deg); margin-left: 18px; border-color: var(--accent); }
-  .gtag.tilt .v { color: var(--accent); }
-  .gtag.tilt::after { border-color: var(--accent); }
-  .steps { list-style: none; padding: 0; margin: 28px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: s; }
-  .steps li { border-top: 2px solid var(--ink); padding-top: 10px; counter-increment: s; }
-  .steps li::before { content: counter(s); font-weight: 800; color: var(--accent); margin-right: 6px; }
-  .steps strong { font-size: 17px; }
-  .steps span { display: block; color: var(--slate); font-size: 15px; margin-top: 4px; }
-  .create { background: var(--paper); border: 2px solid var(--ink); padding: 22px 20px; border-radius: 14px; margin: 28px 0; box-shadow: 6px 6px 0 var(--mist); }
-  fieldset { border: 0; padding: 0; margin: 0 0 16px; }
-  legend { font-weight: 800; font-size: 21px; margin-bottom: 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { position: relative; }
-  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
-  .chip span { display: inline-block; padding: 11px 16px; border-radius: 6px 16px 16px 6px; background: var(--paper); border: 1.5px solid var(--slate); cursor: pointer; font-size: 17px; }
-  .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .other { display: block; margin-top: 14px; color: var(--ink); font-weight: 600; }
-  .other input { font: inherit; font-weight: 400; padding: 10px 12px; border: 1.5px solid var(--slate); border-radius: 6px; margin-left: 6px; width: 12em; max-width: 60%; background: var(--paper); }
-  button.primary { font: inherit; font-size: 19px; font-weight: 800; padding: 15px 22px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
-  button.primary:disabled { opacity: 0.6; }
-  .err { color: var(--accent); margin: 8px 0 0; min-height: 1em; }
-  .small { font-size: 15px; margin: 10px 0 0; }
-  .grp { border-bottom: 2px solid var(--ink); } .grp summary { cursor: pointer; padding: 14px 0; color: var(--knot); font-weight: 700; font-size: 18px; }
-  .gifts { list-style: none; padding: 0; margin: 0; }
-  .gifts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
-  .gifts .ct { font-weight: 700; font-size: 17px; }
-  .gifts .cq { font-weight: 700; color: var(--accent); white-space: nowrap; }
-  .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
-  .gifts .brands a { color: var(--slate); }
-  .board { color: var(--ink); text-decoration: none; } .bt { font-weight: 800; font-size: 20px; } .bt em { font-style: normal; font-weight: 400; font-size: 15px; color: var(--slate); margin-left: 4px; }
-  .board .gtag { transform: none; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; padding-right: 44px; }
-  .board .k, .board .a { grid-column: 1 / -1; } .board .a { font-size: 14px; color: var(--knot); font-weight: 600; } .board .v { font-size: 20px; } .board .w { font-size: 15px; font-weight: 700; }
-  .ex { font-weight: 700; color: var(--cobalt); text-decoration: underline; padding: 4px 0; }
-  .try { background: var(--mist); border-radius: 14px; padding: 20px 18px; min-width: 0; } .try .bt { margin: 0 0 10px; } .small0 { font-size: 14px; color: var(--slate); margin: 0; }
-  .tchips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tc { font: inherit; font-size: 15px; padding: 9px 13px; min-height: 44px; border: 1.5px solid var(--slate); border-radius: 6px 16px 16px 6px; background: var(--paper); color: var(--ink); cursor: pointer; text-align: left; }
-  .tc[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); } .tc:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .tout { background: var(--paper); border: 2px solid var(--accent); border-radius: 6px 20px 20px 6px; padding: 12px 16px; margin: 14px 0 10px; min-height: 222px; }
-  .tout strong { display: block; font-size: 24px; color: var(--accent); letter-spacing: -0.02em; }
-  #tb { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 8px; } .try :global(#tb li) { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 15px; }
-  .try :global(.m) { grid-column: 1 / -1; grid-row: 2; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; } .try :global(.m i) { display: block; height: 100%; background: var(--knot); }
-  #tc { margin: 0; font-weight: 700; }
+  .hero { background: var(--stage); margin: -40px calc(50% - 50vw) 0; padding: 20px 0 30px; }
+  .hin { max-width: var(--measure); margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 24px; align-content: center; }
+  .say, .tout, .tchips, .cta { grid-column: 1; }
+  .boj { grid-column: 2; grid-row: 1 / span 4; width: 100%; height: 100%; min-height: 440px; display: block; }
+  .say h1 { margin: 24px 0 10px; } .say .lead { color: var(--ink); font-size: 18px; line-height: 1.5; margin: 0; }
+  .tchips { margin-top: 22px; } .tout { margin: 20px 0 0; } .tout strong { display: block; font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1.15; } .tout p { margin: 2px 0 0; font-size: 16px; }
+  .tchips { display: flex; flex-wrap: wrap; }
+  .tc { font: inherit; font-size: 16px; padding: 10px 14px; min-height: 46px; border: 0; background: var(--t); color: var(--ink); cursor: pointer; outline: 1.5px dashed transparent; outline-offset: -5px; }
+  .tc[aria-pressed='true'] { background: var(--c); color: var(--on); outline-color: currentColor; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .cta { justify-self: start; margin: 20px 0 8px; padding: 15px 28px; background: var(--ink); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; border-radius: 4px; }
+  .create { margin: 44px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+  legend { font-family: var(--display); font-size: 27px; margin-bottom: 12px; padding: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { position: relative; } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+  .chip span { display: block; padding: 11px 18px; background: var(--mist); border-radius: 4px; cursor: pointer; font-size: 17px; }
+  .chip input:checked + span { background: var(--accent); color: #fff; } .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .other { display: block; margin-top: 16px; font-weight: 600; }
+  .other input { font: inherit; font-weight: 400; padding: 10px 2px; border: 0; border-bottom: 2px solid var(--slate); margin-left: 8px; width: 12em; max-width: 60%; background: none; border-radius: 0; } .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
+  button.primary { font-family: var(--display); font-size: 22px; padding: 16px 24px; border-radius: 4px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; } button.primary:disabled { opacity: 0.6; }
+  .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; } .err:empty { display: none; } .small { font-size: 15px; margin: 10px 0 0; }
+  /* 이어 붙인 세 조각 */
+  .quilt { display: grid; grid-template-columns: 7fr 5fr; grid-template-rows: auto auto; text-decoration: none; }
+  .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
+  .patch.q1 { grid-row: 1 / span 2; grid-column: 2; background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .patch .v { font-family: var(--display); font-size: 30px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 14px; margin-top: auto; padding-top: 14px; }
+  .steps { list-style: none; padding: 0; margin: 44px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; } .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; } .steps span { display: block; color: var(--slate); font-size: 16px; }
+  .sw { display: inline-block; width: 16px; height: 16px; background: var(--c); margin-right: 9px; vertical-align: -1px; }
+  .grp { border-top: 1px solid var(--rule); } .grp summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 18px; }
+  .gifts { list-style: none; padding: 0; margin: 0 0 16px; } .gifts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; align-items: baseline; }
+  .gifts .ct { font-weight: 700; font-size: 17px; } .gifts .cq { font-weight: 700; white-space: nowrap; } .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; } .gifts .brands a { color: var(--slate); }
   .cl { font-style: normal; color: var(--knot); white-space: nowrap; }
-  .when { color: var(--accent); font-weight: 800; margin: 0 0 8px; font-size: 17px; }
-  @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) {
+    .hero { padding: 0 0 26px; } .hin { grid-template-columns: minmax(0, 1fr); } .say h1 { margin: 10px 0 6px; font-size: 37px; } .say .lead { font-size: 16px; }
+    .boj { grid-column: 1; grid-row: auto; height: 262px; min-height: 0; } .tout { margin: 0; text-align: center; } .tout strong { font-size: 34px; }
+    .tchips { flex-wrap: nowrap; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px; scrollbar-width: none; } .tc { flex: none; } .cta { justify-self: stretch; text-align: center; margin: 16px 0 0; }
+    .steps { grid-template-columns: 1fr; gap: 16px; } .patch { padding: 20px 18px; } .patch .v { font-size: 25px; }
+  }
 </style>

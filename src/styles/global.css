@@ -1,25 +1,31 @@
 @import url('/fonts/pretendard.css');
+@import '@fontsource/do-hyeon/korean-400.css';
+@import '@fontsource/do-hyeon/latin-400.css';
 :root {
-  /* 보자기: 한지 미색 바탕, 먹색 글자, 홍색 하나 */
-  --paper: #fffdf9; --bg: #f8f4ec; --mist: #f1eadd; --ink: #211b16; --slate: #5c5148;
-  --accent: #a8321c; --cobalt: var(--accent); --rule: #e0d5c4; --hollow: #c9bba6; --knot: #1f5c4a;
-  --measure: 880px;
+  /* 조각보: 흰 모시 바탕에 쪽(파랑), 치자(노랑), 옥(초록), 홍화(분홍). 네 색은 단서 묶음을 뜻한다 */
+  --paper: #fff; --bg: #fff; --mist: #e8f1f1; --stage: #cfe5e4; --ink: #1b2048; --slate: #535a7b;
+  --accent: #2f4da0; --cobalt: var(--accent); --rule: #d5dde8; --hollow: #aeb8cc; --knot: #1b6d5f; --hong: #c22f5c;
+  --display: 'Do Hyeon', 'Pretendard Variable', sans-serif;
+  --measure: 960px;
 }
+/* 묶음 색: c 진한 조각, on 그 위 글자, t 옅은 조각 */
+.g0 { --c: #2f4da0; --on: #fff; --t: #dde7f7; } .g1 { --c: #f2b632; --on: #1b2048; --t: #fcefc9; }
+.g2 { --c: #26796a; --on: #fff; --t: #d8ede7; } .g3 { --c: #c93a66; --on: #fff; --t: #fbe0e7; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
-  font-size: 17px; line-height: 1.6; font-feature-settings: 'tnum'; word-break: keep-all; overflow-wrap: anywhere;
+  font-size: 17px; line-height: 1.6; font-feature-settings: 'tnum'; word-break: keep-all; overflow-wrap: anywhere; overflow-x: clip;
 }
 a { color: var(--cobalt); text-underline-offset: 3px; }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; border-radius: 2px; }
 .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 20px; }
-header.site { padding: 20px 0; border-bottom: 1px solid var(--rule); }
+header.site { padding: 14px 0; }
 header.site a { color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -0.01em; }
 main { padding: 40px 0 64px; }
-h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.2; letter-spacing: -0.025em; margin: 0 0 16px; font-weight: 750; }
-h2 { font-size: 22px; letter-spacing: -0.015em; margin: 48px 0 8px; }
+h1 { font-family: var(--display); font-size: clamp(34px, 6vw, 56px); line-height: 1.16; letter-spacing: -0.01em; margin: 0 0 16px; font-weight: 400; }
+h2 { font-family: var(--display); font-size: 27px; line-height: 1.25; margin: 56px 0 10px; font-weight: 400; }
 h3 { font-size: 17px; margin: 28px 0 8px; }
 p.lead { font-size: 19px; color: var(--slate); max-width: 38em; margin: 0 0 8px; }
 .muted { color: var(--slate); font-size: 15px; }
@@ -67,7 +73,7 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px
 td.brand > a:first-child { color: var(--ink); font-weight: 650; text-decoration: none; }
 td.brand > a:first-child:hover { color: var(--cobalt); text-decoration: underline; }
 td.brand a.gr { color: var(--slate); }
-.logo { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 25px; } header.site .logo { font-weight: 400; }
 .logo svg { width: 26px; height: 26px; }
 .logo .dots { gap: 3px; }
 .logo .dot { width: 8px; height: 8px; border-width: 1.5px; }
@@ -76,7 +82,7 @@ td.brand a.gr { color: var(--slate); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0 4px; padding: 0; list-style: none; font-size: 14px; color: var(--slate); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .legend b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mist); color: var(--ink); font-size: 12px; }
-.badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 3px; background: #fff1d6; color: #6b4100; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 3px; background: #fcefc9; color: #6b4100; font-size: 12px; font-weight: 600; vertical-align: 2px; }
 details.more summary { cursor: pointer; padding: 12px 0; color: var(--cobalt); font-weight: 600; }
 @media (max-width: 720px) {
   table.ballot { min-width: 0; table-layout: auto; }

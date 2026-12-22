@@ -64,10 +64,11 @@ tests/                   단위 테스트
 - 기획·코드·문구: 사람이 방향(선물 나누기, 보자기 디자인, 부모님 세대 화면)을 정하고 Claude Code(Anthropic)와 함께 작성했습니다. 아이디어는 여러 AI 에이전트가 근거를 들어 토론한 뒤 사람이 골랐고, 화면은 만드는 세션과 검토하는 세션을 나눠 여러 번 고쳤습니다.
 - 데이터: GenRank.com API(빌드할 때 한 번 받아 저장).
 - 선물 방 서버: Supabase(Postgres 함수, RLS). 호스팅: Vercel.
-- 공유 그림: satori, resvg. 글꼴: Pretendard.
+- 공유 그림: satori, resvg. 글꼴: Pretendard, Do Hyeon. 보자기 화면은 라이브러리 없이 WebGL로 직접 그립니다(`src/scripts/bojagi.ts`).
 
 ## 라이선스와 글꼴
 
 - 코드: MIT (`LICENSE`).
 - 데이터: GenRank.com 이용약관(Data license)에 따라 출처를 표기해 사용합니다.
+- 제목 글꼴: [Do Hyeon](https://github.com/fontsource/font-files/tree/main/fonts/google/do-hyeon), SIL Open Font License 1.1 (`@fontsource/do-hyeon`).
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`).

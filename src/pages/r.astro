@@ -70,19 +70,19 @@ const BUDGETS = [
 
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
-      <h2>눈치챈 것 몰래 적기</h2>
-      <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수, 첫 번째 단서가 겹친 수만 보여요). 다만 가족이 두세 명이면 짐작될 수 있어요.</p>
-
-      <div class="step">
-        <label for="nick" class="q"><span class="n">1</span>가족이 알아볼 이름</label>
+      <ol class="prog" aria-label="진행 단계"><li data-p="1">이름</li><li data-p="2">단서</li><li data-p="3">예산</li></ol>
+      <div class="step" data-step="1">
+        <label for="nick" class="q">가족이 알아볼 이름을 적어 주세요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
+        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수, 첫 번째 단서가 겹친 수만 보여요). 다만 가족이 두세 명이면 짐작될 수 있어요.</p>
       </div>
 
-      <fieldset class="step">
-        <legend class="q"><span class="n">2</span><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
+      <fieldset class="step" data-step="2" hidden>
+        <legend class="q" tabindex="-1"><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
         <p class="muted small">마음 쓰이는 순서로 3개에서 5개. 다시 누르면 빠져요.</p>
-        {CLUE_GROUPS.map((gr) => (
-          <div class="cg" role="group" aria-label={gr}>
+        <nav class="tabs" aria-label="단서 묶음">{CLUE_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i}`} data-t={i}>{gr}<b></b></a>)}</nav>
+        {CLUE_GROUPS.map((gr, i) => (
+          <div class={`cg g${i}`} id={`cg${i}`} role="group" aria-label={gr}>
             <p class="cgt" aria-hidden="true">{gr}</p>
             <div class="picks">
               {clues.filter((c) => c.group === gr).map((c) => (
@@ -95,8 +95,8 @@ const BUDGETS = [
         ))}
       </fieldset>
 
-      <fieldset class="step">
-        <legend class="q"><span class="n">3</span>이번 선물에 쓸 수 있는 돈</legend>
+      <fieldset class="step" data-step="3" hidden>
+        <legend class="q" tabindex="-1">이번 선물에 얼마까지 쓸 수 있어요?</legend>
         <p class="muted small">단서와 안 맞아도 괜찮아요. 누른 가족 모두에게 비싼 단서는 예산이 맞는 다른 가족에게 넘어갈 수 있어요.</p>
         <div class="chips">
           {BUDGETS.map((b, i) => (
@@ -105,11 +105,12 @@ const BUDGETS = [
         </div>
       </fieldset>
 
-      <p class="consent small">이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
+      <p class="consent small" data-step="3" hidden>이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
       <div class="bar">
         <p id="err" class="err" role="alert"></p>
+        <div class="tray" id="tray" aria-hidden="true"></div>
         <p class="order" id="order" aria-live="polite"></p>
-        <div class="row"><button type="submit" class="primary big" id="go">다 골랐어요</button><button type="button" id="cancel" class="ghost" hidden>고치기 취소</button></div>
+        <div class="row"><button type="button" id="back" class="ghost" hidden>이전</button><button type="submit" class="primary big" id="go">다음</button><button type="button" id="cancel" class="ghost" hidden>고치기 취소</button></div>
       </div>
     </form>
 
@@ -122,7 +123,7 @@ const BUDGETS = [
     </div>
   </section>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, legacy }}>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, legacy, GROUPS: CLUE_GROUPS }}>
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     // 예시 방(?demo=1): 서버에 묻지 않고 가상 가족의 결과를 같은 화면으로 보여 준다
@@ -153,6 +154,7 @@ const BUDGETS = [
     const link = `${location.origin}/r?id=${room}`;
     const byKey = Object.fromEntries(clues.map((g) => [g.key, g]));
     const labelOf = (k) => (byKey[k] ? byKey[k].label : legacy[k] || k);
+    const gOf = (k) => `g${byKey[k] ? GROUPS.indexOf(byKey[k].group) : 0}`;
     const nim = (n) => (n.endsWith('님') ? n : `${n}님`);
     // 받침에 맞는 조사: josa('와인', '은', '는') → '와인은'
     const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
@@ -218,10 +220,19 @@ const BUDGETS = [
         $('nick').value = me.nickname; order = me.ranking.filter((k) => byKey[k]);
         const i = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => Number(r.dataset.lo) === me.lo);
         if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
-        $('go').textContent = '고친 내용 저장';
         $('cancel').hidden = false;
       } else if (!order.length) loadDraft();
-      refreshPicks();
+      refreshPicks(); goStep(1, false);
+    }
+    // 한 화면에 질문 하나씩
+    let step = 1;
+    function goStep(n, focus = true) {
+      step = n; $('err').textContent = '';
+      document.querySelectorAll('#join [data-step]').forEach((x) => { x.hidden = Number(x.dataset.step) !== n; });
+      document.querySelectorAll('.prog li').forEach((x) => { const p = Number(x.dataset.p); x.className = p < n ? 'did' : p === n ? 'now' : ''; if (p === n) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); });
+      $('back').hidden = n === 1; $('tray').hidden = n !== 2; $('order').hidden = n !== 2;
+      $('go').textContent = n < 3 ? '다음' : editing ? '고친 내용 저장' : '다 골랐어요';
+      if (focus) { $('join').scrollIntoView({ block: 'start' }); (n === 1 ? $('nick') : document.querySelector(`#join [data-step="${n}"] legend`)).focus({ preventScroll: true }); }
     }
 
     // 네이버 쇼핑 검색을 내 예산 상한까지로 열어 준다(하한을 걸면 싼 제품이 통째로 빠져 빈 화면이 나온다)
@@ -282,11 +293,11 @@ const BUDGETS = [
       const nb = rows.filter((r) => r.bought).length;
       const before = dup.length ? `<p class="beforeafter">각자 첫 번째 단서대로 샀다면 <strong>${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
       return `<h3>우리 가족 나눈 결과</h3>${before}
-        <ul class="fam">${rows.map((r) => `<li><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>${effect}
+        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>${effect}
         <p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
-        <details class="fd"><summary>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">단서 ${found.length}개 모두 보기</span></summary>
-        <ul class="found">${found.map((f) => `<li class="${given[f.key] ? 'got' : ''}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
-        <p class="small muted">누가 눌렀는지는 나오지 않아요. 굵은 건 이번에 선물로 챙기는 것, 나머지는 다음 기회에 써먹기 좋은 단서예요.</p></details>
+        <h3>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">조각 ${found.length}개</span></h3>
+        <ul class="found">${found.map((f) => `<li class="${gOf(f.key)}${given[f.key] ? ' got' : ''}" style="flex-grow:${f.n}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
+        <p class="small muted">누가 눌렀는지는 나오지 않아요. 진한 조각은 이번에 선물로 챙기는 것, 옅은 조각은 다음 기회에 써먹기 좋은 단서예요.</p>
         <button type="button" class="primary" id="famimg">결과 그림으로 단톡방에 보내기</button>`;
     }
     // 가족 결과를 그림(PNG)으로 만든다. 브라우저 안에서만 그리고 서버로 보내지 않는다.
@@ -297,31 +308,29 @@ const BUDGETS = [
       const src = 'AI 답변 데이터: GenRank.com', site = `pickbox · ${location.host}`;
       // 글꼴이 글자 묶음별로 나뉘어 있어, 실제로 그릴 글자를 넘겨 미리 받는다
       const chars = head + sub + src + site + '담당“”' + rows.map((r) => r.nickname + labelOf(r.pick) + says(r) + ai(r)).join('');
-      try { await Promise.all([400, 700].map((wt) => document.fonts.load(`${wt} 40px "Pretendard Variable"`, chars))); } catch {}
+      try { await Promise.all([400, 700].map((wt) => document.fonts.load(`${wt} 40px "Pretendard Variable"`, chars)).concat(document.fonts.load('400 40px "Do Hyeon"', chars))); } catch {}
       const W = 1080, row = 212, H = 330 + rows.length * row + 130;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d'), F = (wt, px) => `${wt} ${px}px "Pretendard Variable", sans-serif`;
       const fit = (t, wt, px, max) => { do { x.font = F(wt, px); px -= 2; } while (x.measureText(t).width > max && px > 18); x.fillText(t, x._x, x._y); };
       const put = (t, wt, px, max, X, Y) => { x._x = X; x._y = Y; fit(t, wt, px, max); };
-      x.fillStyle = '#f8f4ec'; x.fillRect(0, 0, W, H);
-      // 맨 위 조각보 띠
-      const cols = ['#a8321c', '#e0a458', '#1f5c4a', '#f1eadd', '#c9bba6', '#7d2a1a'];
-      for (let i = 0, X = 0; X < W; i++) { const ww = [96, 150, 72, 120, 54][i % 5]; x.fillStyle = cols[(i * 2 + (i > 5 ? 1 : 0)) % 6]; x.fillRect(X, 0, ww, 34); x.fillStyle = cols[(i * 2 + 3) % 6]; x.fillRect(X, 34, ww, 22); X += ww; }
-      x.fillStyle = '#211b16'; put(head, 700, 68, W - 144, 72, 176);
-      x.fillStyle = '#5c5148'; put(sub, 400, 34, W - 144, 72, 236);
+      const D = (px) => `400 ${px}px "Do Hyeon", "Pretendard Variable", sans-serif`;
+      const big = (t, px, max, X, Y) => { do { x.font = D(px); px -= 2; } while (x.measureText(t).width > max && px > 24); x.fillText(t, X, Y); };
+      const tone = [['#2f4da0', '#ffffff'], ['#f2b632', '#1b2048'], ['#26796a', '#ffffff'], ['#c93a66', '#ffffff']];
+      x.fillStyle = '#cfe5e4'; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#1b2048'; big(head, 92, W - 144, 72, 164); put(sub, 400, 34, W - 144, 72, 226);
+      // 한 사람이 조각 하나: 이어 붙이고 솔기를 박는다
       rows.forEach((r, i) => {
-        const y = 286 + i * row;
-        x.fillStyle = '#fffdf9'; x.strokeStyle = '#211b16'; x.lineWidth = 3;
-        x.beginPath(); x.roundRect(72, y, W - 144, 184, [10, 70, 70, 10]); x.fill(); x.stroke();
-        x.beginPath(); x.arc(W - 124, y + 92, 13, 0, Math.PI * 2); x.stroke();
-        x.fillStyle = '#5c5148'; put(says(r), 400, 32, W - 330, 108, y + 56);
-        x.fillStyle = '#a8321c'; put(labelOf(r.pick), 700, 46, 480, 108, y + 116);
-        x.fillStyle = '#211b16'; x.textAlign = 'right'; put(`${r.nickname} 담당`, 700, 32, 280, W - 164, y + 114); x.textAlign = 'left';
-        x.fillStyle = '#1f5c4a'; put(ai(r), 400, 28, W - 330, 108, y + 160);
+        const y = 286 + i * row, k = [0.62, 0.5, 0.56][i % 3] * (W - 144), [bg, fg] = tone[Number(gOf(r.pick)[1])], flip = i % 2;
+        x.fillStyle = bg; x.fillRect(72, y, W - 144, row);
+        x.fillStyle = flip ? 'rgba(255,255,255,.14)' : 'rgba(20,24,60,.1)'; x.fillRect(72 + k, y, W - 144 - k, row);
+        x.strokeStyle = fg; x.globalAlpha = 0.6; x.lineWidth = 2.5; x.setLineDash([11, 9]); x.strokeRect(84, y + 12, W - 168, row - 24); x.setLineDash([]); x.globalAlpha = 1;
+        x.fillStyle = fg; put(says(r), 400, 32, W - 230, 112, y + 62); big(labelOf(r.pick), 64, 540, 112, y + 128);
+        x.textAlign = 'right'; put(`${r.nickname} 담당`, 700, 34, 280, W - 112, y + 126); x.textAlign = 'left';
+        put(ai(r), 400, 28, W - 230, 112, y + 176);
       });
-      x.strokeStyle = '#211b16'; x.lineWidth = 2; x.beginPath(); x.moveTo(72, H - 96); x.lineTo(W - 72, H - 96); x.stroke();
-      x.fillStyle = '#a8321c'; put(site, 700, 28, 560, 72, H - 46);
-      x.fillStyle = '#5c5148'; x.textAlign = 'right'; put(src, 400, 26, 400, W - 72, H - 46);
+      x.fillStyle = '#1b2048'; put(site, 700, 28, 560, 72, H - 46);
+      x.textAlign = 'right'; put(src, 400, 26, 400, W - 72, H - 46);
       return new Promise((res) => cv.toBlob(res, 'image/png'));
     }
     async function sendFamImage() {
@@ -354,7 +363,7 @@ const BUDGETS = [
           <p>방장이 나누면 단톡방 링크를 다시 눌러 확인해 주세요.</p>
           <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
           <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
-        $('edit').addEventListener('click', () => { editing = true; showForm(); $('nick').focus(); });
+        $('edit').addEventListener('click', () => { editing = true; showForm(); goStep(1); });
         $('leave').addEventListener('click', async () => {
           if (!confirm('참여를 취소할까요? 누른 단서가 지워져요.')) return;
           try { await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) }); }
@@ -367,8 +376,9 @@ const BUDGETS = [
       const rank = me.ranking.indexOf(me.pick);
       const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당</p>
-        <div class="tag${seen ? ' open' : ''}" id="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(labelOf(me.pick))}</span>
-          <button type="button" class="cover" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button></div>
+        <div class="gift ${gOf(me.pick)}"><canvas id="boj" class="boj" aria-hidden="true"></canvas>
+          <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
+          <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
         ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}
         <p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산이면 저렴한 쪽에서 골라야 해요' : ''}</p>
@@ -396,11 +406,17 @@ const BUDGETS = [
         btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요';
         showFam();
       });
-      if (!seen) $('reveal').addEventListener('click', () => {
-        localStorage.setItem(seenKey, '1');
-        $('tag').classList.add('open', 'opening'); $('reveal').hidden = true; $('detail').hidden = false;
-        $('tag').setAttribute('tabindex', '-1'); $('tag').focus();
-      });
+      let boj = null; const hot = g ? GROUPS.indexOf(g.group) : 0;
+      const mount = () => { if ($('boj')) boj = window.pbBojagi($('boj'), { t: seen ? 1 : 0, hot }); };
+      if (window.pbBojagi) mount(); else addEventListener('pb-bojagi', mount, { once: true });
+      const reveal = async () => {
+        if ($('reveal').disabled) return;
+        localStorage.setItem(seenKey, '1'); $('reveal').disabled = true;
+        if (boj) await boj.open(1700); // 매듭이 풀리는 동안은 이름을 가려 둔다
+        $('reveal').hidden = true; $('tag').hidden = false; $('tag').classList.add('opening'); $('detail').hidden = false;
+        $('tag').setAttribute('tabindex', '-1'); $('tag').focus({ preventScroll: true });
+      };
+      if (!seen) { $('reveal').addEventListener('click', reveal); $('boj').addEventListener('click', reveal); }
     }
 
     function budget() {
@@ -430,6 +446,8 @@ const BUDGETS = [
         b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}번째, ` : ''}${b.dataset.text}`);
         b.disabled = i < 0 && order.length >= 5;
       });
+      $('tray').innerHTML = [0, 1, 2, 3, 4].map((i) => `<i class="${order[i] ? `${gOf(order[i])} on` : ''}">${order[i] ? i + 1 : ''}</i>`).join('');
+      document.querySelectorAll('.tabs a').forEach((a) => { const n = order.filter((k) => gOf(k) === `g${a.dataset.t}`).length; a.querySelector('b').textContent = n || ''; });
       if (order.length >= 3 || !order.length) $('err').textContent = '';
       $('order').textContent = order.length ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}` : '';
     }
@@ -438,19 +456,27 @@ const BUDGETS = [
       if (i >= 0) order.splice(i, 1); else order.push(k);
       refreshPicks(); saveDraft();
     }));
+    $('back').addEventListener('click', () => goStep(step - 1));
+    // 묶음 탭: 누르면 그 묶음으로, 내리면 지금 보는 묶음에 표시
+    const tabs = [...document.querySelectorAll('.tabs a')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tabs.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const c = $(`cg${a.dataset.t}`); c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); c.querySelector('.pick:not(:disabled)')?.focus({ preventScroll: true }); }));
+    const spy = () => { if (step !== 2) return; let on = 0; tabs.forEach((_, i) => { if ($(`cg${i}`).getBoundingClientRect().top < 160) on = i; }); tabs.forEach((a, i) => { if (i === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
+    addEventListener('scroll', spy, { passive: true }); spy();
     $('nick').addEventListener('input', () => { $('err').textContent = ''; saveDraft(); });
     document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', saveDraft));
     $('join').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nick = $('nick').value.trim();
-      if (!nick) { $('err').textContent = '이름을 넣어 주세요.'; $('nick').focus(); return; }
-      if (order.length < 3) { $('err').textContent = '단서를 3개 이상 눌러 주세요.'; document.querySelector('.pick').focus(); return; }
+      if (!nick) { if (step !== 1) goStep(1); $('err').textContent = '이름을 넣어 주세요.'; $('nick').focus(); return; }
+      if (step === 1) { goStep(2); return; }
+      if (order.length < 3) { if (step !== 2) goStep(2); $('err').textContent = '단서를 3개 이상 눌러 주세요.'; return; }
+      if (step === 2) { goStep(3); return; }
       const [lo, hi] = budget();
       $('err').textContent = ''; $('go').disabled = true;
       try {
         if (me && editing) await rpc('pb_update', { p_room: room, p_token: localStorage.getItem(meKey), p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi });
         else { const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi }); localStorage.setItem(meKey, r.token); sessionStorage.removeItem(draftKey); }
-        editing = false; $('cancel').hidden = true; $('go').textContent = '다 골랐어요'; await load(true);
+        editing = false; $('cancel').hidden = true; await load(true);
       } catch (err) {
         const m = err.message || '';
         $('err').textContent = /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
@@ -475,7 +501,7 @@ const BUDGETS = [
       if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));
       copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
     });
-    $('cancel').addEventListener('click', () => { editing = false; $('cancel').hidden = true; $('go').textContent = '다 골랐어요'; load(true); });
+    $('cancel').addEventListener('click', () => { editing = false; $('cancel').hidden = true; load(true); });
     $('ownlink').addEventListener('click', () => {
       const p = new URLSearchParams({ o: localStorage.getItem(ownKey) });
       if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
@@ -509,92 +535,65 @@ const BUDGETS = [
   </script>
 </Base>
 
+<script>
+  import { mountBojagi } from '../scripts/bojagi';
+  (window as any).pbBojagi = mountBojagi; dispatchEvent(new Event('pb-bojagi'));
+</script>
+
 <style is:global>
-  .kicker { color: var(--cobalt); font-weight: 700; margin: 0 0 4px; font-size: 16px; }
   .status { font-size: 18px; margin: 0; }
-  .panel { background: var(--paper); border: 1.5px solid var(--rule); padding: 20px; border-radius: 14px; margin: 24px 0; }
-  #join.panel, #mine.panel { border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--mist); }
-  .panel h2 { margin-top: 0; }
-  .share p, .owner p { margin: 0 0 12px; }
+  .panel { margin: 32px 0; } .panel h2 { margin-top: 0; }
+  .owner, .share { background: var(--mist); padding: 22px 20px; border-radius: 4px; } .share p, .owner p { margin: 0 0 12px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  #room button, .btn { font: inherit; font-size: 17px; padding: 12px 18px; border-radius: 8px; border: 1.5px solid var(--slate); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
-  #room .primary, .btn.primary { background: var(--cobalt); color: #fff; border-color: var(--cobalt); font-weight: 700; }
-  #room .big { font-size: 19px; padding: 15px 24px; width: 100%; max-width: 360px; }
-  #room .ghost { background: transparent; color: var(--ink); border-color: var(--slate); }
-  #room .danger { background: transparent; color: var(--accent); border-color: var(--accent); }
-  .notice { background: var(--mist); border: 0; border-left: 4px solid var(--accent); border-radius: 4px; padding: 12px 14px; margin: 0 0 12px; }
-  .notice p { margin: 0; }
-  #demobar { margin-top: 16px; }
-  .who { font-weight: 700; margin: 20px 0 8px; }
-  #donewrap { margin-top: 16px; }
-  #room .linkish { border: 0; padding: 10px 0; display: inline-block; background: none; color: var(--cobalt); text-decoration: underline; font-size: inherit; }
-  #room button:disabled { opacity: 0.55; cursor: not-allowed; }
-  .step { border: 0; padding: 0; margin: 0 0 24px; }
-  .q { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; margin-bottom: 10px; }
-  .q .n { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex: none; }
-  #nick { font: inherit; font-size: 19px; padding: 12px 14px; border: 1.5px solid var(--slate); border-radius: 8px; width: 100%; max-width: 320px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { position: relative; }
-  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
-  .chip span { display: inline-block; padding: 11px 16px; border-radius: 6px 16px 16px 6px; background: var(--paper); border: 1.5px solid var(--slate); cursor: pointer; font-size: 17px; }
-  .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
-  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
-  .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 1.5px solid var(--slate); border-radius: 8px; background: var(--paper); }
-  .ask { background: var(--paper); border: 1.5px solid var(--knot); border-radius: 10px; padding: 4px 16px 8px; margin: 16px 0; }
-  .beforeafter { background: #fbeee9; border-left: 4px solid var(--accent); padding: 10px 14px; margin: 8px 0; }
-  #bought[aria-pressed="true"] { background: var(--knot); color: #fff; border-color: var(--knot); }
-  .aibadge { display: inline-block; background: var(--knot); color: #fff; font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
-  .cg { margin: 0 0 16px; } .cgt { margin: 0 0 6px; font-weight: 700; color: var(--knot); font-size: 16px; }
-  #room .pick { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 12px 12px 12px 16px; min-height: 52px; border: 1.5px solid var(--hollow); border-radius: 6px 18px 18px 6px; background: var(--paper); }
-  .pick .lbl { font-size: 17px; line-height: 1.35; }
-  .pick .no { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--slate); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
-  .pick[aria-pressed='false'] .no { width: 12px; height: 12px; margin-right: 7px; }
-  #room .pick[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: #fbeee9; }
-  .pick[aria-pressed='true'] .lbl { font-weight: 700; }
-  .pick[aria-pressed='true'] .no { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .clue { font-size: 20px; font-weight: 700; margin: 8px 0 4px; } #votes { display: block; color: var(--knot); font-size: 17px; }
-  .cl { color: var(--knot); font-weight: 700; margin: 4px 0; }
-  .fd summary { cursor: pointer; font-weight: 700; font-size: 18px; padding: 12px 0; }
-  .mine-c { margin: 4px 0 16px; padding-left: 1.4em; } .mine-c li { margin: 4px 0; }
-  .found { list-style: none; padding: 0; margin: 0; } .found li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--rule); color: var(--slate); }
-  .found li.got { color: var(--ink); font-weight: 700; } .fcnt { flex: none; color: var(--knot); }
-  .nw { white-space: nowrap; }
-  #ownermsg:empty, #assignhint:empty { display: none; }
-  #assignhint { margin-top: 8px; }
-  .tag:not(.open)::before { background: var(--bg); border-color: #fff; }
-  #room .primary:disabled { background: var(--mist); color: var(--slate); border-color: var(--rule); opacity: 1; }
-  .bar { position: sticky; bottom: 0; background: var(--paper); border-top: 1.5px solid var(--rule); margin: 0 -20px; padding: 10px 20px 14px; z-index: 3; }
-  .bar .err { margin: 0 0 6px; min-height: 0; } .bar .err:empty { display: none; }
-  .pick, .chip input, #nick, .consent a { scroll-margin-bottom: 150px; }
-  .order { font-weight: 700; margin: 0 0 8px; } .order:empty { display: none; }
-  .consent { color: var(--slate); }
-  .err { color: var(--accent); min-height: 1em; font-weight: 700; }
-  .small { font-size: 15px; }
-  .linkbox { font: inherit; width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--slate); border-radius: 6px; }
-  .tag { display: inline-flex; flex-direction: column; border: 2px solid var(--accent); overflow: hidden; min-width: 240px; border-radius: 6px 22px 22px 6px; padding: 14px 28px 16px 20px; margin: 4px 0 12px; position: relative; background: var(--paper); }
-  .tag::before { content: ''; position: absolute; right: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--accent); z-index: 2; }
-  .tag-v { color: var(--accent); }
-  #room .tag .cover { position: absolute; inset: 0; border: 0; border-radius: 0; background: var(--accent); color: #fff; font-weight: 800; font-size: 19px; z-index: 1; background-image: repeating-linear-gradient(45deg, transparent 0 14px, rgba(255,255,255,.08) 14px 28px); }
-  .tag.opening { animation: tagin .5s ease-out; }
-  @keyframes tagin { from { transform: rotate(-4deg) scale(.96); } to { transform: none; } }
-  #tag:focus { outline: none; }
-  .tag-k { font-size: 14px; color: var(--slate); font-weight: 700; letter-spacing: 0.04em; }
-  .tag .tag-v { font-size: clamp(30px, 8vw, 44px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; padding-right: 18px; }
-  .panel h3 { margin: 20px 0 6px; }
-  .blist { list-style: none; padding: 0; margin: 0; }
-  .blist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
-  .blist .bn { font-weight: 700; font-size: 17px; }
-  .blist .bc { color: var(--slate); font-size: 14px; grid-column: 1; }
-  .blist .lk { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 14px; font-size: 15px; white-space: nowrap; }
-  .blist .lk a { padding: 12px 0; }
-  .blist.first li { border-bottom: 0; } .blist.first .bn { font-size: 21px; }
-  .blist.first li { display: block; padding-bottom: 0; } .blist.first .bn { display: block; } .blist.first .bc { font-size: 16px; }
-  .keep { margin-top: 8px; color: var(--slate); }
-  .fam { list-style: none; padding: 0; margin: 0; }
-  .fam li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 0; border-bottom: 1px dashed var(--rule); }
-  .fam .fb { grid-column: 2; grid-row: 2; color: var(--knot); font-weight: 700; } .fam .fc { grid-column: 1; grid-row: 2; color: var(--slate); } .fam .fn { font-weight: 700; }
-  .fam strong { color: var(--accent); }
-  #title:focus { outline: none; }
-  #mine :global(.plain) { background: var(--mist); border-radius: 10px; padding: 10px 14px; margin: 10px 0; } #mine :global(.plain span) { font-size: 15px; } #mine :global(.plain s) { color: var(--slate); margin-right: 6px; } #mine :global(.plain strong) { color: var(--accent); }
+  #room button, .btn { font: inherit; font-size: 17px; padding: 12px 18px; min-height: 48px; border-radius: 4px; border: 0; background: #d9e3f3; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  #room .primary, .btn.primary { background: var(--accent); color: #fff; font-weight: 700; }
+  #room .big { font-family: var(--display); font-weight: 400; font-size: 22px; padding: 14px 24px; flex: 1; max-width: 420px; }
+  #room .ghost { background: #e8edf5; } #room .danger { background: none; color: var(--hong); padding-left: 0; text-decoration: underline; }
+  #room .primary:disabled { background: #d5dde8; color: var(--slate); cursor: not-allowed; }
+  #room .linkish { padding: 10px 0; background: none; color: var(--accent); text-decoration: underline; font-size: inherit; }
+  .notice { background: #fcefc9; padding: 14px 16px; margin: 0 0 14px; } .notice p { margin: 0; } #demobar { margin-top: 18px; }
+  .who { font-weight: 700; margin: 20px 0 8px; } #donewrap { margin-top: 16px; }
+  .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 1.5px solid var(--slate); border-radius: 4px; background: #fff; }
+  .small { font-size: 15px; } .nw { white-space: nowrap; } #title:focus, #tag:focus, legend:focus { outline: none; }
+  .linkbox { font: inherit; width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--slate); border-radius: 4px; }
+  .keep { color: var(--slate); } .err { color: var(--hong); font-weight: 700; margin: 0; } .err:empty, #assignhint:empty { display: none; } #assignhint { margin-top: 8px; }
+  /* 고르기: 한 화면에 질문 하나 */
+  #join { scroll-margin-top: 12px; }
+  .prog { list-style: none; display: flex; padding: 0; margin: 0 0 26px; } .prog li { flex: 1; padding: 7px 12px; font-size: 14px; font-weight: 700; background: var(--mist); color: var(--slate); box-shadow: inset -2px 0 0 #fff; }
+  .prog li:nth-child(2) { flex: 1.7; } .prog li.did { background: #d8ede7; color: var(--knot); } .prog li.now { background: var(--accent); color: #fff; }
+  .step { border: 0; padding: 0; margin: 0 0 24px; min-width: 0; } .q { display: block; font-family: var(--display); font-size: clamp(28px, 7.4vw, 38px); line-height: 1.2; margin-bottom: 14px; padding: 0; }
+  #nick { font: inherit; font-size: 26px; font-weight: 700; padding: 10px 0; border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; width: 100%; max-width: 420px; background: none; margin-bottom: 14px; } #nick:focus { outline: 0; border-color: var(--accent); } #nick::placeholder { color: #7a819d; font-weight: 400; }
+  .tabs { position: sticky; top: 0; z-index: 4; display: flex; background: #fff; margin: 0 -20px 8px; padding: 6px 20px; overflow-x: auto; scrollbar-width: none; }
+  .tabs a { flex: 1 0 auto; text-align: center; padding: 11px 12px; font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; background: var(--t); white-space: nowrap; } .tabs a[aria-current] { background: var(--c); color: var(--on); } .tabs b { margin-left: 4px; }
+  .cg { scroll-margin-top: 66px; margin: 0 0 22px; } .cgt { margin: 14px 0 8px; font-weight: 700; font-size: 16px; }
+  .picks { display: grid; grid-template-columns: repeat(12, 1fr); }
+  #room .pick { grid-column: span 6; position: relative; text-align: left; border-radius: 0; background: var(--t); color: var(--ink); min-height: 88px; padding: 14px 36px 14px 16px; font-size: 17px; line-height: 1.35; display: flex; align-items: flex-start; box-shadow: inset 0 0 0 1px #fff; transition: background-color .15s, transform .15s; }
+  #room .pick:nth-child(4n+1), #room .pick:nth-child(4n) { grid-column: span 7; } #room .pick:nth-child(4n+2), #room .pick:nth-child(4n+3) { grid-column: span 5; } #room .pick:last-child:nth-child(odd) { grid-column: span 12; min-height: 64px; }
+  #room .pick[aria-pressed='true'] { background: var(--c); color: var(--on); font-weight: 700; } #room .pick[aria-pressed='true']::before { content: ''; position: absolute; inset: 6px; border: 1.5px dashed currentColor; opacity: .7; pointer-events: none; }
+  #room .pick:active { transform: scale(.98); } #room .pick:disabled { color: var(--slate); cursor: not-allowed; } #room .pick:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; z-index: 1; }
+  .pick .no { position: absolute; right: 15px; bottom: 9px; font-family: var(--display); font-size: 26px; font-weight: 400; line-height: 1; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0; } .chip { position: relative; } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+  .chip span { display: block; padding: 20px 16px; background: var(--mist); font-size: 18px; box-shadow: inset 0 0 0 1px #fff; cursor: pointer; } .chip input:checked + span { background: var(--accent); color: #fff; font-weight: 700; outline: 1.5px dashed rgba(255,255,255,.8); outline-offset: -7px; } .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .bar { position: sticky; bottom: 0; background: #fff; margin: 0 -20px; padding: 10px 20px 14px; z-index: 5; box-shadow: 0 -10px 14px -10px rgba(27,32,72,.22); } .bar .row { flex-wrap: nowrap; } .bar .err { margin: 0 0 6px; }
+  .tray { display: flex; margin-bottom: 6px; } .tray i { flex: 1; height: 26px; background: var(--mist); font: 400 18px/26px var(--display); text-align: center; box-shadow: inset 0 0 0 1px #fff; } .tray i.on { background: var(--c); color: var(--on); }
+  .order { font-weight: 700; font-size: 15px; margin: 0 0 8px; } .order:empty { display: none; }
+  .pick, .chip input, #nick, .consent a { scroll-margin-bottom: 170px; scroll-margin-top: 76px; } .consent { color: var(--slate); }
+  /* 내 담당: 보자기 */
+  .kicker { font-family: var(--display); font-size: 24px; margin: 0 0 8px; }
+  .gift { background: var(--stage); margin: 0 calc(50% - 50vw) 22px; padding: 6px 20px 26px; display: flex; flex-direction: column; align-items: center; }
+  .boj { width: min(100%, 460px); height: 320px; display: block; cursor: pointer; } #room .gift .big { flex: none; width: 100%; }
+  .tag-v { font-family: var(--display); font-size: clamp(42px, 12vw, 64px); line-height: 1.1; text-align: center; display: block; } .tag.opening { animation: tagin .45s cubic-bezier(.2, .9, .3, 1.15); } @keyframes tagin { from { transform: translateY(18px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  .clue { font-size: 20px; font-weight: 700; margin: 8px 0 4px; } #votes { display: block; color: var(--knot); font-size: 17px; } .cl { color: var(--knot); font-weight: 700; margin: 4px 0; }
+  .aibadge { display: inline-block; background: var(--knot); color: #fff; font-weight: 700; font-size: 14px; padding: 2px 8px; margin-right: 4px; }
+  .plain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; background: #d8ede7; padding: 14px 16px; margin: 14px 0; } .plain span { font-size: 15px; } .plain s { font-size: 19px; margin-right: 8px; } .plain strong { font-family: var(--display); font-weight: 400; font-size: 25px; }
+  .panel h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 34px 0 10px; } .panel h3 span { font-family: 'Pretendard Variable', sans-serif; }
+  .beforeafter { margin: 8px 0 14px; }
+  .fam { list-style: none; padding: 0; margin: 0; } .fam li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 14px 16px; background: var(--c); color: var(--on); box-shadow: inset 0 0 0 1px #fff; }
+  .fam .fn { font-weight: 700; } .fam strong { font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.2; text-align: right; } .fam .fc { grid-column: 1; grid-row: 2; } .fam .fb { grid-column: 2; grid-row: 2; font-weight: 700; text-align: right; }
+  .found { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; } .found li { flex: 1 1 42%; min-height: 76px; padding: 12px 14px; background: var(--t); box-shadow: inset 0 0 0 1px #fff; font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; justify-content: space-between; } .found li.got { background: var(--c); color: var(--on); font-weight: 700; } .fcnt { font-size: 14px; }
+  .ask { margin: 34px 0 20px; padding-top: 4px; border-top: 3px solid var(--ink); } .ask h3 { margin: 4px 0; } .fd summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 12px 0; }
+  .mine-c { margin: 4px 0 16px; padding-left: 1.4em; } .mine-c li { margin: 4px 0; } #bought[aria-pressed="true"] { background: var(--knot) !important; color: #fff !important; }
+  .blist { list-style: none; padding: 0; margin: 0; } .blist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
+  .blist .bn { font-weight: 700; font-size: 17px; } .blist .bc { color: var(--slate); font-size: 14px; grid-column: 1; } .blist .lk { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 14px; font-size: 15px; white-space: nowrap; } .blist .lk a { padding: 12px 0; }
+  .blist.first li { display: block; border: 0; padding-bottom: 0; } .blist.first .bn { display: block; font-size: 22px; } .blist.first .bc { font-size: 16px; }
 </style>
