@@ -31,7 +31,7 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물 방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에서 `supabase/migrations/`의 파일을 번호 순서대로(0001 → 0016) 실행합니다. Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0016을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (선택) 만료된 방 정리: Database → Extensions에서 `pg_cron`을 켜고 `select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 

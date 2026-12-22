@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { ALIAS, KO_NAME } from './gifts';
+import { genrankEntityUrl } from './links';
+import { shortModelName } from './models';
 import type { LoadedCategory } from './load';
 
 // "부모님에게서 눈치챈 것" 하나가 GenRank가 AI에게 물은 질문 하나로 이어진다.
@@ -8,7 +10,8 @@ export type ClueGroup = '몸과 잠' | '입맛' | '집안일' | '나들이와 �
 export interface ClueDef { key: string; group: ClueGroup; text: string; label: string; cat: string; q: string; min: number; max: number }
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
 export interface ClueBrand { name: string; slug: string; n: number; hits: number }
-export interface ClueView extends ClueDef { question: string; tries: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
+export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
+export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
 
 export const CLUES: ClueDef[] = [
   { key: 'c-neck', group: '몸과 잠', text: '목·어깨를 자주 주무르신다', label: '목·어깨 마사지기', cat: 'products-health-massage', q: 'health-massage-best-neck-shoulder', min: 50000, max: 200000 },
@@ -149,7 +152,25 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 1위와 같은 회사, 회사마다 두 번째 것은 뺀다.
     const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase(), few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set([maker(brands[0].name)]);
     const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
-    return { ...c, question: q.text, tries, from: d.from, to: d.to, brands, rare };
+    // 견줘 볼 둘: 1위보다 다른 이름을 더 자주 답한 AI가 있으면, 그런 AI가 가장 많은 이름 하나를 고른다
+    const topPer = by.get(brands[0].name)!.per, models = Object.keys(d.trials);
+    const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) > (topPer[m] ?? 0)).map((m) => shortModelName(m, m));
+    const r = list.slice(1).map((b) => ({ b, fans: fansOf(b.name) })).filter((x) => x.fans.length).sort((x, y) => y.fans.length - x.fans.length || y.b.hits - x.b.hits)[0];
+    const duel: Duel = { top: brands[0], steady: models.filter((m) => topPer[m] === d.trials[m]).length, ai: models.length, rival: r?.b, fans: r?.fans ?? [] };
+    return { ...c, question: q.text, tries, from: d.from, to: d.to, brands, rare, duel };
+}
+const escHtml = (s: string) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]!);
+/** AI마다 자주 답한 이름이 다를 때 견줘 볼 둘. 방, 혼자 고르기, 질문 페이지가 같은 글을 쓴다 */
+export function duelHtml({ duel: x, tries }: ClueView): string {
+  const link = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
+  const weekly = x.steady ? `AI ${x.ai}곳 중 ${x.steady}곳이 4주 내내 답했어요` : '4주 내내 답한 AI는 없어요';
+  if (!x.rival) return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 더 자주 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
+  return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 이 둘을 견줘 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 이쪽이 더 자주 나왔어요.</span></li></ul></div>`;
+}
+/** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
+export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {
+  const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
+  return views.map((c) => ({ c, hits: Object.values(all[c.q].brands.find((b) => b.slug === slug)?.by ?? {}).reduce((a, v) => a + v, 0) })).filter((x) => x.hits).sort((a, b) => b.hits - a.hits);
 }
 /** 나누기에 쓰는 "AI 답이 모이는 정도"(0~18): 위 3개가 답에 나온 횟수의 합 ÷ 4 */
 /** 브랜드 이름만으로 검색하면 다른 물건이 섞이므로(경동나비엔 → 보일러) 품목 말을 붙인다. */

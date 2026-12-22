@@ -3,12 +3,12 @@ import Base from '../layouts/Base.astro';
 import When from '../components/When.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/load';
-import { ties, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
+import { ties, duelHtml, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
 import { TOUCH } from '../lib/touch';
 import { giftImg } from '../lib/icons';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), gi = (g: string) => CLUE_GROUPS.indexOf(g as any);
-const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
+const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), duel: duelHtml(c), rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
@@ -60,6 +60,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   .sw i { flex: 0 0 54px; height: 30px; background: #fff; border: 2px solid var(--slate); border-radius: 4px; box-sizing: border-box; position: relative; } .sw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 2px; background: var(--slate); transition: transform .18s; } .sw input:checked + i { background: var(--accent); border-color: var(--accent); } .sw input:checked + i::after { transform: translateX(24px); background: #fff; } .sw input:focus-visible + i { outline: 3px solid var(--ink); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .sw i::after { transition: none; } }
   @media (min-width: 900px) { .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: start; margin-top: 22px; } .cols h2 { margin-top: 0 !important; } .cols .touch { grid-template-columns: 1fr; } }
   .near { background: var(--mist); padding: 16px 18px; } .near button { display: block; margin-top: 10px; background: #fff !important; }
+  .open button { font: inherit; font-size: 15px; font-weight: 700; margin: 6px 6px 0 0; padding: 10px 14px; min-height: 44px; border: 1.5px dashed var(--ink); border-radius: 4px; background: var(--mist); color: var(--ink); cursor: pointer; }
   .two-see { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; } .two-see span { background: var(--c); color: var(--on); padding: 16px; font-size: 18px; line-height: 1.4; outline: 1.5px dashed currentColor; outline-offset: -6px; } .two-see span:only-child { grid-column: 1 / -1; }
   .ans { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; margin: 26px 0; } .ans h3 { margin: 0 0 4px !important; } .ans .common { background: var(--mist); padding: 18px; align-self: start; } .ans .blist li { grid-template-columns: 1fr; } .ans .blist .lk { grid-column: 1; grid-row: auto; } .ans > :first-child li:first-child .bn { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; }
   .note { margin: 0; padding: 26px 22px; background: #fff; border: 1.5px dashed var(--slate); } .note label { display: block; font-weight: 700; margin-bottom: 8px; } .note textarea { width: 100%; font-family: var(--display); font-size: 25px; line-height: 1.45; border: 0; resize: vertical; color: var(--ink); background: none; min-height: 84px; padding: 4px; }

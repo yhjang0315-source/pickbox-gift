@@ -34,3 +34,8 @@ it('가족 결과가 개인별 1순위를 내려보내지 않는다', () => {
   const sql = readFileSync('supabase/migrations/0009_overlap_only.sql', 'utf8');
   expect(sql.split('function public.pb_overlap')[0]).not.toContain("'first'");
 });
+
+it('setup.sql은 migrations를 순서대로 모두 담는다', () => {
+  const dir = 'supabase/migrations', want = readdirSync(dir).sort().map((f) => `\n-- ${f}\n${readFileSync(`${dir}/${f}`, 'utf8')}`).join('');
+  expect(readFileSync('supabase/setup.sql', 'utf8').split('\n').slice(1).join('\n')).toBe(want);
+});

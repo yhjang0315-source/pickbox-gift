@@ -1,7 +1,7 @@
 // 혼자 쓰기: 서버에 아무것도 보내지 않고 이 화면에서 후보를 정한다. 고른 내용은 주소의 # 뒤에만 남는다.
 import { mountBojagi } from './bojagi';
 interface Brand { name: string; slug: string; n: number; hits: number }
-interface Item { key: string; g: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand[]; rare: Brand[]; ai: number; shop: string;
+interface Item { key: string; g: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand[]; duel: string; rare: Brand[]; ai: number; shop: string;
   ask: string; add: string; card: string; img: string; why?: string; pairs?: [string, string][]; on?: number[] | null; tag?: string }
 interface Occ { key: string; name: string; tag?: string; day: string | null }
 interface Cand { over: boolean; it: Item; from: string[]; cost: number; season: number }
@@ -12,8 +12,10 @@ const form = $('solo') as HTMLFormElement, picks = [...document.querySelectorAll
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const won = (v: number) => `${v / 10000}만`;
 const clue = (k: string) => D.clues.find((c) => c.key === k)!;
+let flipped = false; // 결과 화면에서 스위치를 바꿨으면 뒤로 가도 그대로 둔다
 let custom = ''; // 홈에서 직접 쓴 호칭
 const who = () => custom || form.who.value;
+let lastEdit = ''; // 결과로 넘어오기 바로 전, 고르던 화면의 주소
 let order: string[] = [], gone: string[] = [], shown: string | null = null;
 
 const month = () => { const { day } = when.get(); return day ? Number(day.slice(5, 7)) : 0; };
@@ -36,6 +38,9 @@ function candidates(): Cand[] {
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
 }
 
+/** 지금 누른 것과 겹치면 새 답이 열리는 조각 둘까지. 화면 밖에 있어도 아래 막대에서 바로 누르게 한다 */
+const partners = () => [...new Set(D.mixes.filter((m) => fits(m)).flatMap((m) => m.pairs!).filter((p) => p.some((k) => order.includes(k)) && !p.every((k) => order.includes(k))).map((p) => p.find((k) => !order.includes(k))!))].slice(0, 2);
+
 function paint() {
   picks.forEach((b) => {
     const k = b.dataset.key!, i = order.indexOf(k), it = dated(k), now = b.querySelector('.now')!;
@@ -48,7 +53,7 @@ function paint() {
   document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />겹쳐 보세요' : '본 모습을<br />눌러 보세요';
   $('lead').textContent = uncommon() ? '하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.' : '무난한 게 제일 좋을 때도 있어요. 누른 모습마다 가장 많이 나온 답을 먼저 보여 드려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.';
   $('swhint').textContent = uncommon() ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.' : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
-  const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림` : order.length ? `${order.length}개 눌렀어요. 테두리가 생긴 조각과 겹쳐 보세요.` : '';
+  const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림` : order.length ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 겹쳐 보세요.<br />${partners().map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`).join('')}` : '';
   if (order.length >= 5) $('open').innerHTML = `${o.length ? $('open').innerHTML : '5개 눌렀어요.'} <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>`;
   else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can'))) $('open').textContent = `${order.length}개 눌렀어요.`;
   const w = when.get(); $('sum').textContent = `${who()} · ${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
@@ -107,13 +112,13 @@ function result(focus = true) {
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>
       <p class="muted">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>
-      ${hint}</div><div>
+      ${hint}
+      <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 드려 보세요</h2>
-      <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div>
       <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
       </div></div>
       <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
-        <div class="ans">${uncommon() ? `<div class="rare">${few}</div><div class="common">${most}</div>` : `<div class="most">${most}</div><details class="fd"><summary>덜 흔한 답 ${it.rare.length}개 보기</summary>${few.replace('<h3>덜 흔한 답</h3>', '')}</details>`}</div>
+        <div class="ans">${uncommon() ? `<div class="rare">${few}</div><div class="common">${most}${it.duel}</div>` : `<div class="most">${most}</div>${it.duel}<details class="fd"><summary>덜 흔한 답 ${it.rare.length}개 보기</summary>${few.replace('<h3>덜 흔한 답</h3>', '')}</details>`}</div>
         <p class="small muted">덜 나왔다고 더 좋다는 뜻은 아니에요. 사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
       <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있으시대요. 다음 후보 보기</button> <button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button></p>
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : ''}</small></span></button></li>`).join('')}</ul>` : ''}
@@ -124,7 +129,7 @@ function result(focus = true) {
     requestAnimationFrame(() => { g.classList.remove('wrapped'); boj.open(1500); });
     $('copy').addEventListener('click', async () => { const t = $('card') as HTMLTextAreaElement; try { await navigator.clipboard.writeText(t.value); $('copymsg').textContent = '복사했어요.'; } catch { t.select(); $('copymsg').textContent = '글을 골라 뒀어요. 직접 복사해 주세요.'; } });
     $('have').addEventListener('click', () => { gone.push(it.key); shown = null; history.replaceState(null, '', save(true)); result(); });
-    $('flip').addEventListener('click', () => { ($('uncommon') as HTMLInputElement).checked = !uncommon(); shown = null; history.replaceState(null, '', save(true)); result(); });
+    $('flip').addEventListener('click', () => { ($('uncommon') as HTMLInputElement).checked = !uncommon(); flipped = true; shown = null; history.replaceState(null, '', save(true)); result(); });
     out.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => { shown = b.dataset.go!; history.replaceState(null, '', save(true)); result(); }));
     // 고쳐 쓴 한마디는 새로고침해도 남게 이 화면 기록에만 둔다
     document.getElementById('near')?.addEventListener('click', () => { order.push(near!.add!); shown = null; history.pushState(null, '', save(true)); result(); });
@@ -145,16 +150,19 @@ function restore() {
   order = [...new Set((h.get('k') ?? '').split(','))].filter((k) => D.clues.some((c) => c.key === k)).slice(0, 5);
   gone = (h.get('x') ?? '').split(',').filter(Boolean); shown = h.get('s');
   const b = form.querySelector<HTMLInputElement>(`input[name=budget][value="${Number(h.get('b') ?? 2)}"]`); if (b) b.checked = true;
-  ($('uncommon') as HTMLInputElement).checked = h.get('c') !== '1';
+  const back = flipped && !h.get('r') && location.hash === lastEdit;
+  if (!back) ($('uncommon') as HTMLInputElement).checked = h.get('c') !== '1';
+  else { lastEdit = save(false); history.replaceState(null, '', lastEdit); lastEdit = location.hash; }
   if (h.get('r') && order.length) result(false); else edit();
 }
+$('open').addEventListener('click', (e) => { const k = (e.target as HTMLElement).dataset.add; if (!k) return; order.push(k); paint(); $('go').focus({ preventScroll: true }); });
 picks.forEach((b) => b.addEventListener('click', () => { const k = b.dataset.key!; order = order.includes(k) ? order.filter((x) => x !== k) : [...order, k]; $('err').textContent = ''; paint(); }));
 form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'who') custom = ''; paint(); });
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   if (!order.length) { $('err').textContent = '본 모습을 하나 이상 눌러 주세요.'; return; }
   if (when.get().bad) { $('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; ($('about') as HTMLDetailsElement).open = true; return; }
-  gone = []; shown = null; history.replaceState(null, '', save(false)); history.pushState(null, '', save(true)); result();
+  gone = []; shown = null; history.replaceState(null, '', save(false)); lastEdit = location.hash; flipped = false; history.pushState(null, '', save(true)); result();
 });
 document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $(`cg${a.dataset.t}`).scrollIntoView({ block: 'start' }); }));
 addEventListener('popstate', restore); addEventListener('hashchange', restore);

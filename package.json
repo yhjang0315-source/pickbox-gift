@@ -1,7 +1,7 @@
 {
   "name": "pickbox",
   "version": "1.0.0",
-  "description": "부모님 선물을 가족끼리 겹치지 않게 나누는 선물 방. 받은 품목에 AI 여러 곳이 함께 꼽은 브랜드(GenRank.com 데이터)를 붙여 줍니다.",
+  "description": "가족이 각자 눈치챈 부모님의 모습을 몰래 누르면 선물을 겹치지 않게 나누고, 단서마다 AI 여섯 곳의 4주 답(GenRank.com 데이터)을 붙여 줍니다.",
   "directories": {
     "doc": "docs"
   },
@@ -12,6 +12,7 @@
     "test": "vitest run",
     "fetch": "tsx scripts/fetch.ts",
     "fetch:clues": "tsx scripts/fetch-clues.ts",
+    "sql": "sh scripts/join-sql.sh",
     "check:release": "tsx scripts/check-release.ts"
   },
   "author": "",

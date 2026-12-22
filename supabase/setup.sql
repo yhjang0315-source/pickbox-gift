@@ -1,0 +1,955 @@
+-- supabase/migrations의 파일을 번호 순서대로 이어 붙인 것. 새 프로젝트에 이 파일 하나만 실행하면 된다. 다시 만들기: npm run sql
+
+-- 0001_pickbox.sql
+-- pickbox: 선물 방과 참여자. 표는 직접 읽을 수 없고(RLS, 정책 없음) 아래 함수로만 다룬다.
+-- 다른 사람이 어떤 품목을 받았는지는 어떤 함수도 돌려주지 않는다.
+create table public.rooms (
+  id text primary key,
+  owner_token uuid not null default gen_random_uuid(),
+  recipient text not null check (char_length(recipient) between 1 and 20),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '45 days'
+);
+create table public.members (
+  id bigint generated always as identity primary key,
+  room_id text not null references public.rooms(id) on delete cascade,
+  token uuid not null default gen_random_uuid() unique,
+  nickname text not null check (char_length(nickname) between 1 and 12),
+  ranking text[] not null,
+  pick text,
+  created_at timestamptz not null default now()
+);
+create unique index members_room_pick on public.members(room_id, pick) where pick is not null;
+create index members_room on public.members(room_id);
+alter table public.rooms enable row level security;
+alter table public.members enable row level security;
+revoke all on public.rooms, public.members from anon, authenticated;
+
+create or replace function public.pb_gift_keys() returns text[] language sql immutable set search_path = '' as $$
+  select array['products-health-vitamins','products-food-tea','products-food-coffee','products-health-massage',
+    'products-health-monitors','products-health-sleep','products-home-bedding','products-food-wine',
+    'products-food-makgeolli','products-beauty-skincare','products-beauty-fragrance','products-fashion-bags',
+    'products-fashion-watches','products-sports-camping','products-home-appliances-small','products-home-air']
+$$;
+
+create or replace function public.pb_create_room(p_recipient text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r public.rooms;
+begin
+  delete from public.rooms where expires_at < now();
+  p_recipient := btrim(coalesce(p_recipient, ''));
+  if char_length(p_recipient) not between 1 and 20 then raise exception 'bad recipient'; end if;
+  insert into public.rooms(id, recipient) values (encode(extensions.gen_random_bytes(6), 'hex'), p_recipient) returning * into r;
+  return json_build_object('room', r.id, 'owner', r.owner_token);
+end $$;
+
+create or replace function public.pb_room_info(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('recipient', r.recipient, 'expires_at', r.expires_at,
+    'nicknames', coalesce((select json_agg(m.nickname order by m.created_at) from public.members m where m.room_id = r.id), '[]'::json))
+  from public.rooms r where r.id = p_room and r.expires_at > now()
+$$;
+
+create or replace function public.pb_join(p_room text, p_nickname text, p_ranking text[]) returns json
+language plpgsql security definer set search_path = '' as $$
+declare k text; chosen text; m public.members;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and expires_at > now()) then raise exception 'no room'; end if;
+  p_nickname := btrim(coalesce(p_nickname, ''));
+  if char_length(p_nickname) not between 1 and 12 then raise exception 'bad nickname'; end if;
+  if p_ranking is null or cardinality(p_ranking) not between 1 and 16 or not (p_ranking <@ public.pb_gift_keys()) then raise exception 'bad ranking'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  if (select count(*) from public.members where room_id = p_room) >= 12 then raise exception 'room full'; end if;
+  foreach k in array p_ranking loop
+    if not exists (select 1 from public.members where room_id = p_room and pick = k) then chosen := k; exit; end if;
+  end loop;
+  insert into public.members(room_id, nickname, ranking, pick) values (p_room, p_nickname, p_ranking, chosen) returning * into m;
+  return json_build_object('token', m.token, 'pick', m.pick);
+end $$;
+
+create or replace function public.pb_me(p_room text, p_token uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('nickname', m.nickname, 'pick', m.pick, 'ranking', m.ranking)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where m.room_id = p_room and m.token = p_token and r.expires_at > now()
+$$;
+
+create or replace function public.pb_leave(p_room text, p_token uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.members where room_id = p_room and token = p_token;
+  return found;
+end $$;
+
+create or replace function public.pb_delete_room(p_room text, p_owner uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.rooms where id = p_room and owner_token = p_owner;
+  return found;
+end $$;
+
+revoke all on function public.pb_gift_keys(), public.pb_create_room(text), public.pb_room_info(text), public.pb_join(text, text, text[]),
+  public.pb_me(text, uuid), public.pb_leave(text, uuid), public.pb_delete_room(text, uuid) from public;
+grant execute on function public.pb_create_room(text), public.pb_room_info(text), public.pb_join(text, text, text[]),
+  public.pb_me(text, uuid), public.pb_leave(text, uuid), public.pb_delete_room(text, uuid) to anon;
+
+-- 0002_pickbox_batch.sql
+-- pickbox v2: 모두 고른 뒤 방장이 한 번에 나눈다. 나누기 전에는 누가 무엇을 가졌는지에 대한 정보가 전혀 없다.
+drop function if exists public.pb_join(text, text, text[]);
+drop function if exists public.pb_me(text, uuid);
+drop function if exists public.pb_room_info(text);
+drop function if exists public.pb_create_room(text);
+drop table if exists public.members;
+drop table if exists public.rooms;
+
+create table public.rooms (
+  id text primary key,
+  owner_token uuid not null default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 20),
+  status text not null default 'open' check (status in ('open', 'done')),
+  created_at timestamptz not null default now(),
+  assigned_at timestamptz,
+  expires_at timestamptz not null default now() + interval '45 days'
+);
+create table public.members (
+  id bigint generated always as identity primary key,
+  room_id text not null references public.rooms(id) on delete cascade,
+  token uuid not null default gen_random_uuid() unique,
+  nickname text not null check (char_length(nickname) between 1 and 12),
+  ranking text[] not null,
+  budget_lo int not null check (budget_lo >= 0),
+  budget_hi int check (budget_hi is null or budget_hi >= budget_lo),
+  pick text,
+  created_at timestamptz not null default now()
+);
+create unique index members_room_pick on public.members(room_id, pick) where pick is not null;
+create index members_room on public.members(room_id);
+-- 품목별 대략적인 가격대(원). src/lib/gifts.ts 와 같아야 한다.
+create table public.gifts (key text primary key, min int not null, max int not null, ord int not null);
+insert into public.gifts(key, min, max, ord) values
+  ('products-health-vitamins',30000,150000,1),('products-food-tea',20000,80000,2),('products-food-coffee',20000,60000,3),
+  ('products-health-massage',50000,500000,4),('products-health-monitors',40000,200000,5),('products-health-sleep',30000,200000,6),
+  ('products-home-bedding',30000,300000,7),('products-food-wine',20000,150000,8),('products-food-makgeolli',20000,100000,9),
+  ('products-beauty-skincare',30000,200000,10),('products-beauty-fragrance',50000,300000,11),('products-fashion-bags',50000,1000000,12),
+  ('products-fashion-watches',100000,1000000,13),('products-sports-camping',50000,400000,14),('products-home-appliances-small',50000,400000,15),
+  ('products-home-air',100000,600000,16);
+-- 남용 방지: 요청 IP별 최근 기록
+create table public.hits (ip text not null, kind text not null, at timestamptz not null default now());
+create index hits_ip on public.hits(ip, kind, at);
+alter table public.rooms enable row level security;
+alter table public.members enable row level security;
+alter table public.gifts enable row level security;
+alter table public.hits enable row level security;
+revoke all on public.rooms, public.members, public.gifts, public.hits from anon, authenticated;
+
+create or replace function public.pb_throttle(p_kind text, p_max int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_ip text := coalesce(nullif(split_part(coalesce(current_setting('request.headers', true)::json->>'x-forwarded-for', ''), ',', 1), ''), 'unknown');
+begin
+  if (select count(*) from public.hits where ip = v_ip and kind = p_kind and at > now() - interval '1 hour') >= p_max then
+    raise exception 'too many requests';
+  end if;
+  insert into public.hits(ip, kind) values (v_ip, p_kind);
+end $$;
+
+create or replace function public.pb_check(p_ranking text[], p_lo int, p_hi int) returns void
+language plpgsql stable set search_path = '' as $$
+begin
+  if p_ranking is null or cardinality(p_ranking) not between 1 and 16
+     or (select count(distinct x) from unnest(p_ranking) x) <> cardinality(p_ranking)
+     or exists (select 1 from unnest(p_ranking) x where x not in (select key from public.gifts)) then
+    raise exception 'bad ranking';
+  end if;
+  if p_lo is null or p_lo < 0 or (p_hi is not null and p_hi < p_lo) then raise exception 'bad budget'; end if;
+end $$;
+
+create or replace function public.pb_create_room(p_title text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r public.rooms;
+begin
+  perform public.pb_throttle('create', 10);
+  p_title := btrim(coalesce(p_title, ''));
+  if char_length(p_title) not between 1 and 20 then raise exception 'bad title'; end if;
+  insert into public.rooms(id, title) values (encode(extensions.gen_random_bytes(10), 'hex'), p_title) returning * into r;
+  return json_build_object('room', r.id, 'owner', r.owner_token);
+end $$;
+
+-- 인원 수와 상태만. 별명이나 품목은 돌려주지 않는다.
+create or replace function public.pb_room_info(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('title', r.title, 'status', r.status, 'count', (select count(*) from public.members m where m.room_id = r.id))
+  from public.rooms r where r.id = p_room and r.expires_at > now()
+$$;
+
+create or replace function public.pb_join(p_room text, p_nickname text, p_ranking text[], p_lo int, p_hi int) returns json
+language plpgsql security definer set search_path = '' as $$
+declare m public.members;
+begin
+  perform public.pb_throttle('join', 30);
+  if not exists (select 1 from public.rooms where id = p_room and status = 'open' and expires_at > now()) then raise exception 'room closed'; end if;
+  p_nickname := btrim(coalesce(p_nickname, ''));
+  if char_length(p_nickname) not between 1 and 12 then raise exception 'bad nickname'; end if;
+  perform public.pb_check(p_ranking, p_lo, p_hi);
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  if (select count(*) from public.members where room_id = p_room) >= 12 then raise exception 'room full'; end if;
+  insert into public.members(room_id, nickname, ranking, budget_lo, budget_hi) values (p_room, p_nickname, p_ranking, p_lo, p_hi) returning * into m;
+  return json_build_object('token', m.token);
+end $$;
+
+create or replace function public.pb_update(p_room text, p_token uuid, p_nickname text, p_ranking text[], p_lo int, p_hi int) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.rooms where id = p_room and status = 'open' and expires_at > now()) then raise exception 'room closed'; end if;
+  p_nickname := btrim(coalesce(p_nickname, ''));
+  if char_length(p_nickname) not between 1 and 12 then raise exception 'bad nickname'; end if;
+  perform public.pb_check(p_ranking, p_lo, p_hi);
+  update public.members set nickname = p_nickname, ranking = p_ranking, budget_lo = p_lo, budget_hi = p_hi where room_id = p_room and token = p_token;
+  return found;
+end $$;
+
+-- 내 기록. 품목은 나눈 뒤에만 보인다.
+create or replace function public.pb_me(p_room text, p_token uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('nickname', m.nickname, 'ranking', m.ranking, 'lo', m.budget_lo, 'hi', m.budget_hi,
+    'status', r.status, 'pick', case when r.status = 'done' then m.pick end)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where m.room_id = p_room and m.token = p_token and r.expires_at > now()
+$$;
+
+create or replace function public.pb_leave(p_room text, p_token uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.members m using public.rooms r
+  where m.room_id = p_room and m.token = p_token and r.id = m.room_id and r.status = 'open';
+  return found;
+end $$;
+
+-- 방장이 나누기: 무작위 순서로 한 명씩, 자기 순위 중 예산 안이고 아직 안 나간 품목. 없으면 예산 안의 남은 품목, 그래도 없으면 남은 아무 품목.
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare m record; k text; chosen text; n int := 0;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  for m in select * from public.members where room_id = p_room order by random() loop
+    chosen := null;
+    foreach k in array m.ranking loop
+      if exists (select 1 from public.gifts g where g.key = k and g.max >= m.budget_lo and (m.budget_hi is null or g.min <= m.budget_hi))
+         and not exists (select 1 from public.members x where x.room_id = p_room and x.pick = k) then chosen := k; exit; end if;
+    end loop;
+    if chosen is null then
+      select g.key into chosen from public.gifts g
+      where not exists (select 1 from public.members x where x.room_id = p_room and x.pick = g.key)
+      order by (g.max >= m.budget_lo and (m.budget_hi is null or g.min <= m.budget_hi)) desc, g.ord limit 1;
+    end if;
+    update public.members set pick = chosen where id = m.id;
+    n := n + 1;
+  end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+
+create or replace function public.pb_delete_room(p_room text, p_owner uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.rooms where id = p_room and owner_token = p_owner;
+  return found;
+end $$;
+
+create or replace function public.pb_cleanup() returns void
+language sql security definer set search_path = '' as $$
+  delete from public.rooms where expires_at < now();
+  delete from public.hits where at < now() - interval '1 day';
+$$;
+
+revoke all on function public.pb_throttle(text, int), public.pb_check(text[], int, int), public.pb_cleanup(),
+  public.pb_create_room(text), public.pb_room_info(text), public.pb_join(text, text, text[], int, int),
+  public.pb_update(text, uuid, text, text[], int, int), public.pb_me(text, uuid), public.pb_leave(text, uuid),
+  public.pb_assign(text, uuid), public.pb_delete_room(text, uuid) from public, anon, authenticated;
+grant execute on function public.pb_create_room(text), public.pb_room_info(text), public.pb_join(text, text, text[], int, int),
+  public.pb_update(text, uuid, text, text[], int, int), public.pb_me(text, uuid), public.pb_leave(text, uuid),
+  public.pb_assign(text, uuid), public.pb_delete_room(text, uuid) to anon;
+drop function if exists public.pb_gift_keys();
+
+-- 0003_owner_info.sql
+-- 방장에게만 누가 골랐는지(별명) 보여 준다. 품목은 보이지 않는다.
+create or replace function public.pb_owner_info(p_room text, p_owner uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(m.nickname order by m.created_at), '[]'::json)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.owner_token = p_owner
+$$;
+revoke all on function public.pb_owner_info(text, uuid) from public, anon, authenticated;
+grant execute on function public.pb_owner_info(text, uuid) to anon;
+
+-- 0004_result.sql
+-- 나누기가 끝난 방에서만, 방 링크를 가진 가족에게 누가 무엇을 맡았는지 보여 준다(산 물건이 겹치지 않게 서로 확인).
+create or replace function public.pb_result(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('nickname', m.nickname, 'pick', m.pick) order by m.created_at), '[]'::json)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.status = 'done' and r.expires_at > now()
+$$;
+revoke all on function public.pb_result(text) from public, anon, authenticated;
+grant execute on function public.pb_result(text) to anon;
+
+-- 0005_fair_assign.sql
+-- 공정한 나누기: 무작위 순서 300가지를 시도해 "받은 순위의 합"이 가장 작고, 같으면 가장 나쁜 순위가 가장 좋은 배정을 고른다.
+-- 순위 안에서 못 받은 사람은 남은 품목 중 예산 안이고 AI 합의가 강한 품목(gifts.ai: 대표 브랜드 3개가 받은 AI 표 수)으로 채운다.
+alter table public.gifts add column if not exists ai int not null default 0;
+update public.gifts g set ai = v.ai from (values
+  ('products-health-vitamins',16),('products-food-tea',15),('products-food-coffee',16),('products-health-massage',17),
+  ('products-health-monitors',18),('products-health-sleep',13),('products-home-bedding',16),('products-food-wine',14),
+  ('products-food-makgeolli',17),('products-beauty-skincare',18),('products-beauty-fragrance',13),('products-fashion-bags',17),
+  ('products-fashion-watches',18),('products-sports-camping',16),('products-home-appliances-small',14),('products-home-air',18)
+) as v(key, ai) where g.key = v.key;
+
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; rks jsonb; fits jsonb; keys text[]; n int;
+  perm int[]; taken text[]; asg text[]; cost int; worst int; best_cost int; best_worst int; best text[];
+  i int; j int; k text; chosen text; r int; t int;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(m.id order by m.id), jsonb_agg(to_jsonb(m.ranking) order by m.id),
+         jsonb_agg((select coalesce(jsonb_agg(g.key), '[]'::jsonb) from public.gifts g where g.max >= m.budget_lo and (m.budget_hi is null or g.min <= m.budget_hi)) order by m.id)
+    into ids, rks, fits from public.members m where m.room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(key order by ai desc, ord) into keys from public.gifts;
+  for t in 1..300 loop
+    select array_agg(x order by random()) into perm from generate_series(1, n) x;
+    taken := '{}'; asg := array_fill(null::text, array[n]); cost := 0; worst := 0;
+    foreach i in array perm loop
+      for j in 0 .. jsonb_array_length(rks->(i-1)) - 1 loop
+        k := rks->(i-1)->>j;
+        if (fits->(i-1)) ? k and not (k = any(taken)) then asg[i] := k; taken := taken || k; cost := cost + j + 1; worst := greatest(worst, j + 1); exit; end if;
+      end loop;
+    end loop;
+    foreach i in array perm loop
+      if asg[i] is null then
+        chosen := null;
+        foreach k in array keys loop
+          if not (k = any(taken)) and (fits->(i-1)) ? k then chosen := k; exit; end if;
+        end loop;
+        r := 20;
+        if chosen is null then
+          foreach k in array keys loop if not (k = any(taken)) then chosen := k; exit; end if; end loop;
+          r := 30;
+        end if;
+        asg[i] := chosen; taken := taken || chosen; cost := cost + r; worst := greatest(worst, r);
+      end if;
+    end loop;
+    if best is null or cost < best_cost or (cost = best_cost and worst < best_worst) then
+      best := asg; best_cost := cost; best_worst := worst;
+    end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = best[i] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+
+-- 결과에 각자 몇 순위를 받았는지도(순위에 없으면 null)
+create or replace function public.pb_result(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('nickname', m.nickname, 'pick', m.pick, 'rank', array_position(m.ranking, m.pick)) order by m.created_at), '[]'::json)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.status = 'done' and r.expires_at > now()
+$$;
+
+-- 0006_expected.sql
+-- 방장이 "가족 몇 명이 고를지"를 정하면 "4명 중 3명 골랐어요"로 보여 준다.
+alter table public.rooms add column if not exists expected int check (expected is null or expected between 2 and 12);
+create or replace function public.pb_set_expected(p_room text, p_owner uuid, p_n int) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_n is not null and p_n not between 2 and 12 then raise exception 'bad number'; end if;
+  update public.rooms set expected = p_n where id = p_room and owner_token = p_owner and status = 'open';
+  return found;
+end $$;
+create or replace function public.pb_room_info(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('title', r.title, 'status', r.status, 'expected', r.expected, 'count', (select count(*) from public.members m where m.room_id = r.id))
+  from public.rooms r where r.id = p_room and r.expires_at > now()
+$$;
+revoke all on function public.pb_set_expected(text, uuid, int) from public, anon, authenticated;
+grant execute on function public.pb_set_expected(text, uuid, int) to anon;
+
+-- 0007_monitors.sql
+-- 건강 측정기: 연속혈당측정기(의료용)를 선물 추천에서 빼면서 AI 합의 점수도 다시 계산한 값으로
+update public.gifts set ai = 9 where key = 'products-health-monitors';
+
+-- 0008_bought.sql
+-- 나눈 뒤 각자 "샀어요"를 표시하면 가족 결과에 보인다(누가 아직 안 샀는지 확인용)
+alter table public.members add column if not exists bought boolean not null default false;
+create or replace function public.pb_set_bought(p_room text, p_token uuid, p_b boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.members m set bought = p_b from public.rooms r
+   where m.room_id = r.id and r.id = p_room and m.token = p_token and r.status = 'done';
+  return found;
+end $$;
+create or replace function public.pb_result(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('nickname', m.nickname, 'pick', m.pick, 'rank', array_position(m.ranking, m.pick), 'bought', m.bought, 'first', m.ranking[1]) order by m.created_at), '[]'::json)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.status = 'done' and r.expires_at > now()
+$$;
+revoke all on function public.pb_set_bought(text, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.pb_set_bought(text, uuid, boolean) to anon;
+create or replace function public.pb_me(p_room text, p_token uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('nickname', m.nickname, 'ranking', m.ranking, 'lo', m.budget_lo, 'hi', m.budget_hi,
+    'status', r.status, 'pick', case when r.status = 'done' then m.pick end, 'bought', m.bought)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where m.room_id = p_room and m.token = p_token and r.expires_at > now()
+$$;
+
+-- 0009_overlap_only.sql
+-- 개인별 1순위는 내려보내지 않고, 1순위가 겹친 품목과 개수만 따로 돌려준다
+create or replace function public.pb_result(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('nickname', m.nickname, 'pick', m.pick, 'rank', array_position(m.ranking, m.pick), 'bought', m.bought) order by m.created_at), '[]'::json)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.status = 'done' and r.expires_at > now()
+$$;
+create or replace function public.pb_overlap(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('key', t.k, 'n', t.n) order by t.n desc, t.k), '[]'::json)
+  from (select m.ranking[1] as k, count(*) as n from public.members m join public.rooms r on r.id = m.room_id
+        where r.id = p_room and r.status = 'done' and r.expires_at > now() group by 1 having count(*) > 1) t
+$$;
+revoke all on function public.pb_overlap(text) from public, anon, authenticated;
+grant execute on function public.pb_overlap(text) to anon;
+
+-- 0010_clues.sql
+-- 품목 대신 "부모님에게서 눈치챈 단서"를 고른다. 단서 하나가 GenRank 질문 하나와 이어진다(src/lib/clues.ts).
+-- 예전 품목 행은 지우지 않고 active=false로만 둔다(이미 만든 방이 그대로 열리도록).
+alter table public.gifts add column if not exists active boolean not null default false;
+insert into public.gifts(key, min, max, ord, ai, active) values
+  ('c-neck',50000,200000,1,6,true),
+  ('c-calf',50000,300000,2,6,true),
+  ('c-sleep',30000,200000,3,10,true),
+  ('c-light',10000,40000,4,6,true),
+  ('c-pillow',30000,150000,5,4,true),
+  ('c-warm',100000,400000,6,17,true),
+  ('c-hot',50000,200000,7,5,true),
+  ('c-tea',20000,80000,8,6,true),
+  ('c-herb',10000,40000,9,8,true),
+  ('c-coffee',20000,50000,10,12,true),
+  ('c-wine',30000,100000,11,4,true),
+  ('c-makgeolli',20000,50000,12,18,true),
+  ('c-ginseng',50000,200000,13,11,true),
+  ('c-vitamin',30000,150000,14,9,true),
+  ('c-quilt',100000,500000,15,13,true),
+  ('c-fruit',100000,500000,16,11,true),
+  ('c-fry',80000,300000,17,6,true),
+  ('c-garbage',200000,800000,18,11,true),
+  ('c-damp',200000,600000,19,15,true),
+  ('c-dust',200000,800000,20,10,true),
+  ('c-hike',100000,300000,21,4,true),
+  ('c-bag',30000,150000,22,4,true),
+  ('c-skin',30000,200000,23,9,true),
+  ('c-scent',50000,300000,24,10,true)
+on conflict (key) do update set min = excluded.min, max = excluded.max, ord = excluded.ord, ai = excluded.ai, active = true;
+
+-- 나누기: 가족이 모은 단서에서 한 사람에 하나씩. 무작위 순서 300가지를 해 보고 점수 합이 가장 작은 것을 고른다.
+--   내가 고른 단서 = 내 순위(1~6), 다른 가족만 고른 단서 = 7, 아무도 안 고른 것 = 20에서 AI 답이 모이는 정도를 뺀 값
+--   여러 명이 고른 단서는 한 명당 1점씩 먼저, 예산 밖이면 40점 뒤로
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; keys text[]; c real[]; n int; m int;
+  perm int[]; taken boolean[]; asg int[]; best int[]; cost real; best_cost real;
+  i int; j int; t int; bj int; bc real; v real;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(id order by id) into ids from public.members where room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(g.key order by g.ai desc, g.ord) into keys from public.gifts g
+   where g.active or exists (select 1 from public.members x where x.room_id = p_room and g.key = any(x.ranking));
+  m := array_length(keys, 1);
+  select array_agg(
+      case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.n > 0 then 7 else 20 - g.ai / 6.0 end
+      - greatest(vt.n - 1, 0)
+      + case when g.max >= x.budget_lo and (x.budget_hi is null or g.min <= x.budget_hi) then 0 else 40 end
+      order by x.id, g.ai desc, g.ord)::real[] into c
+    from public.members x cross join public.gifts g
+    cross join lateral (select count(*) as n from public.members y where y.room_id = p_room and g.key = any(y.ranking)) vt
+   where x.room_id = p_room and g.key = any(keys);
+  for t in 1..300 loop
+    select array_agg(s order by random()) into perm from generate_series(1, n) s;
+    taken := array_fill(false, array[m]); asg := array_fill(0, array[n]); cost := 0;
+    foreach i in array perm loop
+      bj := 0; bc := 1e9;
+      for j in 1..m loop
+        if not taken[j] then
+          v := c[(i - 1) * m + j];
+          if v < bc then bc := v; bj := j; end if;
+        end if;
+      end loop;
+      taken[bj] := true; asg[i] := bj; cost := cost + bc;
+    end loop;
+    if best is null or cost < best_cost then best := asg; best_cost := cost; end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = keys[best[i]] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+
+-- 가족 결과: 담당 단서와 그 단서를 고른 사람 수(누가 골랐는지는 내려보내지 않는다)
+create or replace function public.pb_result(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('nickname', m.nickname, 'pick', m.pick, 'bought', m.bought,
+    'votes', (select count(*) from public.members y where y.room_id = p_room and m.pick = any(y.ranking))) order by m.created_at), '[]'::json)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.status = 'done' and r.expires_at > now()
+$$;
+-- 가족이 모은 단서 전체: 이름 없이 몇 명이 골랐는지만
+create or replace function public.pb_clues(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('key', t.k, 'n', t.n) order by t.n desc, t.k), '[]'::json)
+  from (select k, count(*) as n from public.members m join public.rooms r on r.id = m.room_id, unnest(m.ranking) k
+        where r.id = p_room and r.status = 'done' and r.expires_at > now() group by k) t
+$$;
+revoke all on function public.pb_clues(text) from public, anon, authenticated;
+grant execute on function public.pb_clues(text) to anon;
+
+-- 0011_clue_weights.sql
+-- 단서표의 ai 값을 4주 반복 측정(24번 중 나온 횟수) 기준으로 바꾼다. src/lib/clues.ts의 clueStrength와 같아야 한다.
+insert into public.gifts(key, min, max, ord, ai, active) values
+  ('c-neck',50000,200000,1,7,true),
+  ('c-calf',50000,300000,2,8,true),
+  ('c-sleep',50000,300000,3,8,true),
+  ('c-light',10000,40000,4,6,true),
+  ('c-pillow',30000,150000,5,3,true),
+  ('c-warm',100000,400000,6,17,true),
+  ('c-hot',50000,200000,7,4,true),
+  ('c-tea',20000,80000,8,7,true),
+  ('c-herb',10000,40000,9,8,true),
+  ('c-coffee',20000,50000,10,13,true),
+  ('c-wine',30000,100000,11,4,true),
+  ('c-makgeolli',20000,50000,12,16,true),
+  ('c-ginseng',50000,200000,13,10,true),
+  ('c-vitamin',30000,150000,14,8,true),
+  ('c-quilt',100000,500000,15,13,true),
+  ('c-fruit',100000,500000,16,11,true),
+  ('c-fry',80000,300000,17,6,true),
+  ('c-garbage',200000,800000,18,9,true),
+  ('c-damp',200000,600000,19,13,true),
+  ('c-dust',200000,800000,20,7,true),
+  ('c-hike',100000,300000,21,3,true),
+  ('c-bag',30000,150000,22,4,true),
+  ('c-skin',30000,200000,23,9,true),
+  ('c-scent',50000,300000,24,9,true)
+on conflict (key) do update set min = excluded.min, max = excluded.max, ord = excluded.ord, ai = excluded.ai, active = true;
+
+-- 점수(작을수록 먼저): 내가 고른 단서 = 내 순서(1~6), 다른 가족만 고른 단서 = 7, 아무도 안 고른 것 = 20
+--   여러 명이 고르면 한 명당 1점, AI 답이 또렷하면 최대 1.5점 먼저
+--   예산보다 비싸면 40점 뒤로, 예산보다 싸면 2점만 뒤로(가족이 눈치챈 단서가 먼저)
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; keys text[]; c real[]; n int; m int;
+  perm int[]; taken boolean[]; asg int[]; best int[]; cost real; best_cost real;
+  i int; j int; t int; bj int; bc real; v real;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(id order by id) into ids from public.members where room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(g.key order by g.ai desc, g.ord) into keys from public.gifts g
+   where g.active or exists (select 1 from public.members x where x.room_id = p_room and g.key = any(x.ranking));
+  m := array_length(keys, 1);
+  select array_agg(
+      case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.n > 0 then 7 else 20 end
+      - greatest(vt.n - 1, 0) - g.ai / 12.0
+      + case when g.min > x.budget_hi then 40 when g.max < x.budget_lo then 2 else 0 end
+      order by x.id, g.ai desc, g.ord)::real[] into c
+    from public.members x cross join public.gifts g
+    cross join lateral (select count(*) as n from public.members y where y.room_id = p_room and g.key = any(y.ranking)) vt
+   where x.room_id = p_room and g.key = any(keys);
+  for t in 1..300 loop
+    select array_agg(s order by random()) into perm from generate_series(1, n) s;
+    taken := array_fill(false, array[m]); asg := array_fill(0, array[n]); cost := 0;
+    foreach i in array perm loop
+      bj := 0; bc := 1e9;
+      for j in 1..m loop
+        if not taken[j] then
+          v := c[(i - 1) * m + j];
+          if v < bc then bc := v; bj := j; end if;
+        end if;
+      end loop;
+      taken[bj] := true; asg[i] := bj; cost := cost + bc;
+    end loop;
+    if best is null or cost < best_cost then best := asg; best_cost := cost; end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = keys[best[i]] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+
+-- 0012_clue_handover.sql
+-- 부모님과 안 맞는 질문(1인 가구용 음식물처리기)을 빼고 단서표를 맞춘다. src/lib/clues.ts와 같아야 한다.
+update public.gifts set active = false where key = 'c-garbage';
+insert into public.gifts(key, min, max, ord, ai, active) values
+  ('c-neck',50000,200000,1,7,true),
+  ('c-calf',50000,300000,2,8,true),
+  ('c-sleep',50000,300000,3,8,true),
+  ('c-light',10000,40000,4,6,true),
+  ('c-pillow',30000,150000,5,8,true),
+  ('c-warm',100000,400000,6,17,true),
+  ('c-hot',50000,200000,7,4,true),
+  ('c-tea',20000,80000,8,7,true),
+  ('c-herb',10000,40000,9,8,true),
+  ('c-coffee',20000,50000,10,13,true),
+  ('c-wine',30000,100000,11,4,true),
+  ('c-makgeolli',20000,50000,12,16,true),
+  ('c-ginseng',50000,200000,13,10,true),
+  ('c-vitamin',30000,150000,14,8,true),
+  ('c-quilt',100000,500000,15,13,true),
+  ('c-fruit',100000,500000,16,11,true),
+  ('c-fry',80000,300000,17,6,true),
+  ('c-damp',200000,600000,18,13,true),
+  ('c-dust',200000,800000,19,7,true),
+  ('c-hike',100000,300000,20,3,true),
+  ('c-chair',50000,200000,21,6,true),
+  ('c-bag',30000,150000,22,4,true),
+  ('c-skin',30000,200000,23,9,true),
+  ('c-scent',50000,300000,24,9,true)
+on conflict (key) do update set min = excluded.min, max = excluded.max, ord = excluded.ord, ai = excluded.ai, active = true;
+
+-- 점수(작을수록 먼저): 내가 고른 단서 = 내 순서(1~6), 다른 가족만 고른 단서 = 7(누른 가족 모두에게 비싸면 2), 아무도 안 고른 것 = 20
+--   여러 명이 고르면 한 명당 1점, AI 답이 또렷하면 최대 2점쯤 먼저
+--   예산보다 비싸면 40점 뒤로, 예산보다 싸면 2점만 뒤로(가족이 눈치챈 단서가 먼저)
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; keys text[]; c real[]; n int; m int;
+  perm int[]; taken boolean[]; asg int[]; best int[]; cost real; best_cost real;
+  i int; j int; t int; bj int; bc real; v real;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(id order by id) into ids from public.members where room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(g.key order by g.ai desc, g.ord) into keys from public.gifts g
+   where g.active or exists (select 1 from public.members x where x.room_id = p_room and g.key = any(x.ranking));
+  m := array_length(keys, 1);
+  select array_agg(
+      case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.poor then 2 when vt.n > 0 then 7 else 20 end
+      - greatest(vt.n - 1, 0) - g.ai / 8.0
+      + case when g.min > x.budget_hi then 40 when g.max < x.budget_lo then 2 else 0 end
+      order by x.id, g.ai desc, g.ord)::real[] into c
+    from public.members x cross join public.gifts g
+    -- poor: 이 단서를 누른 가족 모두에게 예산보다 비쌈 → 예산이 되는 다른 가족에게 먼저 넘긴다
+    cross join lateral (select count(*) as n, bool_and(g.min > coalesce(y.budget_hi, 2000000000)) as poor from public.members y where y.room_id = p_room and g.key = any(y.ranking)) vt
+   where x.room_id = p_room and g.key = any(keys);
+  for t in 1..300 loop
+    select array_agg(s order by random()) into perm from generate_series(1, n) s;
+    taken := array_fill(false, array[m]); asg := array_fill(0, array[n]); cost := 0;
+    foreach i in array perm loop
+      bj := 0; bc := 1e9;
+      for j in 1..m loop
+        if not taken[j] then
+          v := c[(i - 1) * m + j];
+          if v < bc then bc := v; bj := j; end if;
+        end if;
+      end loop;
+      taken[bj] := true; asg[i] := bj; cost := cost + bc;
+    end loop;
+    if best is null or cost < best_cost then best := asg; best_cost := cost; end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = keys[best[i]] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+
+-- 0013_fair_reasons.sql
+-- 예산 상한과 최저가가 같은 경우(5만 원 상한, 5만 원부터)는 예산 밖으로 본다.
+-- 누른 가족 모두에게 비싼 단서는, 내 예산에 맞는 내 단서가 없는 가족에게만 먼저 넘긴다.
+-- src/pages/r.astro의 "왜 이걸 맡았는지"가 같은 점수를 쓰므로 함께 고쳐야 한다.
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; keys text[]; c real[]; n int; m int;
+  perm int[]; taken boolean[]; asg int[]; best int[]; cost real; best_cost real;
+  i int; j int; t int; bj int; bc real; v real;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(id order by id) into ids from public.members where room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(g.key order by g.ai desc, g.ord) into keys from public.gifts g
+   where g.active or exists (select 1 from public.members x where x.room_id = p_room and g.key = any(x.ranking));
+  m := array_length(keys, 1);
+  select array_agg(
+      case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.poor and not own.fits then 2 when vt.n > 0 then 7 else 20 end
+      - greatest(vt.n - 1, 0) - g.ai / 8.0
+      + case when g.min >= x.budget_hi then 40 when g.max < x.budget_lo then 2 else 0 end
+      order by x.id, g.ai desc, g.ord)::real[] into c
+    from public.members x cross join public.gifts g
+    -- poor: 이 단서를 누른 가족 모두에게 예산보다 비쌈 → 예산이 되는 다른 가족에게 먼저 넘긴다
+    cross join lateral (select count(*) as n, bool_and(g.min >= coalesce(y.budget_hi, 2000000000)) as poor from public.members y where y.room_id = p_room and g.key = any(y.ranking)) vt
+    -- own.fits: 내가 누른 단서 중 내 예산에 맞는 게 하나라도 있는가(있으면 남의 비싼 단서를 떠맡지 않는다)
+    cross join lateral (select exists (select 1 from public.gifts h where h.key = any(x.ranking) and h.max >= x.budget_lo and (x.budget_hi is null or h.min < x.budget_hi)) as fits) own
+   where x.room_id = p_room and g.key = any(keys);
+  for t in 1..300 loop
+    select array_agg(s order by random()) into perm from generate_series(1, n) s;
+    taken := array_fill(false, array[m]); asg := array_fill(0, array[n]); cost := 0;
+    foreach i in array perm loop
+      bj := 0; bc := 1e9;
+      for j in 1..m loop
+        if not taken[j] then
+          v := c[(i - 1) * m + j];
+          if v < bc then bc := v; bj := j; end if;
+        end if;
+      end loop;
+      taken[bj] := true; asg[i] := bj; cost := cost + bc;
+    end loop;
+    if best is null or cost < best_cost then best := asg; best_cost := cost; end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = keys[best[i]] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+
+-- 0014_without_ai.sql
+-- "AI 답을 빼고 나눴다면" 비교: 나눌 때 AI 점수만 뺀 같은 식으로 한 번 더 나눠 본 결과를 저장한다.
+-- 내 비교 결과(plain)는 본인에게만, 가족에게는 달라진 사람 수만 보여 준다.
+alter table public.members add column if not exists plain text;
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; keys text[]; c real[]; c0 real[]; w real[]; n int; m int;
+  perm int[]; taken boolean[]; asg int[]; best int[]; alt int[]; cost real; best_cost real; alt_cost real;
+  i int; j int; t int; bj int; bc real; v real;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(id order by id) into ids from public.members where room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(g.key order by g.ai desc, g.ord) into keys from public.gifts g
+   where g.active or exists (select 1 from public.members x where x.room_id = p_room and g.key = any(x.ranking));
+  m := array_length(keys, 1);
+  select array_agg(
+      case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.poor and not own.fits then 2 when vt.n > 0 then 7 else 20 end
+      - greatest(vt.n - 1, 0) - g.ai / 8.0
+      + case when g.min >= x.budget_hi then 40 when g.max < x.budget_lo then 2 else 0 end
+      order by x.id, g.ai desc, g.ord)::real[] into c
+    from public.members x cross join public.gifts g
+    -- poor: 이 단서를 누른 가족 모두에게 예산보다 비쌈 → 예산이 되는 다른 가족에게 먼저 넘긴다
+    cross join lateral (select count(*) as n, bool_and(g.min >= coalesce(y.budget_hi, 2000000000)) as poor from public.members y where y.room_id = p_room and g.key = any(y.ranking)) vt
+    -- own.fits: 내가 누른 단서 중 내 예산에 맞는 게 하나라도 있는가(있으면 남의 비싼 단서를 떠맡지 않는다)
+    cross join lateral (select exists (select 1 from public.gifts h where h.key = any(x.ranking) and h.max >= x.budget_lo and (x.budget_hi is null or h.min < x.budget_hi)) as fits) own
+   where x.room_id = p_room and g.key = any(keys);
+  -- c0: 같은 식에서 AI 점수만 뺀 것. "AI 답 없이 나눴다면"을 실제로 다시 나눠 본다.
+  select array_agg(c[(a.i - 1) * m + b.j] + g.ai / 8.0 order by a.i, b.j)::real[] into c0
+    from generate_series(1, n) a(i) cross join generate_series(1, m) b(j) join public.gifts g on g.key = keys[b.j];
+  for t in 1..600 loop
+    if t = 301 then -- AI를 빼도 지금 결과만큼 좋으면 "같다"고 본다(동점은 달라진 것으로 치지 않음)
+      alt := best; alt_cost := 0;
+      for i in 1..n loop alt_cost := alt_cost + c0[(i - 1) * m + best[i]]; end loop;
+    end if;
+    w := case when t <= 300 then c else c0 end;
+    select array_agg(s order by random()) into perm from generate_series(1, n) s;
+    taken := array_fill(false, array[m]); asg := array_fill(0, array[n]); cost := 0;
+    foreach i in array perm loop
+      bj := 0; bc := 1e9;
+      for j in 1..m loop
+        if not taken[j] then
+          v := w[(i - 1) * m + j];
+          if v < bc then bc := v; bj := j; end if;
+        end if;
+      end loop;
+      taken[bj] := true; asg[i] := bj; cost := cost + bc;
+    end loop;
+    if t <= 300 then
+      if best is null or cost < best_cost then best := asg; best_cost := cost; end if;
+    elsif cost < alt_cost - 0.001 then alt := asg; alt_cost := cost; end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = keys[best[i]], plain = keys[alt[i]] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;
+create or replace function public.pb_me(p_room text, p_token uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('nickname', m.nickname, 'ranking', m.ranking, 'lo', m.budget_lo, 'hi', m.budget_hi,
+    'status', r.status, 'pick', case when r.status = 'done' then m.pick end, 'plain', case when r.status = 'done' then m.plain end, 'bought', m.bought)
+  from public.members m join public.rooms r on r.id = m.room_id
+  where m.room_id = p_room and m.token = p_token and r.expires_at > now()
+$$;
+-- AI 답 때문에 선물이 달라진 사람 수. 이 기능이 생기기 전에 나눈 방이면 null
+create or replace function public.pb_effect(p_room text) returns int
+language sql stable security definer set search_path = '' as $$
+  select case when bool_and(m.plain is not null) then (count(*) filter (where m.plain <> m.pick))::int end
+  from public.members m join public.rooms r on r.id = m.room_id
+  where r.id = p_room and r.status = 'done' and r.expires_at > now()
+$$;
+revoke all on function public.pb_effect(text) from public, anon, authenticated;
+grant execute on function public.pb_effect(text) to anon;
+
+-- 0015_unique_names.sql
+-- 한 방에 같은 이름이 둘이면 결과에서 누가 누군지 알 수 없다. 띄어쓰기만 다른 것도 같은 이름으로 본다.
+create or replace function public.pb_name_taken(p_room text, p_name text, p_except uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.members m where m.room_id = p_room
+    and lower(regexp_replace(m.nickname, '\s', '', 'g')) = lower(regexp_replace(p_name, '\s', '', 'g'))
+    and (p_except is null or m.token <> p_except));
+$$;
+revoke all on function public.pb_name_taken(text, text, uuid) from public, anon, authenticated;
+
+create or replace function public.pb_join(p_room text, p_nickname text, p_ranking text[], p_lo int, p_hi int) returns json
+language plpgsql security definer set search_path = '' as $$
+declare m public.members;
+begin
+  perform public.pb_throttle('join', 30);
+  if not exists (select 1 from public.rooms where id = p_room and status = 'open' and expires_at > now()) then raise exception 'room closed'; end if;
+  p_nickname := btrim(coalesce(p_nickname, ''));
+  if char_length(p_nickname) not between 1 and 12 then raise exception 'bad nickname'; end if;
+  perform public.pb_check(p_ranking, p_lo, p_hi);
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  if (select count(*) from public.members where room_id = p_room) >= 12 then raise exception 'room full'; end if;
+  if public.pb_name_taken(p_room, p_nickname, null) then raise exception 'name taken'; end if;
+  insert into public.members(room_id, nickname, ranking, budget_lo, budget_hi) values (p_room, p_nickname, p_ranking, p_lo, p_hi) returning * into m;
+  return json_build_object('token', m.token);
+end $$;
+
+create or replace function public.pb_update(p_room text, p_token uuid, p_nickname text, p_ranking text[], p_lo int, p_hi int) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.rooms where id = p_room and status = 'open' and expires_at > now()) then raise exception 'room closed'; end if;
+  p_nickname := btrim(coalesce(p_nickname, ''));
+  if char_length(p_nickname) not between 1 and 12 then raise exception 'bad nickname'; end if;
+  perform public.pb_check(p_ranking, p_lo, p_hi);
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  if public.pb_name_taken(p_room, p_nickname, p_token) then raise exception 'name taken'; end if;
+  update public.members set nickname = p_nickname, ranking = p_ranking, budget_lo = p_lo, budget_hi = p_hi where room_id = p_room and token = p_token;
+  return found;
+end $$;
+
+-- 0016_occasion.sql
+-- 언제 드리는 선물인지(설날, 생신 등)를 방에 두고, 나눌 때 철과 때를 함께 본다. src/lib/clues.ts의 SEASON, VARIANTS와 같아야 한다.
+alter table public.rooms add column if not exists occ text check (occ is null or occ in ('seollal','parents','chuseok','xmas','newyear','birthday','jubilee'));
+alter table public.rooms add column if not exists day date;
+alter table public.gifts add column if not exists on_months int[] not null default '{}';
+alter table public.gifts add column if not exists off_months int[] not null default '{}';
+update public.gifts g set on_months = v.a, off_months = v.b from (values
+  ('c-warm','{10,11,12,1,2}'::int[],'{4,5,6,7,8}'::int[]),
+  ('c-quilt','{10,11,12,1,2}'::int[],'{5,6,7,8}'::int[]),
+  ('c-herb','{10,11,12,1,2}'::int[],'{}'::int[]),
+  ('c-hot','{5,6,7,8}'::int[],'{10,11,12,1,2,3}'::int[]),
+  ('c-damp','{5,6,7,8}'::int[],'{10,11,12,1,2}'::int[]),
+  ('c-dust','{2,3,4,5}'::int[],'{}'::int[]),
+  ('c-hike','{3,4,9,10}'::int[],'{}'::int[]),
+  ('c-chair','{3,4,5,9,10}'::int[],'{12,1,2}'::int[])
+) v(k, a, b) where g.key = v.k;
+
+-- 때가 맞으면 같은 단서라도 다른 질문의 답으로 바꿔 끼운다(명절이면 막걸리 대신 전통주 선물세트)
+create table if not exists public.gift_variants (key text not null references public.gifts(key), tag text not null, min int not null, max int not null, ai int not null, primary key (key, tag));
+alter table public.gift_variants enable row level security;
+revoke all on public.gift_variants from anon, authenticated;
+insert into public.gift_variants(key, tag, min, max, ai) values
+  ('c-makgeolli','holiday',30000,100000,3),
+  ('c-wine','party',30000,100000,5)
+on conflict (key, tag) do update set min = excluded.min, max = excluded.max, ai = excluded.ai;
+
+-- 그 방에서 쓰는 선물표. fit: 때에 맞으면 -0.75(조금 먼저), 철이 지났으면 +3(세 칸 뒤로), 날을 안 정했으면 0
+create or replace function public.pb_room_gifts(p_room text) returns table(key text, min int, max int, ord int, ai int, active boolean, fit real)
+language sql stable security definer set search_path = '' as $$
+  select g.key, coalesce(v.min, g.min), coalesce(v.max, g.max), g.ord, coalesce(v.ai, g.ai), g.active,
+    (case when v.key is not null or extract(month from r.day)::int = any(g.on_months) then -0.75 when extract(month from r.day)::int = any(g.off_months) then 3 else 0 end)::real
+  from public.rooms r cross join public.gifts g
+  left join public.gift_variants v on v.key = g.key and v.tag = case when r.occ in ('seollal','chuseok') then 'holiday' when r.occ in ('xmas','jubilee') then 'party' end
+  where r.id = p_room
+$$;
+revoke all on function public.pb_room_gifts(text) from public, anon, authenticated;
+
+-- 방은 45일 뒤, 더 먼 날의 선물이면 그날에서 일주일 뒤 지운다
+drop function if exists public.pb_create_room(text);
+create or replace function public.pb_create_room(p_title text, p_occ text default null, p_day date default null) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r public.rooms;
+begin
+  perform public.pb_throttle('create', 10);
+  p_title := btrim(coalesce(p_title, ''));
+  if char_length(p_title) not between 1 and 20 then raise exception 'bad title'; end if;
+  if p_occ is null then p_day := null; end if;
+  if p_day is not null and p_day not between current_date - 1 and current_date + 370 then raise exception 'bad day'; end if;
+  insert into public.rooms(id, title, occ, day, expires_at)
+    values (encode(extensions.gen_random_bytes(10), 'hex'), p_title, p_occ, p_day, greatest(now() + interval '45 days', p_day + interval '7 days')) returning * into r;
+  return json_build_object('room', r.id, 'owner', r.owner_token);
+end $$;
+revoke all on function public.pb_create_room(text, text, date) from public, anon, authenticated;
+grant execute on function public.pb_create_room(text, text, date) to anon;
+
+create or replace function public.pb_room_info(p_room text) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('title', r.title, 'status', r.status, 'expected', r.expected, 'occ', r.occ, 'day', r.day, 'count', (select count(*) from public.members m where m.room_id = r.id))
+  from public.rooms r where r.id = p_room and r.expires_at > now()
+$$;
+
+create or replace function public.pb_assign(p_room text, p_owner uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  ids bigint[]; keys text[]; c real[]; c0 real[]; w real[]; n int; m int;
+  perm int[]; taken boolean[]; asg int[]; best int[]; alt int[]; cost real; best_cost real; alt_cost real;
+  i int; j int; t int; bj int; bc real; v real;
+begin
+  if not exists (select 1 from public.rooms where id = p_room and owner_token = p_owner and status = 'open') then raise exception 'not allowed'; end if;
+  perform pg_advisory_xact_lock(hashtext(p_room));
+  select array_agg(id order by id) into ids from public.members where room_id = p_room;
+  n := coalesce(array_length(ids, 1), 0);
+  if n = 0 then raise exception 'empty room'; end if;
+  select array_agg(g.key order by g.ai desc, g.ord) into keys from public.pb_room_gifts(p_room) g
+   where g.active or exists (select 1 from public.members x where x.room_id = p_room and g.key = any(x.ranking));
+  m := array_length(keys, 1);
+  with gg as materialized (select * from public.pb_room_gifts(p_room))
+  select array_agg(
+      case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.poor and not own.fits then 2 when vt.n > 0 then 7 else 20 end
+      - greatest(vt.n - 1, 0) - g.ai / 8.0 + g.fit
+      + case when g.min >= x.budget_hi then 40 when g.max < x.budget_lo then 2 else 0 end
+      order by x.id, g.ai desc, g.ord)::real[] into c
+    from public.members x cross join gg g
+    -- poor: 이 단서를 누른 가족 모두에게 예산보다 비쌈 → 예산이 되는 다른 가족에게 먼저 넘긴다
+    cross join lateral (select count(*) as n, bool_and(g.min >= coalesce(y.budget_hi, 2000000000)) as poor from public.members y where y.room_id = p_room and g.key = any(y.ranking)) vt
+    -- own.fits: 내가 누른 단서 중 내 예산에 맞는 게 하나라도 있는가(있으면 남의 비싼 단서를 떠맡지 않는다)
+    cross join lateral (select exists (select 1 from gg h where h.key = any(x.ranking) and h.max >= x.budget_lo and (x.budget_hi is null or h.min < x.budget_hi)) as fits) own
+   where x.room_id = p_room and g.key = any(keys);
+  -- c0: 같은 식에서 AI 점수만 뺀 것. "AI 답 없이 나눴다면"을 실제로 다시 나눠 본다.
+  select array_agg(c[(a.i - 1) * m + b.j] + g.ai / 8.0 order by a.i, b.j)::real[] into c0
+    from generate_series(1, n) a(i) cross join generate_series(1, m) b(j) join public.pb_room_gifts(p_room) g on g.key = keys[b.j];
+  for t in 1..600 loop
+    if t = 301 then -- AI를 빼도 지금 결과만큼 좋으면 "같다"고 본다(동점은 달라진 것으로 치지 않음)
+      alt := best; alt_cost := 0;
+      for i in 1..n loop alt_cost := alt_cost + c0[(i - 1) * m + best[i]]; end loop;
+    end if;
+    w := case when t <= 300 then c else c0 end;
+    select array_agg(s order by random()) into perm from generate_series(1, n) s;
+    taken := array_fill(false, array[m]); asg := array_fill(0, array[n]); cost := 0;
+    foreach i in array perm loop
+      bj := 0; bc := 1e9;
+      for j in 1..m loop
+        if not taken[j] then
+          v := w[(i - 1) * m + j];
+          if v < bc then bc := v; bj := j; end if;
+        end if;
+      end loop;
+      taken[bj] := true; asg[i] := bj; cost := cost + bc;
+    end loop;
+    if t <= 300 then
+      if best is null or cost < best_cost then best := asg; best_cost := cost; end if;
+    elsif cost < alt_cost - 0.001 then alt := asg; alt_cost := cost; end if;
+  end loop;
+  for i in 1..n loop update public.members set pick = keys[best[i]], plain = keys[alt[i]] where id = ids[i]; end loop;
+  update public.rooms set status = 'done', assigned_at = now() where id = p_room;
+  return n;
+end $$;

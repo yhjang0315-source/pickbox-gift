@@ -6,8 +6,8 @@ import { loadGiftCats, loadAll } from '../../../../lib/load';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/links';
 import { SITE_URL } from '../../../../site.config';
 import { commonBrands } from '../../../../lib/questions';
-import { buildClues, buildVariants, buildMixes, topLine, CLUES, CLUE_GROUPS } from '../../../../lib/clues';
-import { giftImg } from '../../../../lib/icons';
+import { buildClues, buildVariants, buildMixes, topLine, duelHtml, CLUES, CLUE_GROUPS } from '../../../../lib/clues';
+import { giftImg, catGift } from '../../../../lib/icons';
 
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)];
@@ -24,8 +24,7 @@ const description = view
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: 'ko', name: q.text, description, url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href, isBasedOn: genrankCategoryUrl(c.key) };
 ---
 <Base title={`${q.text} | AI 답변 모음`} description={description} period={view ? period : `${c.window.to_week} 시작 주`} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
-  <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
-  <h1>“{q.text}”</h1>
+  <div class="top"><i set:html={giftImg(mix ? mix.pic ?? mix.icon : view ? view.key : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1>“{q.text}”</h1></div></div>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
   {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${CLUE_GROUPS.indexOf(said(k).group)}`}><i set:html={giftImg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}
@@ -37,6 +36,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
       <h2>4주 동안 {view.tries}번 물었을 때</h2>
       <p class="muted">AI 6곳에 매주 한 번씩({weekRange(view.from, view.to)}). 두 곳 이상이 답한 것만 많이 나온 순이에요.</p>
       <ul class="common">{view.brands.map((x) => <li><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
+      <Fragment set:html={duelHtml(view)} />
     </section>
   )}
   {common.length > 0 && (

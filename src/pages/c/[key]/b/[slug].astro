@@ -1,18 +1,24 @@
 ---
 import { weekRange } from '../../../../lib/period';
 import Base from '../../../../layouts/Base.astro';
-import { loadGiftCats } from '../../../../lib/load';
+import { loadGiftCats, loadAll } from '../../../../lib/load';
 import { genrankEntityUrl, genrankCategoryUrl } from '../../../../lib/links';
 import { shortModelName } from '../../../../lib/models';
 import { pct } from '../../../../lib/view';
+import { buildClues, buildVariants, buildMixes, cluesWith, CLUES, CLUE_GROUPS } from '../../../../lib/clues';
+import { giftImg, catGift } from '../../../../lib/icons';
 import { SITE_URL } from '../../../../site.config';
 
 export function getStaticPaths() {
+  const L = loadAll(), views = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)];
   return loadGiftCats().flatMap(({ consensus: c }) =>
-    c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { c, b } })),
+    c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { c, b, seen: cluesWith(b.slug, views.filter((v) => v.cat === c.key)).slice(0, 4), near: views.filter((v) => v.cat === c.key && !('pairs' in v) && !('tag' in v)).slice(0, 3) } })),
   );
 }
-const { c, b } = Astro.props;
+const { c, b, seen, near } = Astro.props;
+const said = (k: string) => CLUES.find((x) => x.key === k)!;
+const keysOf = (v: any): string[] => v.pairs ? v.pairs[0] : [v.key], picOf = (v: any): string => v.pairs ? v.pic ?? v.icon : v.key;
+const sawText = (v: any) => keysOf(v).map((k) => `“${said(k).text}”`).join(' + ');
 const verdict = `${b.name}: AI ${b.activeModels}곳 중 ${b.pickedCount}곳이 꼽았어요`;
 const pickedNames = b.picks.filter((p) => p.picked).map((p) => shortModelName(p.modelId, p.name));
 const missed = b.picks.filter((p) => !p.picked).map((p) => shortModelName(p.modelId, p.name));
@@ -24,18 +30,22 @@ const description = `${c.name}, ${b.name}. 꼽은 AI: ${pickedNames.join(', ') |
 const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline: verdict, inLanguage: 'ko', url, datePublished: c.window.to_week, about: { '@type': 'Brand', name: b.name, sameAs: genrankEntityUrl(b.slug) }, isBasedOn: genrankEntityUrl(b.slug) };
 ---
 <Base title={verdict} description={description} period={period} jsonLd={jsonLd} ogImage={og}>
-  <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
-  <h1>{verdict}</h1>
+  <div class="top"><i set:html={giftImg(seen[0] ? picOf(seen[0].c) : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1>{b.name}{seen.length > 0 ? ', 이런 모습을 보셨다면' : ''}</h1><p class="lead">AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽았어요</p></div></div>
+  {seen.length > 0 && <ul class="cpatch">{seen.map(({ c: v, hits }) => (
+    <li class={`g${CLUE_GROUPS.indexOf(v.group)}`}><i set:html={giftImg(picOf(v))} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><span>이 질문에 <a href={`/c/${c.key}/q/${v.q}`}>{v.tries}번 중 {hits}번</a> 나온 이름이에요.</span><a class="do" href={`/solo#k=${keysOf(v).join(',')}`}>이 모습으로 고르기</a></div></li>))}</ul>}
+  {seen.length === 0 && near.length > 0 && <><p>pickbox 단서에 이어진 질문에는 아직 나오지 않은 이름이에요. 이 품목은 이런 모습을 보셨을 때 어울려요.</p><ul class="cpatch soft">{near.map((v) => (
+    <li class={`g${CLUE_GROUPS.indexOf(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>))}</ul></>}
   {pickedNames.length === b.activeModels
     ? <p class="lead">어느 AI에 물어도 나오는 브랜드입니다.</p>
     : <p class="lead">꼽은 AI: {pickedNames.join(', ')}<br />꼽지 않은 AI: {missed.join(', ')}</p>}
-  <h2>AI별 숫자</h2>
+  <details class="all"><summary><h2>AI별 숫자 보기</h2></summary>
   <div class="scroll"><table class="pk">
     <thead><tr><th scope="col">AI</th><th scope="col">꼽음</th><th scope="col">언급률</th><th scope="col">언급/답변</th><th scope="col">그 AI 안 순위</th></tr></thead>
     <tbody>{b.picks.map((p) => (
       <tr><td>{shortModelName(p.modelId, p.name)}</td><td class="nw">{p.picked ? '● 꼽음' : '○ 안 꼽음'}</td><td class="nw">{pct(p.rate)}</td><td class="nw">{p.mentions}/{p.trials}</td><td>{p.rankInModel ?? '언급 없음'}</td></tr>
     ))}</tbody>
   </table></div>
+  </details>
   <p><a href={genrankEntityUrl(b.slug)}>GenRank에서 {b.name} 보기</a> · <a href={genrankCategoryUrl(c.key)}>GenRank에서 {c.name} 순위 보기</a></p>
   <h2>공유하기</h2>
   <img src={og} width="1200" height="630" loading="lazy" alt={`${verdict}. 꼽은 AI: ${pickedNames.join(', ')}`} style="width:100%;max-width:600px;height:auto;border:1px solid var(--rule)" />

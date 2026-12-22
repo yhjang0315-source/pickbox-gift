@@ -29,22 +29,21 @@ const quilt = async (keys: string[], colors: number[], cols: number, size: numbe
   await Promise.all(keys.map(async (k, i) => h('div', { display: 'flex', position: 'relative', width: size, height: size, background: TILE[colors[i]], alignItems: 'center', justifyContent: 'center' }, [
     h('div', { display: 'flex', position: 'absolute', left: 9, top: 9, width: size - 18, height: size - 18, border: `2px dashed ${colors[i] === 0 || colors[i] === 2 || colors[i] === 3 ? 'rgba(255,255,255,.75)' : 'rgba(27,32,72,.45)'}` }), await gift(k, Math.round(size * .84))]))));
 
-export async function renderVerdictPng(v: BrandVerdict, categoryName: string): Promise<Uint8Array> {
-  const cols = v.picks.map((p) =>
-    h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: 160 }, [
-      h('div', { display: 'flex', width: 64, height: 64, borderRadius: '50%', border: `6px solid ${p.picked ? COBALT : HOLLOW}`, background: p.picked ? COBALT : '#fff' }),
-      h('div', { display: 'flex', fontSize: 22, textAlign: 'center', color: p.picked ? INK : SLATE, fontWeight: p.picked ? 700 : 400 }, shortModelName(p.modelId, p.name)),
-    ]),
-  );
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [h('div', { width: 1072, height: 534, margin: '52px 64px 44px', display: 'flex', flexDirection: 'column' }, [
-    h('div', { display: 'flex', fontSize: 28, color: SLATE }, `${categoryName}, AI ${v.activeModels}곳에 물었더니`),
-    h('div', { display: 'flex', fontSize: 58, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1.2, marginTop: 10, wordBreak: 'keep-all' }, `${v.name}: AI ${v.activeModels}곳 중 ${v.pickedCount}곳이 꼽았어요`),
-    h('div', { display: 'flex', justifyContent: 'space-between', marginTop: 'auto', marginBottom: 40 }, cols),
-    h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 22, color: SLATE, borderTop: `2px solid ${INK}`, paddingTop: 16 }, [
-      h('div', { display: 'flex' }, SITE_NAME),
-      h('div', { display: 'flex' }, '출처: GenRank.com, 이 서비스의 분석'),
-    ]),
-  ])]);
+export async function renderVerdictPng(v: BrandVerdict, categoryName: string, key = 'gift'): Promise<Uint8Array> {
+  const tone = [[COBALT, '#ffffff'], ['#f2b632', INK], ['#26796a', '#ffffff']];
+  let n = 0; // 꼽은 AI는 색 천, 꼽지 않은 AI는 빈 천
+  const cells = v.picks.map((p) => { const [bg, fg] = p.picked ? tone[n++ % 3] : ['#ffffff', SLATE];
+    return h('div', { display: 'flex', position: 'relative', flexDirection: 'column', justifyContent: 'space-between', width: 176, height: 160, boxSizing: 'border-box', padding: '20px 18px', background: bg, color: fg }, [
+      h('div', { display: 'flex', position: 'absolute', left: 7, top: 7, width: 162, height: 146, border: `2px dashed ${p.picked ? fg : '#b9bfd0'}` }),
+      h('div', { display: 'flex', fontSize: 23, fontWeight: 700, lineHeight: 1.25 }, shortModelName(p.modelId, p.name)), h('div', { display: 'flex', fontSize: 21 }, p.picked ? '꼽음' : '안 꼽음')]); });
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', flexDirection: 'column', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, padding: '56px 72px 44px', boxSizing: 'border-box', wordBreak: 'keep-all' }, [
+    await gift(key, 290, { position: 'absolute', right: 50, top: 26 }),
+    h('div', { display: 'flex', fontSize: 30, color: SLATE }, categoryName),
+    h('div', { display: 'flex', fontFamily: DO, fontSize: v.name.length > 26 ? 46 : v.name.length > 14 ? 60 : 84, lineHeight: 1.2, marginTop: 10, width: 740 }, v.name),
+    h('div', { display: 'flex', fontSize: 34, marginTop: 12 }, `AI ${v.activeModels}곳 중 ${v.pickedCount}곳이 꼽았어요`),
+    h('div', { display: 'flex', marginTop: 'auto', marginBottom: 32 }, cells),
+    h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: SLATE }, [h('div', { display: 'flex', fontWeight: 700, color: COBALT }, SITE_NAME), h('div', { display: 'flex' }, '데이터 출처: GenRank.com, 판정은 pickbox')]),
+  ]);
   const svg = await satori(tree as any, { width: 1200, height: 630, fonts });
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }

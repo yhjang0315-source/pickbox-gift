@@ -1,13 +1,14 @@
 import type { APIRoute } from 'astro';
 import { loadGiftCats } from '../../../lib/load';
+import { catGift } from '../../../lib/icons';
 import { renderVerdictPng } from '../../../lib/og';
 
 export function getStaticPaths() {
   return loadGiftCats().flatMap(({ consensus: c }) =>
-    c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { b, name: c.name } })),
+    c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { b, name: c.name, key: catGift(c.key) } })),
   );
 }
 export const GET: APIRoute = async ({ props }) => {
-  const png = await renderVerdictPng(props.b, props.name);
+  const png = await renderVerdictPng(props.b, props.name, props.key);
   return new Response(png, { headers: { 'Content-Type': 'image/png' } });
 };
