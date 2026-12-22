@@ -20,7 +20,9 @@ export interface ClientOptions {
 
 async function defaultFetch(url: string): Promise<Response> {
   const { fetch, EnvHttpProxyAgent } = await import('undici');
-  return fetch(url, { dispatcher: new EnvHttpProxyAgent() }) as unknown as Response;
+  // 키는 환경변수로만 받는다. 키를 프록시가 넣어 주는 환경이면 비워 둬도 된다.
+  const key = process.env.GENRANK_API_KEY;
+  return fetch(url, { dispatcher: new EnvHttpProxyAgent(), headers: key ? { Authorization: `Bearer ${key}` } : {} }) as unknown as Response;
 }
 
 export function createClient(opts: ClientOptions = {}) {

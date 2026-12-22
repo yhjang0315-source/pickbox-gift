@@ -9,7 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "test": "vitest run",
-    "fetch": "NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt tsx scripts/fetch.ts",
+    "fetch": "tsx scripts/fetch.ts",
     "check:release": "tsx scripts/check-release.ts"
   },
   "author": "",

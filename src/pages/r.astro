@@ -23,6 +23,12 @@ const BUDGETS = [
     <p><a href="/" class="btn primary">새 선물 방 만들기</a></p>
   </section>
 
+  <section id="neterr" hidden>
+    <h1>연결이 잠깐 불안정해요</h1>
+    <p class="lead">방은 그대로 있어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>
+    <p><button type="button" class="btn primary" onclick="location.reload()">다시 열기</button></p>
+  </section>
+
   <section id="room" hidden>
     <h1 id="title" tabindex="-1"></h1>
     <p id="status" class="status" aria-live="polite"></p>
@@ -84,6 +90,7 @@ const BUDGETS = [
               <span class="no" aria-hidden="true"></span>
               <span class="lbl">{g.label}</span>
               <span class="pr">{g.price}</span>
+              {g.top[0] && <span class="ai">AI {g.top[0].picked}곳 추천: {g.top[0].name}</span>}
               <span class="off">예산 밖</span>
             </button>
           ))}
@@ -127,8 +134,11 @@ const BUDGETS = [
     let info = null, me = null, order = [], editing = false;
 
     async function load(focus) {
-      info = room ? await rpc('pb_room_info', { p_room: room }).catch(() => null) : null;
+      let netErr = false;
+      info = room ? await rpc('pb_room_info', { p_room: room }).catch(() => { netErr = true; return null; }) : null;
       $('loading').hidden = true;
+      if (netErr) { $('neterr').hidden = false; $('room').hidden = true; return; }
+      $('neterr').hidden = true;
       if (!info) { $('gone').hidden = false; $('room').hidden = true; return; }
       $('room').hidden = false;
       document.title = `${info.title} 방 | pickbox`;
@@ -177,15 +187,21 @@ const BUDGETS = [
 
     function brandList(list, n) {
       return list.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">AI ${n}곳 중 ${b.picked}곳 추천</span>
-        <a class="srch" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent(b.name)}" target="_blank" rel="noopener">가격 보기</a></li>`).join('');
+        <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank</a><a href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent(b.name)}" target="_blank" rel="noopener">가격 보기</a></span></li>`).join('');
     }
-    function showMine() {
+    async function family() {
+      const rows = await rpc('pb_result', { p_room: room }).catch(() => null);
+      if (!rows || !rows.length) return '';
+      return `<h3>우리 가족 나눈 결과</h3><ul class="fam">${rows.map((r) => `<li><span>${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong></li>`).join('')}</ul>
+        <p class="small muted">산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>`;
+    }
+    async function showMine() {
       $('join').hidden = true;
       const box = $('mine');
       if (!me) {
         box.hidden = info.status === 'open';
         box.innerHTML = localStorage.getItem(ownKey)
-          ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당 품목을 볼 수 있어요.</p>`
+          ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당 품목을 볼 수 있어요.</p>${await family()}`
           : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 방을 만든 가족에게 새 방을 부탁하거나 <a href="/">새 방을 만들어</a> 주세요.</p>`;
         return;
       }
@@ -219,7 +235,8 @@ const BUDGETS = [
         <h3>AI 여러 곳이 추천한 브랜드</h3>
         <ul class="blist">${brandList(g.top, g.models)}</ul>
         ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 추천</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}
-        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a></p></div>`;
+        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.key}">GenRank.com 원래 순위</a></p><div id="fam"></div></div>`;
+      family().then((h) => { if ($('fam')) $('fam').innerHTML = h; });
       if (!seen) $('reveal').addEventListener('click', () => {
         localStorage.setItem(seenKey, '1');
         $('tag').classList.add('open', 'opening'); $('reveal').hidden = true; $('detail').hidden = false;
@@ -243,7 +260,7 @@ const BUDGETS = [
         const i = order.indexOf(b.dataset.key);
         b.setAttribute('aria-pressed', String(i >= 0));
         b.querySelector('.no').textContent = i >= 0 ? i + 1 : '';
-        b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}순위, ` : ''}${b.dataset.label}, ${b.querySelector('.pr').textContent}${b.disabled ? ', 예산 밖' : ''}`);
+        b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}순위, ` : ''}${b.dataset.label}, ${b.querySelector('.pr').textContent}${b.querySelector('.ai') ? ', ' + b.querySelector('.ai').textContent : ''}${b.disabled ? ', 예산 밖' : ''}`);
       });
       $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}위 ${labelOf(k)}`).join(', ')}` : '';
     }
@@ -355,6 +372,7 @@ const BUDGETS = [
   .pick .no { position: absolute; left: 10px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--slate); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
   .pick .lbl { font-weight: 700; font-size: 17px; }
   .pick .pr { font-size: 15px; color: var(--slate); }
+  .pick .ai { font-size: 14px; color: var(--knot); font-weight: 600; line-height: 1.35; }
   .pick .off { display: none; font-size: 14px; font-weight: 700; color: var(--slate); }
   #room .pick[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); transform: rotate(-1deg); }
   #room .pick[aria-pressed='true']::after { border-color: var(--accent); background: var(--accent); }
@@ -388,7 +406,11 @@ const BUDGETS = [
   .blist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
   .blist .bn { font-weight: 700; font-size: 17px; }
   .blist .bc { color: var(--slate); font-size: 14px; grid-column: 1; }
-  .blist .srch { grid-column: 2; grid-row: 1 / span 2; font-size: 15px; white-space: nowrap; padding: 12px 4px; }
+  .blist .lk { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 14px; font-size: 15px; white-space: nowrap; }
+  .blist .lk a { padding: 12px 0; }
   .keep { margin-top: 8px; color: var(--slate); }
+  .fam { list-style: none; padding: 0; margin: 0; }
+  .fam li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--rule); }
+  .fam strong { color: var(--accent); }
   #title:focus { outline: none; }
 </style>

@@ -8,7 +8,7 @@ export const GIFTS: GiftDef[] = [
   { key: 'products-food-tea', label: '차 선물세트', min: 20000, max: 80000 },
   { key: 'products-food-coffee', label: '커피 원두·선물세트', min: 20000, max: 60000 },
   { key: 'products-health-massage', label: '안마기·마사지기', min: 50000, max: 500000 },
-  { key: 'products-health-monitors', label: '혈압계·건강측정기', min: 40000, max: 200000 },
+  { key: 'products-health-monitors', label: '건강 측정기(혈당·체온 등)', min: 40000, max: 200000 },
   { key: 'products-health-sleep', label: '수면용품', min: 30000, max: 200000 },
   { key: 'products-home-bedding', label: '침구·타월', min: 30000, max: 300000 },
   { key: 'products-food-wine', label: '와인', min: 20000, max: 150000 },
@@ -25,6 +25,15 @@ export const GIFTS: GiftDef[] = [
 // 브랜드가 아닌 잡음 행
 const NOT_BRANDS = new Set(['USP Verified Mark']);
 
+// GenRank가 영문으로 돌려주는 이름을 화면에서 한국어로 보여 준다(링크는 GenRank 원래 slug 그대로).
+export const KO_NAME: Record<string, string> = {
+  Osulloc: '오설록', Twinings: '트와이닝', 'Fortnum & Mason': '포트넘 앤 메이슨', '트래디셔널 메디시널스': 'Traditional Medicinals(허브차)',
+  'Dexcom G7': '덱스콤 G7', Aestura: '에스트라', 'Dr.G': '닥터지', 'Byredo Blanche': '바이레도 블랑쉬', 'Bleu de Chanel': '블루 드 샤넬',
+  'Maison Margiela - By the Fireplace': '메종 마르지엘라 바이 더 파이어플레이스', Sauvage: '디올 소바쥬',
+  '조 말론 Wood Sage & Sea Salt': '조 말론 우드 세이지 앤 씨 솔트', Longchamp: '롱샴', Gucci: '구찌', Longines: '론진',
+  'Patek Philippe': '파텍 필립', Hilleberg: '힐레베르그', 'Samsung Electronics': '삼성전자',
+};
+
 export interface GiftBrand { name: string; slug: string; picked: number }
 export interface GiftView extends GiftDef { models: number; top: GiftBrand[]; hidden: GiftBrand[] }
 
@@ -35,7 +44,7 @@ export function buildGifts(cats: CategoryConsensus[]): GiftView[] {
     if (!c) throw new Error(`gift category missing: ${g.key}`);
     const n = c.models.length;
     const by = c.brands.filter((b) => !NOT_BRANDS.has(b.name)).sort((a, b) => b.pickedCount - a.pickedCount || a.categoryRank - b.categoryRank);
-    const brand = (b: (typeof by)[number]): GiftBrand => ({ name: b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || b.name, slug: b.slug, picked: b.pickedCount });
+    const brand = (b: (typeof by)[number]): GiftBrand => ({ name: KO_NAME[b.name] ?? (b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || b.name), slug: b.slug, picked: b.pickedCount });
     const top = by.filter((b) => b.pickedCount >= Math.ceil(n / 2)).slice(0, 3).map(brand);
     const hidden = by.filter((b) => b.pickedCount >= 1 && b.pickedCount <= 2).slice(0, 2).map(brand);
     return { ...g, models: n, top, hidden };

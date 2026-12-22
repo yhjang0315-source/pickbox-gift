@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
 import { buildGifts, priceLabel } from '../lib/gifts';
+import { genrankEntityUrl } from '../lib/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const all = loadAll().map((x) => x.consensus);
 const gifts = buildGifts(all);
@@ -13,6 +14,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   <section class="hero">
     <div>
       <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>
+      <p class="when">설·추석, 생신, 어버이날 선물을 형제끼리 나눌 때</p>
       <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내고 각자 몰래 순위만 넣으면, 품목이 겹치지 않게 한 번에 나눠 드려요.</p>
     </div>
     <ul class="board" aria-label="나눈 결과 예시">
@@ -45,13 +47,13 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   </ol>
 
   <h2>고를 수 있는 품목 {gifts.length}가지</h2>
-  <p class="muted">품목마다 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 물었을 때 절반 이상이 추천한 브랜드예요. 가격대는 pickbox가 정한 대략적인 선물용 가격이에요.</p>
+  <p class="muted">품목마다 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 물었을 때 절반 이상이 추천한 브랜드예요. 가격대는 pickbox가 정한 대략적인 선물용 가격이에요. 브랜드 이름을 누르면 GenRank.com의 그 브랜드 페이지로 가요.</p>
   <ul class="gifts">
     {gifts.map((g) => (
       <li>
         <a href={`/c/${g.key}`}>{g.label}</a>
         <span class="price">{priceLabel(g)}</span>
-        <span class="brands">{g.top.map((b) => b.name).join(' · ')}</span>
+        <span class="brands">{g.top.map((b, i) => <>{i > 0 && ' · '}<a class="b" href={genrankEntityUrl(b.slug)}>{b.name}</a></>)}</span>
       </li>
     ))}
   </ul>
@@ -118,5 +120,8 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .gifts a:hover { text-decoration: underline; }
   .gifts .price { color: var(--slate); font-size: 15px; }
   .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
+  .gifts .brands a.b { color: var(--slate); border: 0; padding: 0; background: none; font-weight: 400; font-size: 15px; text-decoration: underline; display: inline; }
+  .gifts .brands a.b::after { display: none; }
+  .when { color: var(--accent); font-weight: 800; margin: 0 0 8px; font-size: 17px; }
   @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } }
 </style>

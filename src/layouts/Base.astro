@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import { SITE_NAME, SITE_URL } from '../site.config';
 interface Props { title: string; description: string; period?: string; jsonLd?: object; ogImage?: string; noindex?: boolean }
-const { title, description, period, jsonLd, ogImage, noindex } = Astro.props;
+const { title, description, period, jsonLd, ogImage = '/og/pickbox.png', noindex } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
 ---
@@ -25,7 +25,7 @@ const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 </head>
 <body>
-  <header class="site"><div class="wrap"><a href="/" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12 L27 12 L25 28 L7 28 Z" fill="#a8321c"/><path d="M16 12 C11 3 6 6 9 12 M16 12 C21 3 26 6 23 12" fill="none" stroke="#1f5c4a" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="12" r="3" fill="#1f5c4a"/></svg>{SITE_NAME}</a><nav aria-label="사이트"><a href="/c">AI 추천 자세히</a></nav></div></header>
+  <header class="site"><div class="wrap"><a href="/" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12 L27 12 L25 28 L7 28 Z" fill="#a8321c"/><path d="M16 12 C11 3 6 6 9 12 M16 12 C21 3 26 6 23 12" fill="none" stroke="#1f5c4a" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="12" r="3" fill="#1f5c4a"/></svg>{SITE_NAME}</a><nav aria-label="사이트"><a href="/c">품목별 AI 추천</a></nav></div></header>
   <main><div class="wrap"><slot /></div></main>
   <Footer period={period} />
 </body>

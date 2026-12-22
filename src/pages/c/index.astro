@@ -5,20 +5,34 @@ import { agreementLabel } from '../../lib/view';
 import Dots from '../../components/Dots.astro';
 import Legend from '../../components/Legend.astro';
 import { shortModelName } from '../../lib/models';
+import { GIFTS } from '../../lib/gifts';
+import { genrankCategoryUrl } from '../../lib/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, HERO_CATEGORY } from '../../site.config';
 const cats = loadAll().map((x) => x.consensus).sort((a, b) => {
   if (a.agreement === null) return 1;
   if (b.agreement === null) return -1;
   return a.agreement - b.agreement;
 });
+const giftKeys = new Set(GIFTS.map((g) => g.key));
+const giftCats = GIFTS.map((g) => ({ g, c: cats.find((c) => c.key === g.key) })).filter((x) => x.c);
+const others = cats.filter((c) => !giftKeys.has(c.key));
 const first = cats.find((c) => c.key === HERO_CATEGORY) ?? cats[0];
 const example = first ? first.brands.filter((b) => b.bucket !== 'none').slice(0, 6) : [];
 const period = first ? `${first.window.from_week}~${first.window.to_week}` : undefined;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko' };
 ---
-<Base title="품목별로 보기" description="AI 여섯 곳이 품목마다 어떤 브랜드를 추천했는지, 서로 얼마나 다른지 품목별로 비교합니다." period={period} jsonLd={jsonLd}>
-  <h1>같은 걸 물어도<br />AI마다 추천이 다릅니다</h1>
-  <p class="lead">ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭. 여섯 AI에게 같은 질문을 4주 동안 반복해서 던진 결과를 품목별로 모았습니다. 모두가 꼽는 브랜드와 한 AI만 미는 브랜드를 나눠 보세요.</p>
+<Base title="품목별 AI 추천 브랜드" description="선물 고를 때 참고하도록, AI 여섯 곳이 품목마다 어떤 브랜드를 추천했는지 모았습니다. 선물 방 결과에 나오는 브랜드도 여기서 왔어요." period={period} jsonLd={jsonLd}>
+  <h1>품목별 AI 추천 브랜드</h1>
+  <p class="lead">선물 방에서 품목을 받으면 "어느 브랜드를 사지?"가 남죠. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
+  <h2>선물 방 품목 {giftCats.length}가지</h2>
+  <ul class="cats">
+    {giftCats.map(({ g, c }) => (
+      <li>
+        <a href={`/c/${g.key}`}>{g.label}</a>
+        <span class="muted">AI 절반 이상이 꼽은 브랜드 {c!.brands.filter((b) => b.bucket === 'all' || b.bucket === 'most').length}개 · <a href={genrankCategoryUrl(g.key)}>GenRank 순위</a></span>
+      </li>
+    ))}
+  </ul>
   {first && (
     <section class="example" aria-labelledby="ex-title">
       <h2 id="ex-title" style="margin-top:0">예시: {first.name}</h2>
@@ -36,10 +50,10 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SIT
       <p class="muted" style="margin-top:12px"><a href={`/c/${first.key}`}>{first.name} 전체 보기</a></p>
     </section>
   )}
-  <h2>품목 고르기</h2>
-  <p class="muted">AI끼리 의견이 가장 갈리는 품목부터 보여 드려요. 막대가 짧을수록 AI마다 답이 다릅니다.</p>
+  <h2>그 밖의 품목 {others.length}가지</h2>
+  <p class="muted">선물 방에는 없지만 같은 방식으로 모은 품목이에요. AI끼리 의견이 가장 갈리는 품목부터 보여 드려요.</p>
   <ul class="cats">
-    {cats.map((c) => {
+    {others.map((c) => {
       const all = c.brands.filter((b) => b.bucket === 'all').length;
       const w = c.agreement === null ? 0 : Math.max(2, Math.round(Math.max(0, c.agreement) * 100));
       return (

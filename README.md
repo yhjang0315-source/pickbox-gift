@@ -1,44 +1,61 @@
-# AI 합의판
+# pickbox
 
-살까 말까 고민될 때, AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)의 답을 한 번에 맞대 보는 사이트입니다. 품목마다 모든 AI가 꼽은 브랜드와 한 AI만 미는 브랜드를 나눠 보여 주고, 브랜드별 판정 카드를 공유할 수 있습니다.
+**부모님 선물, 가족끼리 안 겹치게.** 명절·생신·어버이날에 형제자매가 각자 선물을 사면 홍삼 세트가 세 개씩 겹치곤 합니다. pickbox는 단톡방에 링크 하나를 보내면 가족이 각자 **몰래** 예산과 품목 순위를 넣고, 방을 만든 사람이 누르면 **겹치지 않게 한 번에 나눠** 줍니다. 받은 품목에는 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)이 함께 꼽은 브랜드를 붙여 "그래서 뭘 사지?"까지 답합니다.
 
-출처: [GenRank.com](https://www.genrank.com/ko-kr). 판정과 비율은 GenRank.com 데이터를 이 서비스가 분석한 결과입니다.
+- 사이트: https://ai-hapui-l3sk.vercel.app/
+- 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) API. 브랜드·품목마다 GenRank.com 원래 페이지로 링크합니다.
+- 2027 GenRank.com 개발 공모전 출품작.
 
-2027 GenRank.com 개발 공모전 출품작.
+## 어떻게 동작하나
 
-## 판정 규칙
+1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음).
+2. 가족은 `/r?id=<방>`에서 이름, 예산, 품목 순위를 넣습니다. 서버는 나누기 전까지 누가 무엇을 골랐는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만).
+3. 방장이 "지금 나누기"를 누르면 `pb_assign`이 무작위 순서로 한 명씩, 자기 순위 중 예산 안이고 아직 안 나간 품목을 줍니다. 못 받은 사람은 남은 품목 중 예산에 맞는 것으로 채웁니다.
+4. 각자 "내 담당 열어 보기"로 품목과 AI 추천 브랜드(GenRank 링크, 네이버 쇼핑 가격 보기)를 봅니다.
 
-- 한 AI가 그 품목에서 가장 자주 언급한 10개 브랜드 안에 들고 2번 이상 언급했다면 "꼽았다"고 봅니다 (`src/lib/consensus.ts`의 `TOP_K`, `MIN_MENTIONS`).
-- 모든 AI가 꼽으면 합의, 절반 이상이면 다수, 그보다 적으면 일부로 나눕니다.
-- 품목의 AI 간 일치도는 AI 두 개씩 짝지은 언급률 순위 상관(스피어만)의 평균입니다.
+품목별 브랜드는 빌드할 때 GenRank 데이터로 계산합니다: 한 AI가 그 품목에서 가장 자주 언급한 10개 안에 들고 2번 이상 언급하면 "꼽았다"고 보고(`src/lib/consensus.ts`), AI 절반 이상이 꼽은 브랜드를 대표로 보여 줍니다(`src/lib/gifts.ts`). 품목 가격대는 pickbox가 정한 대략값이며 GenRank 데이터가 아닙니다.
 
-## 키 없이 빌드해 보기
+## 바로 실행하기 (키 없이)
 
-API 키가 없어도 저장소에 들어 있는 데이터(`data/raw/`, 없으면 `data/sample/`)로 사이트 전체를 만들 수 있습니다.
+저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 선물 방은 기본값으로 운영 중인 Supabase를 씁니다.
 
 ```bash
 npm ci
-npm test        # 단위 테스트 + 빌드 검사
-npm run build   # dist/ 에 정적 사이트 생성
-npm run preview
+npm test          # 단위 테스트 + 빌드 검사(약 2분)
+npm run build     # dist/ 에 정적 사이트(약 2,400쪽) 생성
+npm run preview   # http://localhost:4321
 ```
+
+## 내 Supabase로 선물 방 돌리기
+
+1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
+2. SQL Editor에서 `supabase/migrations/`의 파일을 번호 순서대로(0001 → 0004) 실행합니다. Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+3. (선택) 만료된 방 정리: Database → Extensions에서 `pg_cron`을 켜고 `select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
+4. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
 ## 데이터 다시 받기
 
-1. [GenRank.com API](https://www.genrank.com/data/api)에서 키를 발급받습니다.
-2. 요청에 `Authorization: Bearer <키>` 헤더가 붙도록 합니다. 이 프로젝트의 수집 스크립트는 HTTPS 프록시가 키를 넣어 주는 환경에서 실행했습니다. 직접 실행할 때는 `src/lib/api.ts`의 `defaultFetch`에 헤더를 추가하세요.
-3. `npm run fetch` 를 실행합니다. 품목 60개를 받는 데 약 460단위가 들고, 중단되면 다시 실행해 이어 받을 수 있습니다.
+1. https://www.genrank.com/api-key 에서 키를 발급받아 `.env`의 `GENRANK_API_KEY`에 넣습니다(또는 `export GENRANK_API_KEY=grk_...`).
+2. `npm run fetch` — 품목 68개를 받습니다. 분당 요청 제한을 지키며, 중단되면 다시 실행해 이어 받습니다.
+3. 회사 프록시 뒤라면 `NODE_EXTRA_CA_CERTS=<CA 파일>`을 함께 지정하세요.
+
+## 배포
+
+Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run build`, Output: `dist`). 내 Supabase를 쓰면 Vercel 환경변수에 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`를 넣습니다. `src/site.config.ts`의 `SITE_URL`을 내 주소로 바꿔야 canonical, sitemap, OG 주소가 맞습니다.
 
 ## 폴더 구조
 
 ```
-data/cats.json         GenRank 카테고리 트리
-data/raw/<품목>/       수집한 matrix, questions, results
-data/sample/           키 없이 빌드할 때 쓰는 예시 데이터
-scripts/fetch.ts       수집 스크립트
-scripts/screens.ts     화면 캡처(디자인 검토용)
-src/lib/               계산 로직 (consensus, questions, load, links)
-src/pages/             홈, 품목, 판정, OG 이미지, robots.txt, llms.txt, 안내 페이지
+data/raw/<품목>/         수집한 matrix, questions, results
+supabase/migrations/     선물 방 테이블과 pb_ 함수(SQL)
+scripts/fetch.ts         수집 스크립트
+src/lib/                 계산 로직 (consensus, gifts, questions, load, links, og)
+src/pages/index.astro    홈(방 만들기)
+src/pages/r.astro        선물 방(고르기·나누기·결과)
+src/pages/c/             품목별 AI 추천 브랜드, 브랜드 페이지
+src/pages/bingo.astro    AI 빙고(덤)
+src/pages/og/            공유 그림
+tests/                   단위 테스트
 ```
 
 ## 라이선스와 글꼴
