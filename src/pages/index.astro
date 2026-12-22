@@ -10,14 +10,17 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title={SITE_NAME} description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
-  <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>
-  <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내고 각자 몰래 순위만 넣으면, 품목이 겹치지 않게 한 번에 나눠 드려요.</p>
-
-  <ol class="steps">
-    <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
-    <li><strong>각자 몰래 고르기</strong><span>예산과 하고 싶은 품목 순위를 넣어요. 다른 가족은 못 봐요.</span></li>
-    <li><strong>한 번에 나누기</strong><span>다 고르면 방장이 눌러요. 무작위 순서로 각자의 순위와 예산 안에서 겹치지 않게 나누고, AI가 많이 추천한 브랜드도 알려 줘요.</span></li>
-  </ol>
+  <section class="hero">
+    <div>
+      <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>
+      <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내고 각자 몰래 순위만 넣으면, 품목이 겹치지 않게 한 번에 나눠 드려요.</p>
+    </div>
+    <ul class="board" aria-label="나눈 결과 예시">
+      <li class="gtag"><span class="k">큰딸</span><span class="v">영양제</span></li>
+      <li class="gtag tilt"><span class="k">둘째 사위</span><span class="v">안마기</span></li>
+      <li class="gtag"><span class="k">막내</span><span class="v">차 선물세트</span></li>
+    </ul>
+  </section>
 
   <form id="create" class="create">
     <fieldset>
@@ -27,13 +30,19 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
           <label class="chip"><input type="radio" name="who" value={r} checked={i === 0} /><span>{r}</span></label>
         ))}
       </div>
-      <p class="muted small" style="margin:10px 0 0">엄마도 그 단톡방에 계세요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
-      <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 담임 선생님" autocomplete="off" /></label>
+      <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 우리 선물" autocomplete="off" /></label>
+      <p class="muted small">엄마도 그 단톡방에 계세요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
     </fieldset>
     <button type="submit" class="primary">선물 방 만들기</button>
     <p id="err" class="err" role="alert"></p>
     <p class="muted small">이름·연락처는 받지 않아요. 방은 45일 뒤 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
+
+  <ol class="steps">
+    <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
+    <li><strong>각자 몰래 고르기</strong><span>예산과 하고 싶은 품목 순서를 넣어요. 다른 가족은 못 봐요.</span></li>
+    <li><strong>한 번에 나누기</strong><span>방 만든 사람이 누르면 겹치지 않게 나누고, AI 여러 곳이 추천한 브랜드도 알려 줘요.</span></li>
+  </ol>
 
   <h2>고를 수 있는 품목 {gifts.length}가지</h2>
   <p class="muted">품목마다 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 물었을 때 절반 이상이 추천한 브랜드예요. 가격대는 pickbox가 정한 대략적인 선물용 가격이에요.</p>
@@ -73,31 +82,41 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
 </Base>
 
 <style>
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: center; margin-bottom: 8px; }
+  .board { list-style: none; margin: 0; padding: 22px 18px; background: var(--mist); border-radius: 14px; display: grid; gap: 12px; justify-items: start; }
+  .gtag { position: relative; display: inline-flex; flex-direction: column; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px 20px 20px 6px; padding: 8px 40px 10px 14px; }
+  .gtag::after { content: ''; position: absolute; right: 12px; top: 50%; width: 9px; height: 9px; margin-top: -6px; border-radius: 50%; border: 2px solid var(--ink); }
+  .gtag .k { font-size: 14px; color: var(--slate); font-weight: 700; }
+  .gtag .v { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+  .gtag.tilt { transform: rotate(-2deg); margin-left: 18px; border-color: var(--accent); }
+  .gtag.tilt .v { color: var(--accent); }
+  .gtag.tilt::after { border-color: var(--accent); }
   .steps { list-style: none; padding: 0; margin: 28px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: s; }
   .steps li { border-top: 2px solid var(--ink); padding-top: 10px; counter-increment: s; }
-  .steps li::before { content: counter(s); font-weight: 800; color: var(--cobalt); margin-right: 6px; }
+  .steps li::before { content: counter(s); font-weight: 800; color: var(--accent); margin-right: 6px; }
   .steps strong { font-size: 17px; }
   .steps span { display: block; color: var(--slate); font-size: 15px; margin-top: 4px; }
-  .create { background: var(--mist); padding: 20px; border-radius: 8px; margin: 32px 0; }
+  .create { background: var(--paper); border: 2px solid var(--ink); padding: 22px 20px; border-radius: 14px; margin: 28px 0; box-shadow: 6px 6px 0 var(--mist); }
   fieldset { border: 0; padding: 0; margin: 0 0 16px; }
-  legend { font-weight: 700; font-size: 19px; margin-bottom: 10px; }
+  legend { font-weight: 800; font-size: 21px; margin-bottom: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { position: relative; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
-  .chip span { display: inline-block; padding: 10px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); cursor: pointer; font-size: 17px; }
+  .chip span { display: inline-block; padding: 11px 16px; border-radius: 6px 16px 16px 6px; background: var(--paper); border: 1.5px solid var(--slate); cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
-  .other { display: block; margin-top: 12px; color: var(--slate); }
-  .other input { font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; margin-left: 6px; width: 12em; max-width: 60%; }
-  button.primary { font: inherit; font-size: 18px; font-weight: 700; padding: 14px 22px; border-radius: 8px; border: 0; background: var(--cobalt); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
+  .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .other { display: block; margin-top: 14px; color: var(--ink); font-weight: 600; }
+  .other input { font: inherit; font-weight: 400; padding: 10px 12px; border: 1.5px solid var(--slate); border-radius: 6px; margin-left: 6px; width: 12em; max-width: 60%; background: var(--paper); }
+  button.primary { font: inherit; font-size: 19px; font-weight: 800; padding: 15px 22px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
   button.primary:disabled { opacity: 0.6; }
-  .err { color: #b42318; margin: 8px 0 0; min-height: 1em; }
-  .small { font-size: 14px; margin: 8px 0 0; }
+  .err { color: var(--accent); margin: 8px 0 0; min-height: 1em; }
+  .small { font-size: 15px; margin: 10px 0 0; }
   .gifts { list-style: none; padding: 0; margin: 12px 0 0; }
   .gifts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-  .gifts a { font-weight: 700; color: var(--ink); text-decoration: none; font-size: 17px; }
+  .gifts a { font-weight: 700; color: var(--ink); text-decoration: none; font-size: 17px; display: inline-block; border: 1.5px solid var(--ink); border-radius: 4px 12px 12px 4px; padding: 2px 22px 2px 10px; position: relative; background: var(--paper); }
+  .gifts a::after { content: ""; position: absolute; right: 7px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border-radius: 50%; border: 1.5px solid var(--ink); }
   .gifts a:hover { text-decoration: underline; }
-  .gifts .price { color: var(--slate); font-size: 14px; }
+  .gifts .price { color: var(--slate); font-size: 15px; }
   .gifts .brands { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
-  @media (max-width: 620px) { .steps { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } }
 </style>

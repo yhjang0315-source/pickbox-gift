@@ -1,13 +1,14 @@
 @import url('/fonts/pretendard.css');
 :root {
-  --paper: #ffffff; --mist: #eef1f4; --ink: #18202b; --slate: #586273;
-  --cobalt: #2342b8; --rule: #d5dae1; --hollow: #b8c0cc;
+  /* 보자기: 한지 미색 바탕, 먹색 글자, 홍색 하나 */
+  --paper: #fffdf9; --bg: #f8f4ec; --mist: #f1eadd; --ink: #211b16; --slate: #5c5148;
+  --accent: #a8321c; --cobalt: var(--accent); --rule: #e0d5c4; --hollow: #c9bba6; --knot: #1f5c4a;
   --measure: 880px;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--paper); color: var(--ink);
+  margin: 0; background: var(--bg); color: var(--ink);
   font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   font-size: 17px; line-height: 1.6; font-feature-settings: 'tnum'; word-break: keep-all; overflow-wrap: anywhere;
 }
@@ -66,7 +67,8 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px
 td.brand > a:first-child { color: var(--ink); font-weight: 650; text-decoration: none; }
 td.brand > a:first-child:hover { color: var(--cobalt); text-decoration: underline; }
 td.brand a.gr { color: var(--slate); }
-.logo { display: inline-flex; align-items: center; gap: 10px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; }
+.logo svg { width: 26px; height: 26px; }
 .logo .dots { gap: 3px; }
 .logo .dot { width: 8px; height: 8px; border-width: 1.5px; }
 .example .dot { width: 18px; height: 18px; }
@@ -87,3 +89,4 @@ details.more summary { cursor: pointer; padding: 12px 0; color: var(--cobalt); f
 
 header.site .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 header.site nav a { font-weight: 500; font-size: 15px; color: var(--slate); }
+[hidden] { display: none !important; }

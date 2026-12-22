@@ -194,7 +194,7 @@ const BUDGETS = [
         box.innerHTML = `<p class="kicker">${esc(me.nickname)}님, 다 골랐어요</p>
           <h2>나누기를 기다리는 중이에요</h2>
           <p>방장이 나누면 단톡방 링크를 다시 눌러 확인해 주세요.</p>
-          <p>내 순위: ${me.ranking.map((k, i) => `${i + 1}. ${esc(labelOf(k))}`).join(' · ')}</p>
+          <p>내 순위: ${me.ranking.map((k, i) => `<span class="nw">${i + 1}위 ${esc(labelOf(k))}</span>`).join(', ')}</p>
           <div class="row"><button type="button" id="edit">순위 고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
         $('edit').addEventListener('click', () => { editing = true; showForm(); $('nick').focus(); });
         $('leave').addEventListener('click', async () => {
@@ -209,14 +209,22 @@ const BUDGETS = [
       if (!g) { box.innerHTML = `<h2>담당 품목을 불러오지 못했어요</h2><p>잠시 뒤 다시 열어 주세요. 계속 안 되면 방을 만든 가족에게 알려 주세요.</p>`; return; }
       const rank = me.ranking.indexOf(me.pick);
       const why = rank >= 0 ? `내가 ${rank + 1}순위로 고른 품목이에요.` : '고른 품목은 다른 가족 몫이 돼서, 남은 품목 중 예산에 맞는 걸로 정했어요.';
+      const seenKey = `pb_seen_${room}`, seen = localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(me.nickname)}님 담당</p>
-        <div class="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(g.label)}</span></div>
+        <div class="tag${seen ? ' open' : ''}" id="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(g.label)}</span>
+          <button type="button" class="cover" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button></div>
+        <div id="detail" ${seen ? '' : 'hidden'}>
         <p>${why} 다른 가족은 이 품목을 받지 않았어요.</p>
         <p class="muted">${esc(g.price)} · 가격은 직접 확인해 주세요</p>
         <h3>AI 여러 곳이 추천한 브랜드</h3>
         <ul class="blist">${brandList(g.top, g.models)}</ul>
         ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 추천</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}
-        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a></p>`;
+        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a></p></div>`;
+      if (!seen) $('reveal').addEventListener('click', () => {
+        localStorage.setItem(seenKey, '1');
+        $('tag').classList.add('open', 'opening'); $('reveal').hidden = true; $('detail').hidden = false;
+        $('tag').setAttribute('tabindex', '-1'); $('tag').focus();
+      });
     }
 
     function budget() {
@@ -237,7 +245,7 @@ const BUDGETS = [
         b.querySelector('.no').textContent = i >= 0 ? i + 1 : '';
         b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}순위, ` : ''}${b.dataset.label}, ${b.querySelector('.pr').textContent}${b.disabled ? ', 예산 밖' : ''}`);
       });
-      $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}. ${labelOf(k)}`).join(' · ')}` : '';
+      $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}위 ${labelOf(k)}`).join(', ')}` : '';
     }
     document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', refreshPicks));
     document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
@@ -305,7 +313,7 @@ const BUDGETS = [
     $('del').addEventListener('click', async () => {
       if (!confirm('방과 가족들이 고른 내용이 모두 지워져요. 지울까요?')) return;
       const ok = await rpc('pb_delete_room', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => false);
-      if (ok) { localStorage.removeItem(ownKey); localStorage.removeItem(meKey); location.href = '/'; }
+      if (ok) { localStorage.removeItem(ownKey); localStorage.removeItem(meKey); localStorage.removeItem(`pb_seen_${room}`); localStorage.removeItem(`pb_saved_${room}`); location.href = '/'; }
       else $('ownermsg').textContent = '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     });
     load(false);
@@ -315,51 +323,66 @@ const BUDGETS = [
 <style is:global>
   .kicker { color: var(--cobalt); font-weight: 700; margin: 0 0 4px; font-size: 16px; }
   .status { font-size: 18px; margin: 0; }
-  .panel { background: var(--mist); padding: 20px; border-radius: 10px; margin: 24px 0; }
+  .panel { background: var(--paper); border: 1.5px solid var(--rule); padding: 20px; border-radius: 14px; margin: 24px 0; }
+  #join.panel, #mine.panel { border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--mist); }
   .panel h2 { margin-top: 0; }
   .share p, .owner p { margin: 0 0 12px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  #room button, .btn { font: inherit; font-size: 17px; padding: 12px 18px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  #room button, .btn { font: inherit; font-size: 17px; padding: 12px 18px; border-radius: 8px; border: 1.5px solid var(--slate); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
   #room .primary, .btn.primary { background: var(--cobalt); color: #fff; border-color: var(--cobalt); font-weight: 700; }
   #room .big { font-size: 19px; padding: 15px 24px; width: 100%; max-width: 360px; }
   #room .ghost { background: transparent; color: var(--ink); border-color: var(--slate); }
-  #room .danger { background: transparent; color: #b42318; border-color: #b42318; }
-  .notice { background: #fff6dd; border: 1px solid #e0b34a; border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; }
+  #room .danger { background: transparent; color: var(--accent); border-color: var(--accent); }
+  .notice { background: var(--mist); border: 0; border-left: 4px solid var(--accent); border-radius: 4px; padding: 12px 14px; margin: 0 0 12px; }
   .notice p { margin: 0; }
-  .who { font-weight: 700; margin: 16px 0 8px; }
+  .who { font-weight: 700; margin: 20px 0 8px; }
   #donewrap { margin-top: 16px; }
   #room .linkish { border: 0; padding: 10px 0; display: inline-block; background: none; color: var(--cobalt); text-decoration: underline; font-size: inherit; }
   #room button:disabled { opacity: 0.55; cursor: not-allowed; }
   .step { border: 0; padding: 0; margin: 0 0 24px; }
   .q { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; margin-bottom: 10px; }
   .q .n { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex: none; }
-  #nick { font: inherit; font-size: 19px; padding: 12px 14px; border: 1px solid var(--slate); border-radius: 8px; width: 100%; max-width: 320px; }
+  #nick { font: inherit; font-size: 19px; padding: 12px 14px; border: 1.5px solid var(--slate); border-radius: 8px; width: 100%; max-width: 320px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { position: relative; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
-  .chip span { display: inline-block; padding: 11px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--slate); cursor: pointer; font-size: 17px; }
+  .chip span { display: inline-block; padding: 11px 16px; border-radius: 6px 16px 16px 6px; background: var(--paper); border: 1.5px solid var(--slate); cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
   .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
-  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  #room .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 12px 46px; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  #room .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 30px 12px 46px; border: 1.5px solid var(--slate); border-radius: 6px 18px 18px 6px; background: var(--paper); }
+  #room .pick::after { content: ''; position: absolute; right: 10px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; border: 1.5px solid var(--slate); }
   .pick .no { position: absolute; left: 10px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--slate); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
   .pick .lbl { font-weight: 700; font-size: 17px; }
   .pick .pr { font-size: 15px; color: var(--slate); }
-  .pick .off { display: none; font-size: 14px; font-weight: 700; color: #8a2c0d; }
-  .pick[aria-pressed='true'] { border-color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
-  .pick[aria-pressed='true'] .no { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
-  #room .pick.out { opacity: 1; background: #f4f5f7; color: #4a5260; border-style: dashed; }
+  .pick .off { display: none; font-size: 14px; font-weight: 700; color: var(--slate); }
+  #room .pick[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); transform: rotate(-1deg); }
+  #room .pick[aria-pressed='true']::after { border-color: var(--accent); background: var(--accent); }
+  .pick[aria-pressed='true'] .no { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #room .pick.out { opacity: 1; background: transparent; color: var(--slate); border-style: dashed; }
   .pick.out .off { display: inline; }
   .pick.out .no { visibility: hidden; }
+  .pick[aria-pressed='false'] .no { visibility: hidden; }
+  #room .pick[aria-pressed='false'] { padding-left: 16px; }
+  .nw { white-space: nowrap; }
+  #ownermsg:empty, #assignhint:empty { display: none; }
+  #assignhint { margin-top: 8px; }
+  .tag:not(.open)::before { background: var(--bg); border-color: #fff; }
+  #room .primary:disabled { background: var(--mist); color: var(--slate); border-color: var(--rule); opacity: 1; }
   .order { min-height: 1.6em; font-weight: 700; }
   .consent { color: var(--slate); }
-  .err { color: #b42318; min-height: 1em; font-weight: 700; }
+  .err { color: var(--accent); min-height: 1em; font-weight: 700; }
   .small { font-size: 15px; }
   .linkbox { font: inherit; width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--slate); border-radius: 6px; }
-  .tag { display: inline-flex; flex-direction: column; border: 2px solid var(--ink); border-radius: 6px 22px 22px 6px; padding: 14px 28px 16px 20px; margin: 4px 0 12px; position: relative; background: var(--paper); }
-  .tag::before { content: ''; position: absolute; right: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--ink); }
+  .tag { display: inline-flex; flex-direction: column; border: 2px solid var(--accent); overflow: hidden; min-width: 240px; border-radius: 6px 22px 22px 6px; padding: 14px 28px 16px 20px; margin: 4px 0 12px; position: relative; background: var(--paper); }
+  .tag::before { content: ''; position: absolute; right: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--accent); z-index: 2; }
+  .tag-v { color: var(--accent); }
+  #room .tag .cover { position: absolute; inset: 0; border: 0; border-radius: 0; background: var(--accent); color: #fff; font-weight: 800; font-size: 19px; z-index: 1; background-image: repeating-linear-gradient(45deg, transparent 0 14px, rgba(255,255,255,.08) 14px 28px); }
+  .tag.opening { animation: tagin .5s ease-out; }
+  @keyframes tagin { from { transform: rotate(-4deg) scale(.96); } to { transform: none; } }
+  #tag:focus { outline: none; }
   .tag-k { font-size: 14px; color: var(--slate); font-weight: 700; letter-spacing: 0.04em; }
-  .tag-v { font-size: clamp(30px, 8vw, 44px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; padding-right: 18px; }
+  .tag .tag-v { font-size: clamp(30px, 8vw, 44px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; padding-right: 18px; }
   .panel h3 { margin: 20px 0 6px; }
   .blist { list-style: none; padding: 0; margin: 0; }
   .blist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
