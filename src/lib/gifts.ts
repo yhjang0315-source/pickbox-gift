@@ -32,7 +32,7 @@ export const KO_NAME: Record<string, string> = {
   'Dexcom G7': '덱스콤 G7', Aestura: '에스트라', 'Dr.G': '닥터지', 'Byredo Blanche': '바이레도 블랑쉬', 'Bleu de Chanel': '블루 드 샤넬',
   'Maison Margiela - By the Fireplace': '메종 마르지엘라 바이 더 파이어플레이스', Sauvage: '디올 소바쥬',
   '조 말론 (Jo Malone) Wood Sage & Sea Salt': '조 말론 우드 세이지 앤 씨 솔트', Longchamp: '롱샴', Gucci: '구찌', Longines: '론진',
-  'Patek Philippe': '파텍 필립', Hilleberg: '힐레베르그', 'Samsung Electronics': '삼성전자', '동서식품 (카누/맥심)': '동서식품(카누·맥심)',
+  'Patek Philippe': '파텍 필립', Hilleberg: '힐레베르그', 'Samsung Electronics': '삼성전자', Godiva: '고디바', 'La Maison du Chocolat': '라 메종 뒤 쇼콜라', Neuhaus: '노이하우스', Frette: '프레떼', "Arc'teryx": '아크테릭스', 'Black Diamond': '블랙다이아몬드', Patagonia: '파타고니아', Osprey: '오스프리', Salomon: '살로몬', 'Tom Ford Tobacco Vanille': '톰 포드 토바코 바닐', 'Jo Malone - Myrrh & Tonka': '조 말론 미르 앤 통카', '조 말론 우드 세이지 & 씨 솔트': '조 말론 우드 세이지 앤 씨 솔트', '동서식품 (카누/맥심)': '동서식품(카누·맥심)',
 };
 
 // 같은 브랜드인데 AI마다 다르게 적은 이름

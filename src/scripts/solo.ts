@@ -1,0 +1,148 @@
+// 혼자 쓰기: 서버에 아무것도 보내지 않고 이 화면에서 후보를 정한다. 고른 내용은 주소의 # 뒤에만 남는다.
+import { mountBojagi } from './bojagi';
+interface Brand { name: string; slug: string; n: number; hits: number }
+interface Item { key: string; g: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand; rare: Brand[]; ai: number; shop: string;
+  ask: string; add: string; card: string; svg: string; why?: string; pairs?: [string, string][]; on?: number[] | null; tag?: string }
+interface Occ { key: string; name: string; tag?: string; day: string | null }
+interface Cand { over: boolean; it: Item; from: string[]; cost: number; season: number }
+const D = JSON.parse(document.getElementById('solodata')!.textContent!) as { clues: Item[]; variants: Item[]; mixes: Item[]; SEASON: Record<string, { on: number[]; off: number[] }>; COMMON: string[]; from: string; to: string };
+const $ = (id: string) => document.getElementById(id)!;
+const when = (window as any).pbWhen as { get(): { o: Occ | null; day: string | null; bad: boolean }; set(k: string | null, d: string | null): void; today: string; all: Record<string, Occ> };
+const form = $('solo') as HTMLFormElement, picks = [...document.querySelectorAll<HTMLButtonElement>('.pick')];
+const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const won = (v: number) => `${v / 10000}만`;
+const clue = (k: string) => D.clues.find((c) => c.key === k)!;
+let custom = ''; // 홈에서 직접 쓴 호칭
+const who = () => custom || form.who.value;
+let order: string[] = [], gone: string[] = [], shown: string | null = null;
+
+const month = () => { const { day } = when.get(); return day ? Number(day.slice(5, 7)) : 0; };
+// 철을 타는 짝은 그 철에만 연다. 날을 안 정했으면 지금 달로 보고, 생신처럼 날짜를 비워 둔 때에는 열지 않는다
+const fits = (m: Item) => !m.on || m.on.includes(month() || (when.get().o ? 0 : new Date().getMonth() + 1));
+const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
+const opened = () => D.mixes.filter((m) => fits(m) && pairOf(m, order));
+/** 때에 맞으면 같은 단서라도 다른 질문의 답으로 바꾼다(방과 같은 규칙) */
+const dated = (k: string, o = when.get().o): Item => { const c = clue(k), v = o?.tag && D.variants.find((x) => x.key === k && x.tag === o.tag); return v ? { ...c, ...v, text: c.text } : c; };
+const seasonOf = (it: Item, mon = month()) => { const s = D.SEASON[it.key]; return it.tag || s?.on.includes(mon) ? -0.75 : s?.off.includes(mon) ? 3 : 0; };
+const budget = () => { const r = form.querySelector<HTMLInputElement>('input[name=budget]:checked')!; return { lo: Number(r.dataset.lo), hi: Number(r.dataset.hi) || null }; };
+
+function candidates(): Cand[] {
+  const { lo, hi } = budget(), over = (i: Item) => (hi && i.min >= hi ? 40 : i.max < lo ? 2 : 0), skip = ($('nocommon') as HTMLInputElement).checked;
+  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, cost: n + 1 - it.ai / 8 + season + over(it) + (skip && D.COMMON.includes(k) ? 5 : 0) }; });
+  // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
+  const mixed = opened().map((it) => { const p = pairOf(it, order)!; return { it, from: [...p], over: over(it) === 40, season: it.on ? -0.75 : 0, cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) }; });
+  return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
+}
+
+function paint() {
+  picks.forEach((b) => {
+    const k = b.dataset.key!, i = order.indexOf(k), it = dated(k), now = b.querySelector('.now')!;
+    b.setAttribute('aria-pressed', String(i >= 0)); b.querySelector('.no')!.textContent = i >= 0 ? String(i + 1) : ''; b.disabled = i < 0 && order.length >= 5;
+    const mix = i < 0 && !b.disabled ? D.mixes.find((m) => fits(m) && !pairOf(m, order) && pairOf(m, [...order, k])) : undefined;
+    b.classList.toggle('can', !!mix);
+    now.textContent = mix ? '겹치면 새 답이 열려요' : it.tag ? `${when.get().o!.name}에 어울려요` : seasonOf(it) < 0 ? `${month()}월에 쓰기 좋아요` : '';
+  });
+  document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => { a.querySelector('b')!.textContent = String(order.filter((k) => clue(k).g === Number(a.dataset.t)).length || ''); });
+  const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림` : order.length ? `${order.length}개 눌렀어요. 테두리가 생긴 조각과 겹쳐 보세요.` : '';
+  if (order.length >= 5) $('open').innerHTML += ' <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>';
+  else if (order.length && !o.length && !document.querySelector('.pick.can')) $('open').textContent = `${order.length}개 눌렀어요.`;
+  const w = when.get(); $('sum').textContent = `${who()} · ${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
+}
+function save(result: boolean) {
+  const w = when.get(), p = new URLSearchParams({ w: who(), k: order.join(','), b: form.budget.value });
+  if (w.o) p.set('o', w.o.key); if (w.o && w.day) p.set('d', w.day); if (!($('nocommon') as HTMLInputElement).checked) p.set('c', '1');
+  if (gone.length) p.set('x', gone.join(',')); if (result) { p.set('r', '1'); if (shown) p.set('s', shown); }
+  return `#${p}`;
+}
+
+const shopUrl = (name: string, it: Item) => { const { hi } = budget(), last = it.shop.split(' ').pop()!, p = new URLSearchParams({ query: name.includes(last) ? name : `${name} ${it.shop}` }); if (hi && it.min < hi) p.set('maxPrice', String(hi)); return `https://search.shopping.naver.com/search/all?${p}`; };
+const row = (it: Item, b: Brand) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">${it.tries}번 중 ${b.hits}번, AI ${b.n}곳</span><span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기'}</a></span></li>`;
+
+/** 남은 단서를 다가오는 날에 하나씩 놓는다. 철이 맞는 것부터 */
+function later(used: string[]) {
+  const now = when.get(), left = order.filter((k) => !used.includes(k) && !gone.includes(k));
+  // 2주 전에 알려 주므로, 2주가 안 남은 날은 뺀다
+  const soon = new Date(Date.parse(when.today) + 15 * 864e5).toISOString().slice(0, 10);
+  const days = Object.values(when.all).filter((o) => o.day && o.day >= soon && o.key !== 'newyear' && o.key !== now.o?.key && (!now.day || o.day > now.day)).sort((a, b) => a.day!.localeCompare(b.day!));
+  const out: { o: Occ; it: Item }[] = [];
+  for (const o of days) {
+    if (!left.length) break;
+    const mon = Number(o.day!.slice(5, 7)), best = [...left].sort((a, b) => seasonOf(dated(a, o), mon) - seasonOf(dated(b, o), mon) || order.indexOf(a) - order.indexOf(b))[0];
+    if (seasonOf(dated(best, o), mon) > 0) continue; // 철이 안 맞는 날에는 놓지 않는다
+    out.push({ o, it: dated(best, o) }); left.splice(left.indexOf(best), 1);
+  }
+  return out;
+}
+function calendar(list: { o: Occ; it: Item }[]) {
+  const d = (s: string, add = 0) => { const t = new Date(`${s}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + add); return t.toISOString().slice(0, 10).replace(/-/g, ''); };
+  const stamp = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
+  // 남이 달력을 볼 수도 있어 제목에는 선물 이름을 적지 않는다
+  const ev = list.map(({ o, it }) => ['BEGIN:VEVENT', `UID:${o.key}-${o.day}@pickbox`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d(o.day!, -14)}`, `DTEND;VALUE=DATE:${d(o.day!, -13)}`, `SUMMARY:${o.name} 2주 전`, `DESCRIPTION:본 모습: ${it.text}\\n다시 고르기: ${location.origin}/solo#k=${it.key}&o=${o.key}`, 'END:VEVENT'].join('\r\n'));
+  const url = URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//pickbox//KO\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`], { type: 'text/calendar' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'pickbox.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function result(focus = true) {
+  const all = candidates(), cur = all.find((c) => c.it.key === shown) ?? all[0], out = $('out');
+  form.hidden = true; out.hidden = false;
+  if (!cur) {
+    out.innerHTML = '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="again">단서 다시 고르기</button>';
+  } else {
+    const { it, from } = cur, w = when.get(), { lo, hi } = budget(), mon = month(), rest = all.filter((c) => c !== cur), plan = later(from);
+    const over = cur.over ? ` ${all.every((c) => c.over) ? '누른 모습 중에는 예산에 맞는 후보가 없어요. 가족과 나눠 내거나 다른 모습을 더 눌러 보세요.' : '예산보다 비싼 편이에요.'}` : it.max < lo ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.' : '';
+    const time = it.tag ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.` : cur.season < 0 && mon ? `${mon}월에 쓰기 좋은 선물이에요.` : cur.season > 0 ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.` : '';
+    const plainOnly = ($('nocommon') as HTMLInputElement).checked && D.COMMON.includes(it.key) && cur === all[0] ? ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.' : '';
+    out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>
+      <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.svg}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
+      <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>
+      <p class="muted">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>
+      <h2>이렇게 드려 보세요</h2>
+      <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div>
+      <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
+      <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
+        <div class="ans"><div class="rare"><h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 8번 이하, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul></div>
+        <div class="common"><h3>가장 많이 나온 답</h3><ul class="blist">${row(it, it.top)}</ul></div></div>
+        <p class="small muted">덜 나왔다고 더 좋다는 뜻은 아니에요. 사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
+      <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있으시대요. 다음 후보 보기</button></p>
+      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.svg}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : ''}</small></span></button></li>`).join('')}</ul>` : ''}
+      ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요. 브랜드는 그때 다시 확인하세요. AI 답은 매주 바뀌어요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
+      <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">단서 다시 고르기</button></p>
+      <p class="small muted">같이 준비하는 가족이 있다면 <a href="/#create">선물 방</a>에서 겹치지 않게 나눠 보세요. 측정 기간 ${D.from} 주부터 ${D.to} 주까지. 곁들임과 문장, 겹치는 짝은 pickbox가 직접 정한 것이고 GenRank.com 데이터가 아니에요.</p>`;
+    const g = $('gift'), boj = mountBojagi($('boj') as HTMLCanvasElement, { t: 0, hot: it.g });
+    requestAnimationFrame(() => { g.classList.remove('wrapped'); boj.open(1500); });
+    $('copy').addEventListener('click', async () => { const t = $('card') as HTMLTextAreaElement; try { await navigator.clipboard.writeText(t.value); $('copymsg').textContent = '복사했어요.'; } catch { t.select(); $('copymsg').textContent = '글을 골라 뒀어요. 직접 복사해 주세요.'; } });
+    $('have').addEventListener('click', () => { gone.push(it.key); shown = null; history.replaceState(null, '', save(true)); result(); });
+    out.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => { shown = b.dataset.go!; history.replaceState(null, '', save(true)); result(); }));
+    // 고쳐 쓴 한마디는 새로고침해도 남게 이 화면 기록에만 둔다
+    const note = $('card') as HTMLTextAreaElement, kept = history.state?.card; if (kept?.key === it.key) note.value = kept.text;
+    note.addEventListener('input', () => history.replaceState({ card: { key: it.key, text: note.value } }, ''));
+    document.getElementById('cal')?.addEventListener('click', () => calendar(plan));
+  }
+  $('again').addEventListener('click', () => { gone = []; shown = null; history.pushState(null, '', save(false)); edit(true); });
+  if (focus) { scrollTo(0, 0); out.querySelector<HTMLElement>('h1')!.focus({ preventScroll: true }); }
+}
+function edit(focus = false) { form.hidden = false; $('out').hidden = true; paint(); if (focus) { scrollTo(0, 0); form.querySelector('h1')!.focus({ preventScroll: true }); } }
+
+/** 주소에서 되살리기 */
+function restore() {
+  const h = new URLSearchParams(location.hash.slice(1)), name = (h.get('w') ?? '').slice(0, 20), who = [...form.querySelectorAll<HTMLInputElement>('input[name=who]')].find((r) => r.value === name);
+  custom = who ? '' : name; if (who) who.checked = true;
+  if (h.get('o') && when.all[h.get('o')!]) when.set(h.get('o'), h.get('d'));
+  order = [...new Set((h.get('k') ?? '').split(','))].filter((k) => D.clues.some((c) => c.key === k)).slice(0, 5);
+  gone = (h.get('x') ?? '').split(',').filter(Boolean); shown = h.get('s');
+  const b = form.querySelector<HTMLInputElement>(`input[name=budget][value="${Number(h.get('b') ?? 2)}"]`); if (b) b.checked = true;
+  ($('nocommon') as HTMLInputElement).checked = h.get('c') !== '1';
+  if (h.get('r') && order.length) result(false); else edit();
+}
+picks.forEach((b) => b.addEventListener('click', () => { const k = b.dataset.key!; order = order.includes(k) ? order.filter((x) => x !== k) : [...order, k]; $('err').textContent = ''; paint(); }));
+form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'who') custom = ''; paint(); });
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!order.length) { $('err').textContent = '본 모습을 하나 이상 눌러 주세요.'; return; }
+  if (when.get().bad) { $('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; ($('about') as HTMLDetailsElement).open = true; return; }
+  gone = []; shown = null; history.replaceState(null, '', save(false)); history.pushState(null, '', save(true)); result();
+});
+document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $(`cg${a.dataset.t}`).scrollIntoView({ block: 'start' }); }));
+addEventListener('popstate', restore); addEventListener('hashchange', restore);
+restore();

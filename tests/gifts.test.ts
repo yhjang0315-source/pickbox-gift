@@ -27,8 +27,9 @@ describe('gifts', () => {
   });
 });
 
-import { buildClues, buildVariants, clueStrength, CLUES, CLUE_GROUPS, OCCASIONS, SEASON } from '../src/lib/clues';
+import { buildClues, buildMixes, buildVariants, clueStrength, CLUES, MIXES, CLUE_GROUPS, OCCASIONS, SEASON } from '../src/lib/clues';
 import { readFileSync } from 'node:fs';
+import { TOUCH } from '../src/lib/touch';
 describe('clues', () => {
   const clues = buildClues(loadAll());
   it('단서마다 AI 두 곳 이상이 함께 답한 것이 2개 이상', () => {
@@ -56,5 +57,17 @@ describe('clues', () => {
   });
   it('어느 달이든 철에 맞거나 안 타는 단서가 열 개 이상', () => {
     for (let m = 1; m <= 12; m++) expect(CLUES.filter((c) => !SEASON[c.key]?.off.includes(m)).length).toBeGreaterThanOrEqual(10);
+  });
+  it('겹친 단서: 짝마다 단서가 있고, 같은 철에 한 짝이 두 답을 열지 않는다', () => {
+    const keys = new Set(CLUES.map((c) => c.key));
+    for (const m of MIXES) for (const p of m.pairs) { expect(p[0]).not.toBe(p[1]); for (const k of p) expect(keys.has(k), k).toBe(true); }
+    for (let mon = 1; mon <= 12; mon++) { const open = MIXES.filter((m) => !m.on || m.on.includes(mon)).flatMap((m) => m.pairs.map((p) => [...p].sort().join())); expect(new Set(open).size, `${mon}월`).toBe(open.length); }
+  });
+  it('덜 흔한 답: 모든 단서와 짝에 두 개 이상, 두 곳 이상이 꼽고 1위의 절반 안쪽', () => {
+    for (const c of [...clues, ...buildVariants(loadAll()), ...buildMixes(loadAll())]) {
+      expect(c.rare.length, c.key).toBeGreaterThanOrEqual(2);
+      for (const b of c.rare) { expect(b.n).toBeGreaterThanOrEqual(2); expect(b.hits).toBeLessThanOrEqual(Math.min(c.tries / 3, Math.ceil(c.brands[0].hits / 2))); expect(b.name).not.toBe(c.brands[0].name); }
+    }
+    for (const c of CLUES) for (const t of ['ask', 'add', 'card'] as const) expect(TOUCH[c.key][t].length, c.key).toBeGreaterThan(3);
   });
 });

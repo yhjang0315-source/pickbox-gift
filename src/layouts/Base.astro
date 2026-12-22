@@ -26,7 +26,7 @@ const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 </head>
 <body>
-  <header class="site"><div class="wrap"><a href="/" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14h13v14H9a5 5 0 0 1-5-5z" fill="#2f4da0"/><path d="M17 14h11v7H17z" fill="#f2b632"/><path d="M17 21h11v2a5 5 0 0 1-5 5h-6z" fill="#26796a"/><path d="M16 14C6 12 5 3 9 3c4 0 6 6 7 11zM16 14c10-2 11-11 7-11-4 0-6 6-7 11z" fill="#c93a66"/></svg>{SITE_NAME}</a><nav aria-label="사이트"><a href="/r?demo=1">예시 가족 보기</a></nav></div></header>
+  <header class="site"><div class="wrap"><a href="/" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14h13v14H9a5 5 0 0 1-5-5z" fill="#2f4da0"/><path d="M17 14h11v7H17z" fill="#f2b632"/><path d="M17 21h11v2a5 5 0 0 1-5 5h-6z" fill="#26796a"/><path d="M16 14C6 12 5 3 9 3c4 0 6 6 7 11zM16 14c10-2 11-11 7-11-4 0-6 6-7 11z" fill="#c93a66"/></svg>{SITE_NAME}</a><nav aria-label="사이트"><a href="/solo">혼자 고르기</a><a href="/r?demo=1">예시 가족</a></nav></div></header>
   <main><div class="wrap"><slot /></div></main>
   <Footer period={period} />
 </body>

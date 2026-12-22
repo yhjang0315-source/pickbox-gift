@@ -5,6 +5,11 @@ const f = (d: string, c: string) => `<path d="${d}" fill="${c}"/>`;
 const r = (x: number, y: number, w: number, h: number, c: string, q = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${c}"/>`;
 const o = (x: number, y: number, q: number, c: string) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${c}"/>`;
 const ART: Record<string, string> = {
+  // 두 단서를 겹쳤을 때 나오는 선물
+  'm-choco': r(10, 26, 76, 50, R, 6) + r(10, 66, 76, 10, '#9c2a4d', 3) + r(18, 33, 60, 30, C, 3) + [[28, 48], [48, 48], [68, 48]].map(([x, y], i) => o(x, y, 8, i === 1 ? N : '#6d3f22') + ln(`M${x - 4} ${y - 2}q4-4 8 0`, i === 1 ? C : Y, 2)).join(''),
+  'm-solid': f('M14 56a34 13 0 0 0 68 0v10a34 13 0 0 1-68 0z', '#d49a1c') + `<ellipse cx="48" cy="56" rx="34" ry="13" fill="${Y}"/><ellipse cx="48" cy="55" rx="27" ry="9" fill="${C}"/>` + ln('M38 55q10-5 20 0', P, 3) + `<ellipse cx="62" cy="28" rx="25" ry="10" transform="rotate(-18 62 28)" fill="${B}"/>` + ln('M50 32q12-3 23-9', S, 2.5),
+  'm-fan': o(48, 38, 31, B) + o(48, 38, 25, L) + [0, 120, 240].map((a) => `<path d="M48 38q-13-9-3-21 14 3 3 21z" transform="rotate(${a} 48 38)" fill="${G}"/>`).join('') + o(48, 38, 5, Y) + r(43, 68, 10, 12, K, 0) + r(28, 78, 40, 9, K, 4),
+  'm-stick': r(20, 20, 18, 62, R, 3) + r(20, 20, 18, 9, C, 2) + r(20, 48, 18, 14, C, 0) + r(43, 12, 18, 62, Y, 3) + r(43, 12, 18, 9, C, 2) + r(43, 40, 18, 14, K, 0) + r(66, 24, 14, 58, G, 3) + r(66, 24, 14, 9, C, 2),
   'c-neck': ln('M23 24v26a25 25 0 0 0 50 0V24', G, 21) + ln('M23 20v8M73 20v8', K, 21) + [[33, 68], [48, 75], [63, 68]].map(([x, y]) => o(x, y, 6.5, C) + o(x, y, 2.5, Y)).join(''),
   'c-calf': f('M22 12h27v38l24 9q9 4 9 13v10H22z', B) + r(22, 20, 27, 9, S, 0) + r(22, 37, 27, 9, S, 0) + f('M22 74h60v8H22z', K) + o(36, 60, 6, Y) + ln('M36 57v3', K, 2),
   'c-sleep': r(8, 58, 80, 20, C, 7) + r(8, 46, 80, 18, S, 7) + ln('M16 55q6-5 12 0t12 0 12 0 12 0 12 0', W, 2.5) + f('M20 28q14 5 34 0 6 9 0 19-18-4-34 0-7-10 0-19z', W) + ln('M27 34q10 2 19 0', S, 2.5) + ln('M16 70h64', Y, 2.5),

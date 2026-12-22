@@ -1,0 +1,35 @@
+---
+// 언제 드려요? 홈(방 만들기)과 혼자 쓰기가 함께 쓴다. window.pbWhen.get()으로 고른 날을 읽는다.
+import { OCCASIONS } from '../lib/clues';
+---
+<fieldset>
+  <legend>언제 드려요?</legend>
+  <div class="chips" id="occs">
+    {OCCASIONS.map((o) => (
+      <label class="chip"><input type="radio" name="occ" value={o.key} /><span>{o.name}<small></small></span></label>
+    ))}
+    <label class="chip"><input type="radio" name="occ" value="" checked /><span>날을 안 정했어요</span></label>
+  </div>
+  <label class="other" id="dayrow" hidden>날짜 <input type="date" name="day" /></label>
+  <p class="muted small" id="occhint">날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.</p>
+</fieldset>
+<script is:inline define:vars={{ OCCASIONS }}>
+  // 다가오는 날짜순으로 놓고, 날이 해마다 정해진 것은 날짜를 함께 적는다
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const now = new Date(), today = iso(now), inYear = iso(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
+  const nextDay = (o) => (o.dates ? o.dates.find((d) => d >= today) : o.md ? [0, 1].map((y) => `${now.getFullYear() + y}-${o.md}`).find((d) => d >= today) : null);
+  const occ = Object.fromEntries(OCCASIONS.map((o) => [o.key, { ...o, day: nextDay(o) }])), box = document.getElementById('occs'), form = box.closest('form'), last = box.lastElementChild;
+  Object.values(occ).filter((o) => o.day).sort((a, b) => a.day.localeCompare(b.day)).concat(Object.values(occ).filter((o) => !o.day)).forEach((o) => {
+    const el = box.querySelector(`input[value=${o.key}]`).closest('.chip'); box.insertBefore(el, last);
+    if (o.day) el.querySelector('small').textContent = ` ${Number(o.day.slice(5, 7))}/${Number(o.day.slice(8))}`;
+  });
+  form.day.min = today; form.day.max = inYear;
+  const occRow = () => { const o = occ[form.occ.value], own = !!o && !o.day; document.getElementById('dayrow').hidden = !own;
+    document.getElementById('occhint').textContent = own ? '올해 드리는 날만 알려 주세요. 몇 년생인지는 묻지 않아요. 비워 두면 철은 따지지 않아요.' : '날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.'; };
+  box.addEventListener('change', occRow); occRow();
+  window.pbWhen = {
+    get() { const o = occ[form.occ.value] || null, day = o ? o.day || form.day.value || null : null; return { o, day, bad: !!day && (day < today || day > inYear) }; },
+    set(key, day) { const r = box.querySelector(`input[value="${key || ''}"]`); if (r) r.checked = true; if (day && occ[key] && !occ[key].day) form.day.value = day; occRow(); },
+    today, all: occ,
+  };
+</script>

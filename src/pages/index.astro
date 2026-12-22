@@ -1,8 +1,9 @@
 ---
 import { weekRange } from '../lib/period';
 import Base from '../layouts/Base.astro';
+import When from '../components/When.astro';
 import { loadAll } from '../lib/load';
-import { buildClues, clarity, CLUE_GROUPS, OCCASIONS } from '../lib/clues';
+import { buildClues, buildMixes, clarity, CLUE_GROUPS } from '../lib/clues';
 import { giftSvg } from '../lib/icons';
 import { genrankEntityUrl } from '../lib/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
@@ -16,6 +17,8 @@ const gi = (c: { group: string }) => CLUE_GROUPS.indexOf(c.group as any);
 const TRY = ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'].map((k) => clues.find((c) => c.key === k)!);
 const tryData = TRY.map((c) => ({ label: c.label, g: gi(c), name: c.brands[0].name, hits: c.brands[0].hits, svg: giftSvg(c.key) }));
 const hike = clues.find((c) => c.key === 'c-hike')!, warm = clues.find((c) => c.key === 'c-warm')!;
+const by = (k: string) => clues.find((c) => c.key === k)!;
+const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
@@ -33,7 +36,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
         <strong id="tv">{TRY[0].label}</strong>
         <p id="ta">AI에게 24번 물었더니 <b>{TRY[0].brands[0].name}</b>, {TRY[0].brands[0].hits}번 나왔어요</p>
       </div>
-      <a class="cta" href="#create">우리 가족 방 만들기</a>
+      <div class="ctas"><a class="cta" href="#create">우리 가족 방 만들기</a><a class="cta2" href="/solo">혼자 고를래요</a></div>
     </div>
   </section>
 
@@ -48,18 +51,11 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 우리 선물" autocomplete="off" /></label>
       <p class="muted small">엄마도 그 단톡방에 계세요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
     </fieldset>
-    <fieldset>
-      <legend>언제 드려요?</legend>
-      <div class="chips" id="occs">
-        {OCCASIONS.map((o) => (
-          <label class="chip"><input type="radio" name="occ" value={o.key} /><span>{o.name}<small></small></span></label>
-        ))}
-        <label class="chip"><input type="radio" name="occ" value="" checked /><span>날을 안 정했어요</span></label>
-      </div>
-      <label class="other" id="dayrow" hidden>날짜 <input type="date" name="day" /></label>
-      <p class="muted small" id="occhint">날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.</p>
-    </fieldset>
-    <button type="submit" class="primary">선물 방 만들기</button>
+    <When />
+    <div class="two">
+      <div><button type="submit" class="primary">선물 방 만들기</button><p class="muted small">가족에게 링크를 보내 각자 몰래 고르고 겹치지 않게 나눠요.</p></div>
+      <div><button type="submit" id="alone" class="alone">혼자 고르기</button><p class="muted small">내가 본 모습 두 개를 겹쳐, 흔하지 않은 답을 찾아요.</p></div>
+    </div>
     <p id="err" class="err" role="alert"></p>
     <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
@@ -76,6 +72,12 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     <p class="muted small">둘 다 큰딸이 누른 단서예요. AI 여섯 곳의 답이 갈리는 쪽보다 모이는 쪽을 먼저 챙겨요. 답이 비슷하게 모이면 누른 순서 그대로예요.</p>
   </div>
   <p><a href="/r?demo=1">예시 가족의 결과 열어 보기</a></p>
+
+  <h2>혼자라면, 본 모습 두 개를 겹쳐요</h2>
+  <p class="muted">여럿이면 사람마다 하나씩 나누지만, 혼자면 내 단서끼리 만나요. 둘이 만나면 하나씩은 안 나오던 질문이 열려요.</p>
+  <ul class="mixes">{SHOWMIX.map((m) => (
+    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><strong>{m.label}</strong><small>덜 흔한 답 {m.rare.map((r) => r.name).join(', ')}</small></a></li>))}
+  </ul>
 
   <ol class="steps">
     <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
@@ -101,7 +103,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   ))}
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData, OCCASIONS }}>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData }}>
     // 단서를 누르면 보자기를 다시 싸서, 그 단서 색 조각으로 풀어 보인다
     document.getElementById('hero').classList.add('wrapped'); // 보자기가 풀릴 때까지 선물을 가려 둔다
     window.pbTry = { data: tryData, i: 0 };
@@ -115,25 +117,13 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       window.pbTry.i = i; dispatchEvent(new Event('pb-try'));
     }));
     const form = document.getElementById('create');
-    // 다가오는 날짜순으로 놓고, 날이 해마다 정해진 것은 날짜를 함께 적는다
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const now = new Date(), today = iso(now), inYear = iso(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
-    const nextDay = (o) => (o.dates ? o.dates.find((d) => d >= today) : o.md ? [0, 1].map((y) => `${now.getFullYear() + y}-${o.md}`).find((d) => d >= today) : null);
-    const occ = Object.fromEntries(OCCASIONS.map((o) => [o.key, { ...o, day: nextDay(o) }])), box = document.getElementById('occs'), last = box.lastElementChild;
-    Object.values(occ).filter((o) => o.day).sort((a, b) => a.day.localeCompare(b.day)).concat(Object.values(occ).filter((o) => !o.day)).forEach((o) => {
-      const el = box.querySelector(`input[value=${o.key}]`).closest('.chip'); box.insertBefore(el, last);
-      if (o.day) el.querySelector('small').textContent = ` ${Number(o.day.slice(5, 7))}/${Number(o.day.slice(8))}`;
-    });
-    form.day.min = today; form.day.max = inYear;
-    const occRow = () => { const o = occ[form.occ.value], own = !!o && !o.day; document.getElementById('dayrow').hidden = !own;
-      document.getElementById('occhint').textContent = own ? '올해 드리는 날만 알려 주세요. 몇 년생인지는 묻지 않아요. 비워 두면 철은 따지지 않아요.' : '날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.'; };
-    box.addEventListener('change', occRow); occRow();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
       const who = (fd.get('custom') || '').toString().trim() || fd.get('who');
-      const o = occ[fd.get('occ')], day = o ? o.day || fd.get('day') || null : null;
-      if (day && (day < today || day > inYear)) { document.getElementById('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; return; }
+      const { o, day, bad } = window.pbWhen.get();
+      if (bad) { document.getElementById('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; return; }
+      if (e.submitter && e.submitter.id === 'alone') { location.href = `/solo#${new URLSearchParams({ w: who, ...(o ? { o: o.key } : {}), ...(day ? { d: day } : {}) })}`; return; }
       const btn = form.querySelector('button');
       btn.disabled = true; btn.textContent = '만드는 중…';
       try {
@@ -163,7 +153,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   </script>
 </Base>
 
-<style>
+<style is:global>
   .hero { background: var(--stage); margin: -40px calc(50% - 50vw) 0; padding: 20px 0 30px; }
   .hin { max-width: var(--measure); margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 24px; align-content: center; }
   .say, .tout, .tchips, .cta { grid-column: 1; }
@@ -176,6 +166,8 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .tc { font: inherit; font-size: 16px; padding: 10px 14px; min-height: 46px; border: 0; background: var(--t); color: var(--ink); cursor: pointer; outline: 1.5px dashed transparent; outline-offset: -5px; }
   .tc[aria-pressed='true'] { background: var(--c); color: var(--on); outline-color: currentColor; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   .cta { justify-self: start; margin: 20px 0 8px; padding: 15px 28px; background: var(--ink); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; border-radius: 4px; }
+  .ctas { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; } .cta2 { font-weight: 700; padding: 12px 0; color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; max-width: 760px; } button.alone { font-family: var(--display); font-size: 22px; padding: 14px 24px; border-radius: 4px; border: 2px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; width: 100%; max-width: 360px; } button.alone:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .create { margin: 44px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
   legend { font-family: var(--display); font-size: 27px; margin-bottom: 12px; padding: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { position: relative; } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
@@ -191,6 +183,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
   .patch.q1 { grid-row: 1 / span 2; grid-column: 2; background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi { width: 92px; height: 92px; margin: 10px 0 6px; } .patch .v { font-family: var(--display); font-size: 30px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 14px; margin-top: auto; padding-top: 14px; }
   .swap { margin: 34px 0 20px; } .swap .st { font-family: var(--display); font-size: 26px; margin: 0 0 10px; } .sr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 760px; } .sr > span { background: var(--c); color: var(--on); padding: 14px 16px; display: grid; grid-template-columns: 72px 1fr; gap: 0 14px; align-items: center; } .sr i { grid-row: 1 / span 2; width: 72px; height: 72px; } .sr b { font-family: var(--display); font-weight: 400; font-size: 24px; align-self: end; } .sr small { font-size: 14px; align-self: start; } .sr a { color: inherit; } .sr em { font-style: normal; font-weight: 700; font-size: 15px; }
+  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; height: 100%; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 26px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 14px; }
   .steps { list-style: none; padding: 0; margin: 44px 0 0; counter-reset: s; } .steps li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; gap: 0 16px; padding-bottom: 18px; } .steps li::before { content: counter(s); grid-row: 1 / span 2; width: 52px; height: 52px; background: var(--c); color: var(--on); font: 400 26px/52px var(--display); text-align: center; outline: 1.5px dashed currentColor; outline-offset: -5px; }
   .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .steps span { color: var(--slate); font-size: 16px; }
   .sw { display: inline-block; width: 16px; height: 16px; background: var(--c); margin-right: 9px; vertical-align: -1px; }
@@ -204,6 +197,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     .hero { padding: 0 0 26px; } .hin { grid-template-columns: minmax(0, 1fr); } .say h1 { margin: 10px 0 6px; font-size: 37px; } .say .lead { font-size: 16px; }
     .cloth { grid-column: 1; grid-row: auto; height: 262px; min-height: 0; } .gicon { width: 124px; height: 124px; margin: -66px 0 0 -62px; } .tout { margin: 0; text-align: center; } .tout strong { font-size: 34px; }
     .tchips { flex-wrap: nowrap; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px; scrollbar-width: none; } .tc { flex: none; } .cta { justify-self: stretch; text-align: center; margin: 16px 0 0; }
+    .mixes { grid-template-columns: 1fr; gap: 24px; } .two { grid-template-columns: 1fr; } .two button { max-width: none !important; } .ctas { justify-content: center; } .ctas .cta { flex: 1 1 100%; } 
     .sr { grid-template-columns: 1fr; gap: 8px; } .sr em { padding-left: 16px; }
     .gifts { grid-template-columns: 1fr; } .quilt { grid-template-columns: 1fr; } .patch { padding: 18px 18px 18px 126px; position: relative; } .patch.q1 { grid-row: auto; grid-column: 1; } .patch .v { font-size: 25px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 20px; top: 50%; margin: -46px 0 0; }
   }

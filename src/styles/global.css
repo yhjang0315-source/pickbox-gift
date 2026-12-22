@@ -98,7 +98,7 @@ details.more summary { cursor: pointer; padding: 12px 0; color: var(--cobalt); f
 .example ol:not(.legend) li > a:hover { color: var(--cobalt); text-decoration: underline; }
 
 header.site .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-header.site nav a { font-weight: 500; font-size: 15px; color: var(--slate); }
+header.site nav { display: flex; gap: 18px; } header.site nav a { font-weight: 500; font-size: 15px; color: var(--slate); }
 [hidden] { display: none !important; }
 
 td.num, td.num .rate, td.num .raw, td .picked { white-space: nowrap; word-break: keep-all; }

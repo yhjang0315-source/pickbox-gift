@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import When from '../components/When.astro';
+import '../styles/room.css';
+import { loadAll } from '../lib/load';
+import { buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
+import { TOUCH } from '../lib/touch';
+import { giftSvg } from '../lib/icons';
+import { SITE_NAME, SITE_URL } from '../site.config';
+const L = loadAll(), clues = buildClues(L), gi = (g: string) => CLUE_GROUPS.indexOf(g as any);
+const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: c.brands[0], rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
+const data = {
+  clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], svg: giftSvg(c.key) })),
+  variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag })),
+  mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, why: m.why, ask: m.ask, add: m.add, card: m.card, svg: giftSvg(m.pic ?? m.icon) })),
+  SEASON, COMMON, from: clues[0].from, to: clues[0].to,
+};
+const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['5~10만 원', 50000, 100000], ['10~20만 원', 100000, 200000], ['20만 원 이상', 200000, 0]] as const;
+const WHO = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 부모님 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
+---
+<Base title="혼자 고르는 부모님 선물, 흔하지 않게" description="부모님에게서 본 모습 두 개를 겹치면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/pickbox.png">
+  <div id="room">
+    <form id="solo" novalidate>
+      <h1 tabindex="-1">본 모습 두 개를<br />겹쳐 보세요</h1>
+      <p class="lead">하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
+      <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
+        <fieldset><legend>누구 선물인가요?</legend><div class="chips">{WHO.map((w, i) => <label class="chip"><input type="radio" name="who" value={w} checked={i === 0} /><span>{w}</span></label>)}</div></fieldset>
+        <When />
+      </details>
+      <nav class="tabs" aria-label="단서 묶음">{CLUE_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i}`} data-t={i}>{gr}<b></b></a>)}</nav>
+      {CLUE_GROUPS.map((gr, i) => (
+        <div class={`cg g${i}`} id={`cg${i}`} role="group" aria-label={gr}>
+          <p class="cgt" aria-hidden="true">{gr}</p>
+          <div class="picks">{clues.filter((c) => c.group === gr).map((c) => (
+            <button type="button" class="pick" data-key={c.key} aria-pressed="false"><span class="lbl"><span class="tx">{c.text}</span><small class="now"></small></span><span class="no" aria-hidden="true"></span></button>))}
+          </div>
+        </div>
+      ))}
+      <fieldset class="bud"><legend>얼마까지 쓸 수 있어요?</legend>
+        <div class="chips">{BUDGETS.map(([t, lo, hi], i) => <label class="chip"><input type="radio" name="budget" value={i} data-lo={lo} data-hi={hi} checked={i === 2} /><span>{t}</span></label>)}</div>
+        <label class="chk"><input type="checkbox" id="nocommon" checked /> 건강식품처럼 흔한 선물은 뒤로 미루기</label>
+      </fieldset>
+      <p class="muted small">고른 내용은 서버로 보내지 않아요. 이 화면의 주소에만 담기니, 다시 보려면 주소를 저장해 두세요.</p>
+      <div class="bar"><p id="open" class="open" role="status"></p><p id="err" class="err" role="alert"></p>
+        <div class="row"><button type="submit" class="primary big" id="go">선물 보기</button></div></div>
+    </form>
+    <section id="out" hidden></section>
+  </div>
+  <script type="application/json" id="solodata" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+  <script>import '../scripts/solo';</script>
+</Base>
+<style is:global>
+  #solo h1 { margin-bottom: 12px; } #solo fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; } #solo legend { font-family: var(--display); font-size: 25px; margin-bottom: 10px; padding: 0; }
+  .about { margin: 22px 0 10px; background: var(--mist); padding: 0 18px; } .about > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 18px; } .about .chip span { background: #fff; } .about .chip input:checked + span { background: var(--accent); }
+  #solo .chips { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #solo .chip span { padding: 13px 14px; font-size: 17px; } #solo .other { display: block; margin: 12px 0 0; font-weight: 600; } #solo .other[hidden] { display: none; } #solo .other input { font: inherit; padding: 8px; }
+  .bud { margin-top: 34px !important; } .chk { display: flex; gap: 10px; align-items: center; min-height: 48px; margin-top: 8px; } .chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  #room .pick.can { box-shadow: inset 0 0 0 3px var(--c); } .open { margin: 0 0 8px; font-weight: 700; } .open small { font-weight: 400; font-size: 14px; } .open:empty { display: none; } #room h1:focus { outline: 0; } .open b { font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--accent); }
+  .two-see { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; } .two-see span { background: var(--c); color: var(--on); padding: 16px; font-size: 18px; line-height: 1.4; outline: 1.5px dashed currentColor; outline-offset: -6px; } .two-see span:only-child { grid-column: 1 / -1; }
+  .ans { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; margin: 26px 0; } .ans h3 { margin: 0 0 4px !important; } .ans .common { background: var(--mist); padding: 18px; align-self: start; } .ans .blist li { grid-template-columns: 1fr; } .ans .blist .lk { grid-column: 1; grid-row: auto; } .ans .rare li:first-child .bn { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; }
+  .note { margin: 0; padding: 26px 22px; background: #fff; border: 1.5px dashed var(--slate); } .note label { display: block; font-weight: 700; margin-bottom: 8px; } .note textarea { width: 100%; font-family: var(--display); font-size: 25px; line-height: 1.45; border: 0; resize: vertical; color: var(--ink); background: none; min-height: 84px; padding: 4px; }
+  .more-c { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; } #room .more-c button { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; width: 100%; height: 100%; text-align: left; background: var(--c); color: var(--on); border-radius: 0; padding: 14px; box-shadow: inset 0 0 0 1px #fff; } .more-c i { width: 72px; height: 72px; } .more-c b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; } .more-c small { font-size: 14px; }
+  .later { list-style: none; padding: 0; margin: 0 0 14px; } .later li { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); } .later b { display: block; }
+  @media (max-width: 720px) { .ans, .more-c { grid-template-columns: 1fr; } }
+</style>

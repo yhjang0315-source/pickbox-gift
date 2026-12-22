@@ -8,7 +8,7 @@ export type ClueGroup = '몸과 잠' | '입맛' | '집안일' | '나들이와 �
 export interface ClueDef { key: string; group: ClueGroup; text: string; label: string; cat: string; q: string; min: number; max: number }
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
 export interface ClueBrand { name: string; slug: string; n: number; hits: number }
-export interface ClueView extends ClueDef { question: string; tries: number; from: string; to: string; brands: ClueBrand[] }
+export interface ClueView extends ClueDef { question: string; tries: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
 
 export const CLUES: ClueDef[] = [
   { key: 'c-neck', group: '몸과 잠', text: '목·어깨를 자주 주무르신다', label: '목·어깨 마사지기', cat: 'products-health-massage', q: 'health-massage-best-neck-shoulder', min: 50000, max: 200000 },
@@ -66,7 +66,38 @@ export const VARIANTS: { key: string; tag: VariantTag; label: string; cat: strin
   { key: 'c-wine', tag: 'party', label: '스파클링 와인', cat: 'products-food-wine', q: 'food-wine-best-sparkling-wine', min: 30000, max: 100000, shop: '와인' },
 ];
 
+/** 혼자 쓸 때: 단서 둘이 만나면 열리는 질문. 짝과 문장(why, card)은 pickbox가 골랐고, 답은 GenRank 기록이다. icon은 색 묶음과 그림을 빌리는 단서, pic은 따로 그린 그림. */
+export interface MixDef { key: string; icon: string; pic?: string; pairs: [string, string][]; label: string; cat: string; q: string; min: number; max: number; shop: string; on?: number[]; why: string; ask: string; add: string; card: string }
+export const MIXES: MixDef[] = [
+  { key: 'm-fruitwine', icon: 'c-wine', pairs: [['c-wine', 'c-makgeolli'], ['c-wine', 'c-fruit'], ['c-makgeolli', 'c-fruit']], label: '우리 과실주', cat: 'products-food-makgeolli', q: 'food-makgeolli-best-general-5', min: 20000, max: 80000, shop: '과실주',
+    why: '기분 좋은 날의 한 잔을, 이번에는 우리 과일로 빚은 술로 바꿔 드려요.', ask: '달달한 술이 좋으세요, 새콤한 술이 좋으세요?', add: '작은 술잔 두 개', card: '우리 과일로 빚은 술이래요. 첫 잔은 같이해요.' },
+  { key: 'm-spark', icon: 'c-makgeolli', pairs: [['c-makgeolli', 'c-hike'], ['c-makgeolli', 'c-fry']], label: '탄산 막걸리', cat: 'products-food-makgeolli', q: 'food-makgeolli-best-general-3', min: 10000, max: 60000, shop: '스파클링 막걸리',
+    why: '산에 다녀온 날에도, 튀김 있는 저녁에도 톡 쏘는 막걸리가 잘 어울려요.', ask: '막걸리는 톡 쏘는 것도 드세요?', add: '흔들지 말고 차갑게 두라는 쪽지', card: '시원하게 두었다가, 첫 잔은 같이해요.' },
+  { key: 'm-hotel', icon: 'c-quilt', pairs: [['c-quilt', 'c-bag'], ['c-pillow', 'c-bag'], ['c-quilt', 'c-pillow']], label: '호텔식 침구', cat: 'products-home-bedding', q: 'home-bedding-best-hotel-bedding', min: 100000, max: 500000, shop: '호텔 침구',
+    why: '좋은 숙소에서 덮는 바스락한 이불을 집으로 옮겨 드리는 선물이에요.', ask: '숙소 이불 중에 제일 좋았던 데가 어디예요?', add: '같은 천의 베갯잇 한 쌍', card: '오늘 밤은 여행 온 것처럼 주무세요.' },
+  { key: 'm-choco', pic: 'm-choco', icon: 'c-tea', pairs: [['c-tea', 'c-wine'], ['c-coffee', 'c-wine'], ['c-tea', 'c-coffee'], ['c-herb', 'c-coffee']], label: '수제 초콜릿', cat: 'products-food-chocolate', q: 'food-chocolate-best-handmade-chocolate', min: 20000, max: 80000, shop: '초콜릿',
+    why: '마실 것은 이미 갖추고 계시니, 그 옆에 놓을 것을 드려요.', ask: '초콜릿은 쌉싸름한 게 좋으세요?', add: '늘 드시는 차나 커피 한 봉지', card: '드시던 잔 옆에 이거 하나 놓아 두세요.' },
+  { key: 'm-gear', icon: 'c-hike', pairs: [['c-hike', 'c-chair'], ['c-hike', 'c-bag'], ['c-chair', 'c-bag']], label: '등산·나들이 장비', cat: 'products-sports-camping', q: 'camping-hiking-gear-brands-trusted-ko', min: 50000, max: 300000, shop: '등산',
+    why: '밖에 나가는 걸 좋아하시면, 신발이나 의자 말고 오래 쓸 장비 브랜드에서 작은 것 하나를 고르는 것도 좋아요.', ask: '배낭에 늘 넣고 다니시는 게 뭐예요?', add: '다음에 같이 갈 곳을 적은 쪽지', card: '다음엔 저도 데려가세요. 짐은 제가 들게요.' },
+  { key: 'm-solid', pic: 'm-solid', icon: 'c-scent', pairs: [['c-scent', 'c-bag'], ['c-scent', 'c-skin']], label: '고체 향수', cat: 'products-beauty-fragrance', q: 'beauty-fragrance-best-solid-perfume', min: 15000, max: 80000, shop: '고체 향수',
+    why: '향은 좋아하시는데 병을 들고 다니기는 번거로우니, 가방에 쏙 들어가는 걸로 드려요.', ask: '향수는 뿌리는 거랑 바르는 거 중에 뭐가 편하세요?', add: '작은 손거울', card: '나가실 때 가방에 넣어 두세요. 향이 잘 어울리실 것 같아서요.' },
+  { key: 'm-summer', icon: 'c-scent', pairs: [['c-scent', 'c-hot']], on: [5, 6, 7, 8], label: '여름 향수', cat: 'products-beauty-fragrance', q: 'beauty-fragrance-best-seasonal-fragrance', min: 50000, max: 250000, shop: '향수',
+    why: '더위를 타시고 향을 좋아하시면, 가볍고 시원한 향이 어울려요.', ask: '여름에 쓰시는 향, 따로 있어요?', add: '작은 부채 하나', card: '여름엔 이 향이 어울리실 것 같았어요.' },
+  { key: 'm-winter', icon: 'c-scent', pairs: [['c-scent', 'c-warm'], ['c-scent', 'c-quilt']], on: [10, 11, 12, 1, 2], label: '겨울 향수', cat: 'products-beauty-fragrance', q: 'beauty-fragrance-best-seasonal-fragrance-2', min: 50000, max: 250000, shop: '향수',
+    why: '포근한 걸 좋아하시고 향도 좋아하시면, 겨울에 어울리는 따뜻한 향이 있어요.', ask: '겨울에 쓰시는 향, 따로 있어요?', add: '도톰한 손수건', card: '포근한 걸 좋아하셔서, 향도 그런 걸로 골랐어요.' },
+  { key: 'm-rest', icon: 'c-herb', pairs: [['c-herb', 'c-warm'], ['c-herb', 'c-quilt'], ['c-tea', 'c-warm'], ['c-tea', 'c-herb']], label: '쉴 때 마시는 차', cat: 'products-food-tea', q: 'tea-brands-relaxation-winding-down-ko', min: 15000, max: 80000, shop: '차',
+    why: '하루가 끝나고 따뜻하게 드실 차로 골라요.', ask: '주무시기 전에 뭐 드시는 거 있어요?', add: '뚜껑 있는 머그컵', card: '하루 끝에 천천히 드세요.' },
+  { key: 'm-stick', pic: 'm-stick', icon: 'c-coffee', pairs: [['c-coffee', 'c-bag'], ['c-coffee', 'c-hike'], ['c-coffee', 'c-chair']], label: '들고 다니는 커피', cat: 'products-food-coffee', q: 'food-coffee-best-instant-coffee', min: 10000, max: 50000, shop: '스틱 커피',
+    why: '커피는 못 거르시는데 자주 나가시니, 밖에서도 드실 수 있게요.', ask: '밖에 나가시면 커피는 어떻게 하세요?', add: '작은 보온병', card: '나가서도 커피는 드셔야죠.' },
+  { key: 'm-fan', pic: 'm-fan', icon: 'c-hot', pairs: [['c-hot', 'c-damp'], ['c-hot', 'c-dust']], on: [5, 6, 7, 8], label: '서큘레이터', cat: 'products-home-air', q: 'home-air-best-fan', min: 50000, max: 250000, shop: '서큘레이터',
+    why: '더위와 눅눅함을 같이 신경 쓰시면, 방 안의 바람을 돌려 주는 것도 방법이에요.', ask: '선풍기 몇 년 쓰셨더라?', add: '덮어 둘 선풍기 커버', card: '올여름은 좀 더 시원하게 보내세요.' },
+];
+/** 2023년 롯데멤버스 어버이날 설문에서 용돈 다음으로 많이 꼽힌 건강기능식품. 혼자 쓰기에서 흔한 선물을 뒤로 미룰 때 쓴다. */
+export const COMMON = ['c-ginseng', 'c-vitamin'];
+
 interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
+/** 덜 흔한 답에서 빼는 이름: 유통사와, 드물게 나왔어도 누구나 아는 이름(pickbox가 정함) */
+const NOT_NAMES = new Set(['아이허브', '쿠팡 곰곰', 'Lipton', '스타벅스', '스타벅스 스틱커피', '카누 마일드 로스트 아메리카노', '센트룸', '정관장', '종근당건강', '시몬스', '이브자리', '신일', '삼성', '콜맨', '생탁']);
 const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n; return ALIAS[t] ?? t; };
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
@@ -76,6 +107,10 @@ export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'
   return CLUES.map((c) => attach(c, cats, all));
 }
 /** 시기에 맞춰 바꿔 끼울 질문의 답 */
+export function buildMixes(cats: LoadedCategory[], file = 'data/clue_cells.json') {
+  const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
+  return MIXES.map((m) => { const a = CLUES.find((c) => c.key === m.icon)!; return { ...m, ...attach({ ...a, ...m } as unknown as ClueDef, cats, all), group: a.group }; });
+}
 export function buildVariants(cats: LoadedCategory[], file = 'data/clue_cells.json') {
   const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
   return VARIANTS.map((v) => ({ ...attach({ ...CLUES.find((c) => c.key === v.key)!, ...v }, cats, all), tag: v.tag, shop: v.shop }));
@@ -92,9 +127,13 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
       for (const [m, v] of Object.entries(b.by)) x.per[m] = Math.max(x.per[m] ?? 0, v);
       by.set(name, x);
     }
-    const brands = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
-      .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko')).slice(0, 4);
-    return { ...c, question: q.text, tries: Object.values(d.trials).reduce((a, v) => a + v, 0), from: d.from, to: d.to, brands };
+    const list = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
+      .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko'));
+    const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.slice(0, 4);
+    // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 1위와 같은 회사, 회사마다 두 번째 것은 뺀다.
+    const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase(), few = Math.min(tries / 3, Math.ceil(brands[0].hits / 2)), seen = new Set([maker(brands[0].name)]);
+    const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
+    return { ...c, question: q.text, tries, from: d.from, to: d.to, brands, rare };
 }
 /** 나누기에 쓰는 "AI 답이 모이는 정도"(0~18): 위 3개가 답에 나온 횟수의 합 ÷ 4 */
 /** 브랜드 이름만으로 검색하면 다른 물건이 섞이므로(경동나비엔 → 보일러) 품목 말을 붙인다. */
