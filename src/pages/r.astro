@@ -3,9 +3,10 @@ import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/load';
 import { GIFTS } from '../lib/gifts';
 import { buildClues, clarity, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
+import { giftSvg } from '../lib/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물 방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
-const clues = buildClues(loadAll()).map((c) => ({ ...c, clear: clarity(c), ai: clueStrength(c), shop: shopWord(c) }));
+const clues = buildClues(loadAll()).map((c) => ({ ...c, clear: clarity(c), ai: clueStrength(c), shop: shopWord(c), svg: giftSvg(c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
 const BUDGETS = [
   { label: '3만 원 이하', lo: 0, hi: 30000 },
@@ -36,12 +37,19 @@ const BUDGETS = [
     <p id="status" class="status" aria-live="polite"></p>
     <p id="demobar" class="notice" hidden>꾸며 낸 가족 세 명의 예시예요. 지금 큰딸의 화면을 보고 있어요. AI 답과 횟수는 실제 GenRank.com 기록이에요. <a href="/">우리 가족 방 만들기</a></p>
 
-    <!-- 방 만든 사람(방장) -->
+    <!-- 방 만든 사람(방장): 처음 한 번 저장 안내, 나눈 뒤 알리기, 메뉴 -->
+    <div id="ownernew" class="notice" hidden>
+      <p><strong>먼저 방장 링크를 저장해 주세요.</strong> 나중에 "지금 나누기"를 누를 때 필요해요. 나만 보관하고 단톡방에는 보내지 마세요.</p>
+      <button type="button" id="ownsave">방장 링크 복사</button>
+    </div>
+    <p id="savemsg" class="muted small" role="status"></p>
+    <div id="donewrap" class="panel share" hidden>
+      <p><strong>다 나눴어요. 단톡방에 알려 주세요.</strong></p>
+      <div class="row"><button type="button" id="notify" class="primary">단톡방에 알리기</button></div>
+      <p id="notifymsg" class="muted small" role="status"></p>
+    </div>
     <div id="ownerbox" class="panel owner" hidden>
       <h2>방 만든 사람(방장) 메뉴</h2>
-      <div id="ownernew" class="notice" hidden>
-        <p><strong>먼저 방장 링크를 저장해 주세요.</strong> 이 링크가 있어야 카톡 안에서 열어도 나중에 "지금 나누기"를 누를 수 있어요. 나만 보관하고 단톡방에는 보내지 마세요.</p>
-      </div>
       <div class="row"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
       <div id="assignwrap">
         <p id="who" class="who"></p>
@@ -51,10 +59,6 @@ const BUDGETS = [
         <p class="muted">가족이 다 골랐으면 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
         <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
         <p id="assignhint" class="muted small"></p>
-      </div>
-      <div id="donewrap" hidden>
-        <p><strong>다 나눴어요. 단톡방에 알려 주세요.</strong></p>
-        <div class="row"><button type="button" id="notify" class="primary">단톡방에 알리기</button></div>
       </div>
       <p class="row" style="margin-top:20px"><button type="button" id="del" class="danger">이 방 지우기</button></p>
       <p id="ownermsg" class="err" role="alert"></p>
@@ -196,7 +200,7 @@ const BUDGETS = [
       $('ownerbox').hidden = !owner;
       $('ownernew').hidden = !(owner && open && q.get('new') === '1' && !localStorage.getItem(`pb_saved_${room}`));
       $('assignwrap').hidden = !open;
-      $('donewrap').hidden = open;
+      $('donewrap').hidden = open || !owner;
       $('assign').disabled = info.count < 2;
       $('assignhint').textContent = info.count < 2 ? '2명 이상 골라야 나눌 수 있어요.' : '';
       if (owner && open) {
@@ -207,8 +211,9 @@ const BUDGETS = [
       // 고르는 중이면 공유 상자를 폼 아래로
       // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
       if (!owner) $('room').appendChild($('sharebox'));
-      else if (open && !me) { $('demobar').after($('sharebox')); $('join').after($('ownerbox')); } // 방장이 아직 안 골랐으면 보내기와 고르기가 먼저
-      else $('demobar').after($('ownerbox'), $('sharebox'));
+      else if (!open) $('mine').after($('ownerbox')); // 나눈 뒤에는 내 선물이 먼저
+      else if (!me) { $('savemsg').after($('sharebox')); $('join').after($('ownerbox')); } // 방장이 아직 안 골랐으면 보내기와 고르기가 먼저
+      else $('savemsg').after($('ownerbox'), $('sharebox'));
       $('keepbox').hidden = DEMO || !(me || owner);
       if (open && (!me || editing)) showForm(); else showMine();
       if (focus) $('title').focus();
@@ -293,7 +298,7 @@ const BUDGETS = [
       const nb = rows.filter((r) => r.bought).length;
       const before = dup.length ? `<p class="beforeafter">각자 첫 번째 단서대로 샀다면 <strong>${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
       return `<h3>우리 가족 나눈 결과</h3>${before}
-        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>${effect}
+        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><i class="fi">${byKey[r.pick] ? byKey[r.pick].svg : ''}</i><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span></li>`).join('')}</ul>${effect}
         <p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
         <h3>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">조각 ${found.length}개</span></h3>
         <ul class="found">${found.map((f) => `<li class="${gOf(f.key)}${given[f.key] ? ' got' : ''}" style="flex-grow:${f.n}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
@@ -320,14 +325,15 @@ const BUDGETS = [
       x.fillStyle = '#cfe5e4'; x.fillRect(0, 0, W, H);
       x.fillStyle = '#1b2048'; big(head, 92, W - 144, 72, 164); put(sub, 400, 34, W - 144, 72, 226);
       // 한 사람이 조각 하나: 이어 붙이고 솔기를 박는다
+      const pics = await Promise.all(rows.map((r) => { const g = byKey[r.pick]; if (!g || !g.svg) return null; const m = new Image(); m.src = `data:image/svg+xml,${encodeURIComponent(g.svg)}`; return m.decode().then(() => m, () => null); }));
       rows.forEach((r, i) => {
-        const y = 286 + i * row, k = [0.62, 0.5, 0.56][i % 3] * (W - 144), [bg, fg] = tone[Number(gOf(r.pick)[1])], flip = i % 2;
+        const y = 286 + i * row, [bg, fg] = tone[i % 4], L = 292; // 사람마다 다른 색
         x.fillStyle = bg; x.fillRect(72, y, W - 144, row);
-        x.fillStyle = flip ? 'rgba(255,255,255,.14)' : 'rgba(20,24,60,.1)'; x.fillRect(72 + k, y, W - 144 - k, row);
         x.strokeStyle = fg; x.globalAlpha = 0.6; x.lineWidth = 2.5; x.setLineDash([11, 9]); x.strokeRect(84, y + 12, W - 168, row - 24); x.setLineDash([]); x.globalAlpha = 1;
-        x.fillStyle = fg; put(says(r), 400, 32, W - 230, 112, y + 62); big(labelOf(r.pick), 64, 540, 112, y + 128);
-        x.textAlign = 'right'; put(`${r.nickname} 담당`, 700, 34, 280, W - 112, y + 126); x.textAlign = 'left';
-        put(ai(r), 400, 28, W - 230, 112, y + 176);
+        x.fillStyle = fg; if (pics[i]) x.drawImage(pics[i], 104, y + 24, 164, 164);
+        put(says(r), 400, 32, W - L - 112, L, y + 62); big(labelOf(r.pick), 62, 440, L, y + 128);
+        x.textAlign = 'right'; put(`${r.nickname} 담당`, 700, 34, 230, W - 112, y + 126); x.textAlign = 'left';
+        put(ai(r), 400, 28, W - L - 112, L, y + 176);
       });
       x.fillStyle = '#1b2048'; put(site, 700, 28, 560, 72, H - 46);
       x.textAlign = 'right'; put(src, 400, 26, 400, W - 72, H - 46);
@@ -376,7 +382,7 @@ const BUDGETS = [
       const rank = me.ranking.indexOf(me.pick);
       const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당</p>
-        <div class="gift ${gOf(me.pick)}"><canvas id="boj" class="boj" aria-hidden="true"></canvas>
+        <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.svg : ''}</div></div>
           <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
           <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
@@ -412,6 +418,7 @@ const BUDGETS = [
       const reveal = async () => {
         if ($('reveal').disabled) return;
         localStorage.setItem(seenKey, '1'); $('reveal').disabled = true;
+        $('gift').classList.remove('wrapped');
         if (boj) await boj.open(1700); // 매듭이 풀리는 동안은 이름을 가려 둔다
         $('reveal').hidden = true; $('tag').hidden = false; $('tag').classList.add('opening'); $('detail').hidden = false;
         $('tag').setAttribute('tabindex', '-1'); $('tag').focus({ preventScroll: true });
@@ -479,7 +486,8 @@ const BUDGETS = [
         editing = false; $('cancel').hidden = true; await load(true);
       } catch (err) {
         const m = err.message || '';
-        $('err').textContent = /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+        if (/name taken/.test(m)) goStep(1);
+        $('err').textContent = /name taken/.test(m) ? '이 방에 같은 이름이 있어요. 가족이 구별할 수 있게 다른 이름을 적어 주세요.' : /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       } finally { $('go').disabled = false; }
     });
 
@@ -502,16 +510,18 @@ const BUDGETS = [
       copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
     });
     $('cancel').addEventListener('click', () => { editing = false; $('cancel').hidden = true; load(true); });
-    $('ownlink').addEventListener('click', () => {
+    const saveOwner = (target) => {
       const p = new URLSearchParams({ o: localStorage.getItem(ownKey) });
       if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
       localStorage.setItem(`pb_saved_${room}`, '1'); $('ownernew').hidden = true;
-      copyText(`${link}#${p}`, '방장 링크를 복사했어요. 나와의 채팅이나 메모에 붙여 두세요.', 'ownermsg');
-    });
+      copyText(`${link}#${p}`, '방장 링크를 복사했어요. 나와의 채팅이나 메모에 붙여 두세요.', target);
+    };
+    $('ownlink').addEventListener('click', () => saveOwner('ownermsg'));
+    $('ownsave').addEventListener('click', () => saveOwner('savemsg'));
     $('notify').addEventListener('click', async () => {
       const text = `${info.title}, 다 나눴어요! 링크 눌러서 내 담당 확인하세요.`;
       if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물 방', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-      copyText(`${text} ${link}`, '알림 문구를 복사했어요. 단톡방에 붙여 넣어 주세요.', 'ownermsg');
+      copyText(`${text} ${link}`, '알림 문구를 복사했어요. 단톡방에 붙여 넣어 주세요.', 'notifymsg');
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing && $('join').hidden) load(false); });
     $('expected').addEventListener('change', async (e) => {
@@ -552,8 +562,8 @@ const BUDGETS = [
   #room .primary:disabled { background: #d5dde8; color: var(--slate); cursor: not-allowed; }
   #room .linkish { padding: 10px 0; background: none; color: var(--accent); text-decoration: underline; font-size: inherit; }
   .notice { background: #fcefc9; padding: 14px 16px; margin: 0 0 14px; } .notice p { margin: 0; } #demobar { margin-top: 18px; }
-  .who { font-weight: 700; margin: 20px 0 8px; } #donewrap { margin-top: 16px; }
-  .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 1.5px solid var(--slate); border-radius: 4px; background: #fff; }
+  .owner .who { font-weight: 700; margin: 20px 0 8px; } #ownernew { margin: 18px 0 0; } #ownernew p { margin-bottom: 10px; } #ownernew button { background: var(--ink); color: #fff; } #savemsg:empty, #notifymsg:empty { display: none; } #loading { min-height: 100vh; }
+  .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; appearance: none; padding-right: 34px; color: var(--ink); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231b2048' stroke-width='2.5'/%3E%3C/svg%3E") right 10px center no-repeat; }
   .small { font-size: 15px; } .nw { white-space: nowrap; } #title:focus, #tag:focus, legend:focus { outline: none; }
   .linkbox { font: inherit; width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--slate); border-radius: 4px; }
   .keep { color: var(--slate); } .err { color: var(--hong); font-weight: 700; margin: 0; } .err:empty, #assignhint:empty { display: none; } #assignhint { margin-top: 8px; }
@@ -581,15 +591,16 @@ const BUDGETS = [
   /* 내 담당: 보자기 */
   .kicker { font-family: var(--display); font-size: 24px; margin: 0 0 8px; }
   .gift { background: var(--stage); margin: 0 calc(50% - 50vw) 22px; padding: 6px 20px 26px; display: flex; flex-direction: column; align-items: center; }
-  .boj { width: min(100%, 460px); height: 320px; display: block; cursor: pointer; } #room .gift .big { flex: none; width: 100%; }
+  .cloth { position: relative; width: min(100%, 460px); height: 320px; } .boj { width: 100%; height: 100%; display: block; } .wrapped .boj { cursor: pointer; }
+  .gicon { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -80px 0 0 -75px; pointer-events: none; filter: drop-shadow(0 10px 8px rgba(27, 32, 72, .35)); transition: transform .5s cubic-bezier(.2, .9, .3, 1.3) 1s, opacity .15s 1s; } .wrapped .gicon { transform: scale(.3) translateY(30%); opacity: 0; } #room .gift .big { flex: none; width: 100%; }
   .tag-v { font-family: var(--display); font-size: clamp(42px, 12vw, 64px); line-height: 1.1; text-align: center; display: block; } .tag.opening { animation: tagin .45s cubic-bezier(.2, .9, .3, 1.15); } @keyframes tagin { from { transform: translateY(18px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
   .clue { font-size: 20px; font-weight: 700; margin: 8px 0 4px; } #votes { display: block; color: var(--knot); font-size: 17px; } .cl { color: var(--knot); font-weight: 700; margin: 4px 0; }
   .aibadge { display: inline-block; background: var(--knot); color: #fff; font-weight: 700; font-size: 14px; padding: 2px 8px; margin-right: 4px; }
   .plain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; background: #d8ede7; padding: 14px 16px; margin: 14px 0; } .plain span { font-size: 15px; } .plain s { font-size: 19px; margin-right: 8px; } .plain strong { font-family: var(--display); font-weight: 400; font-size: 25px; }
   .panel h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 34px 0 10px; } .panel h3 span { font-family: 'Pretendard Variable', sans-serif; }
-  .beforeafter { margin: 8px 0 14px; }
-  .fam { list-style: none; padding: 0; margin: 0; } .fam li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 14px 16px; background: var(--c); color: var(--on); box-shadow: inset 0 0 0 1px #fff; }
-  .fam .fn { font-weight: 700; } .fam strong { font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.2; text-align: right; } .fam .fc { grid-column: 1; grid-row: 2; } .fam .fb { grid-column: 2; grid-row: 2; font-weight: 700; text-align: right; }
+  .beforeafter { margin: 8px 0 14px; } @media (max-width: 720px) { .tabs a { padding: 11px 7px; font-size: 14px; } }
+  .fam { list-style: none; padding: 0; margin: 0; } .fam li { display: grid; grid-template-columns: 76px 1fr auto; gap: 0 14px; padding: 14px 16px; align-items: center; background: var(--c); color: var(--on); box-shadow: inset 0 0 0 1px #fff; }
+  .fam .fi { grid-row: 1 / span 3; width: 76px; height: 76px; } .fam .fn { grid-column: 2; font-weight: 700; } .fam strong { grid-column: 2 / -1; grid-row: 2; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.15; } .fam .fc { grid-column: 2 / -1; grid-row: 3; } .fam .fb { grid-column: 3; grid-row: 1; font-weight: 700; }
   .found { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; } .found li { flex: 1 1 42%; min-height: 76px; padding: 12px 14px; background: var(--t); box-shadow: inset 0 0 0 1px #fff; font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; justify-content: space-between; } .found li.got { background: var(--c); color: var(--on); font-weight: 700; } .fcnt { font-size: 14px; }
   .ask { margin: 34px 0 20px; padding-top: 4px; border-top: 3px solid var(--ink); } .ask h3 { margin: 4px 0; } .fd summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 12px 0; }
   .mine-c { margin: 4px 0 16px; padding-left: 1.4em; } .mine-c li { margin: 4px 0; } #bought[aria-pressed="true"] { background: var(--knot) !important; color: #fff !important; }

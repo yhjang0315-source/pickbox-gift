@@ -122,7 +122,7 @@ export function createBojagi(cv: HTMLCanvasElement, colors: string[], opts: { t?
     normals(pos, nor, N, N);
     // 시점: 싸여 있을 땐 옆에서, 펼치면 위에서 내려다본다
     const e = smooth(t), pitch = 0.42 + e * 0.62, yaw = 0.5 + Math.sin(s * 0.5) * 0.12 * (1 - e) - e * 0.28, asp = w / h;
-    const dist = (4.7 + e * 0.75) * Math.max(1, 1.12 / asp), ty = 0.56 * (1 - e), ey = [Math.sin(yaw) * Math.cos(pitch) * dist, ty + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist];
+    const dist = (4.7 + e * 0.75 + Math.sin(Math.PI * t) * 1.5) * Math.max(1, 1.12 / asp), ty = 0.56 * (1 - e), ey = [Math.sin(yaw) * Math.cos(pitch) * dist, ty + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist];
     const zx = ey[0] / dist, zy = (ey[1] - ty) / dist, zz = ey[2] / dist, xl = Math.hypot(zz, zx), xx = zz / xl, xz = -zx / xl, yx = zy * xz, yy = zz * xx - zx * xz, yz = -zy * xx;
     const F = 1 / Math.tan(0.26), A = F / asp, zn = 0.5, zf = 20, c = (zf + zn) / (zn - zf), d = (2 * zf * zn) / (zn - zf);
     const tx = -(xx * ey[0] + xz * ey[2]), tyy = -(yx * ey[0] + yy * ey[1] + yz * ey[2]), tz = -(zx * ey[0] + zy * ey[1] + zz * ey[2]);
@@ -171,9 +171,11 @@ export function createBojagi(cv: HTMLCanvasElement, colors: string[], opts: { t?
 
 /** 네 묶음 색(몸과 잠, 입맛, 집안일, 나들이와 취향) 뒤에 옅은 조각들 */
 export const GROUP_COLORS = ['#2f4da0', '#f2b632', '#3f9e8c', '#d9456f', '#f7f5ee', '#8fb4e3', '#f6d58a', '#f3a9bb', '#a9d8cc'];
-/** WebGL이 없으면 미리 그려 둔 그림으로 대신한다. */
-export function mountBojagi(cv: HTMLCanvasElement, opts: { t?: number; hot?: number } = {}): Bojagi | null {
+/** WebGL이 없으면 미리 그려 둔 두 장(싼 것, 편 것)으로 대신한다. */
+export function mountBojagi(cv: HTMLCanvasElement, opts: { t?: number; hot?: number } = {}): Bojagi {
   const b = createBojagi(cv, GROUP_COLORS, opts);
-  if (!b) cv.style.background = 'url(/bojagi.png) center / contain no-repeat';
-  return b;
+  if (b) return b;
+  const show = async (open: boolean) => { cv.style.background = `url(/bojagi${open ? '-open' : ''}.webp) center / contain no-repeat`; };
+  show(!!opts.t);
+  return { open: () => show(true), close: () => show(false), setPatches: () => {}, destroy: () => {} };
 }
