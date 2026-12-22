@@ -24,3 +24,13 @@ describe('pickbox ai strength', () => {
     for (const g of buildGifts(loadAll().map((x) => x.consensus))) expect(db[g.key]).toBe(g.top.reduce((s, b) => s + b.picked, 0));
   });
 });
+
+import { readdirSync } from 'node:fs';
+it('README가 마지막 마이그레이션 번호까지 안내한다', () => {
+  const last = readdirSync('supabase/migrations').sort().at(-1)!.slice(0, 4);
+  expect(readFileSync('README.md', 'utf8')).toContain(`→ ${last}`);
+});
+it('가족 결과가 개인별 1순위를 내려보내지 않는다', () => {
+  const sql = readFileSync('supabase/migrations/0009_overlap_only.sql', 'utf8');
+  expect(sql.split('function public.pb_overlap')[0]).not.toContain("'first'");
+});

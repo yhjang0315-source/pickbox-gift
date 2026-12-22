@@ -17,7 +17,7 @@ export function categoryLead(c: CategoryConsensus): string {
   const n = c.models.length;
   const all = c.brands.filter((b) => b.bucket === 'all').map((b) => b.name);
   const most = c.brands.filter((b) => b.bucket === 'all' || b.bucket === 'most').map((b) => b.name);
-  return `${all.length ? `AI ${n}곳이 모두 꼽은 브랜드는 ${all.join(', ')}이고, ` : ''}절반 이상이 꼽은 브랜드는 ${most.length}개예요. 선물로 살 때 여러 AI가 함께 꼽은 브랜드부터 보면 실패가 적어요.`;
+  return `${all.length ? `AI ${n}곳이 모두 꼽은 브랜드는 ${all.join(', ')}이고, ` : ''}절반 이상이 꼽은 브랜드는 ${most.length}개예요.`;
 }
 export function categoryDescription(c: CategoryConsensus): string {
   const n = c.models.length;

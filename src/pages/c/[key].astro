@@ -22,7 +22,7 @@ const jsonLd = {
   itemListElement: c.brands.filter((b) => b.bucket !== 'none').map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href })),
 };
 ---
-<Base title={`${c.name} 선물, AI가 함께 꼽은 브랜드`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>
+<Base title={`${c.name}${c.name.includes('선물') ? '' : ' 선물'}, AI가 함께 꼽은 브랜드`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>
   <p class="kick">부모님 선물 품목</p>
   <h1>{c.name}, 어느 브랜드를 살까</h1>
   <p><a class="cta" href="/">이 품목을 가족끼리 나누는 선물 방 만들기</a></p>
