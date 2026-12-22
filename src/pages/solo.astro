@@ -23,7 +23,8 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   <div id="room">
     <form id="solo" novalidate>
       <h1 tabindex="-1">본 모습 두 개를<br />겹쳐 보세요</h1>
-      <p class="lead">하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
+      <p class="lead" id="lead">하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
+      <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 많이들 드리는 무난한 선물부터 보여 줘요.</small></span></label>
       <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
         <fieldset><legend>누구 선물인가요?</legend><div class="chips">{WHO.map((w, i) => <label class="chip"><input type="radio" name="who" value={w} checked={i === 0} /><span>{w}</span></label>)}</div></fieldset>
         <When />
@@ -39,7 +40,6 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
       ))}
       <fieldset class="bud"><legend>얼마까지 쓸 수 있어요?</legend>
         <div class="chips">{BUDGETS.map(([t, lo, hi], i) => <label class="chip"><input type="radio" name="budget" value={i} data-lo={lo} data-hi={hi} checked={i === 2} /><span>{t}</span></label>)}</div>
-        <label class="chk"><input type="checkbox" id="nocommon" checked /> 건강식품처럼 흔한 선물은 뒤로 미루기</label>
       </fieldset>
       <p class="muted small">고른 내용은 서버로 보내지 않아요. 이 화면의 주소에만 담기니, 다시 보려면 주소를 저장해 두세요.</p>
       <div class="bar"><p id="open" class="open" role="status"></p><p id="err" class="err" role="alert"></p>
@@ -54,10 +54,12 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   #solo h1 { margin-bottom: 12px; } #solo fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; } #solo legend { font-family: var(--display); font-size: 25px; margin-bottom: 10px; padding: 0; }
   .about { margin: 22px 0 10px; background: var(--mist); padding: 0 18px; } .about > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 18px; } .about .chip span { background: #fff; } .about .chip input:checked + span { background: var(--accent); }
   #solo .chips { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #solo .chip span { padding: 13px 14px; font-size: 17px; } #solo .other { display: block; margin: 12px 0 0; font-weight: 600; } #solo .other[hidden] { display: none; } #solo .other input { font: inherit; padding: 8px; }
-  .bud { margin-top: 34px !important; } .chk { display: flex; gap: 10px; align-items: center; min-height: 48px; margin-top: 8px; } .chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .bud { margin-top: 34px !important; }
   #room .pick.can { box-shadow: inset 0 0 0 3px var(--c); } .open { margin: 0 0 8px; font-weight: 700; } .open small { font-weight: 400; font-size: 14px; } .open:empty { display: none; } #room h1:focus { outline: 0; } .open b { font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--accent); }
+  .sw { display: flex; gap: 14px; align-items: center; min-height: 48px; margin: 20px 0 0; cursor: pointer; position: relative; } .sw input { position: absolute; opacity: 0; width: 54px; height: 30px; margin: 0; } .sw b, .sw small { display: block; } .sw small { color: var(--slate); font-size: 15px; }
+  .sw i { flex: 0 0 54px; height: 30px; background: #fff; border: 2px solid var(--slate); border-radius: 4px; box-sizing: border-box; position: relative; } .sw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 2px; background: var(--slate); transition: transform .18s; } .sw input:checked + i { background: var(--accent); border-color: var(--accent); } .sw input:checked + i::after { transform: translateX(24px); background: #fff; } .sw input:focus-visible + i { outline: 3px solid var(--ink); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .sw i::after { transition: none; } }
   .two-see { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; } .two-see span { background: var(--c); color: var(--on); padding: 16px; font-size: 18px; line-height: 1.4; outline: 1.5px dashed currentColor; outline-offset: -6px; } .two-see span:only-child { grid-column: 1 / -1; }
-  .ans { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; margin: 26px 0; } .ans h3 { margin: 0 0 4px !important; } .ans .common { background: var(--mist); padding: 18px; align-self: start; } .ans .blist li { grid-template-columns: 1fr; } .ans .blist .lk { grid-column: 1; grid-row: auto; } .ans .rare li:first-child .bn { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; }
+  .ans { display: grid; grid-template-columns: 1.5fr 1fr; gap: 26px; margin: 26px 0; } .ans h3 { margin: 0 0 4px !important; } .ans .common { background: var(--mist); padding: 18px; align-self: start; } .ans .blist li { grid-template-columns: 1fr; } .ans .blist .lk { grid-column: 1; grid-row: auto; } .ans > :first-child li:first-child .bn { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; }
   .note { margin: 0; padding: 26px 22px; background: #fff; border: 1.5px dashed var(--slate); } .note label { display: block; font-weight: 700; margin-bottom: 8px; } .note textarea { width: 100%; font-family: var(--display); font-size: 25px; line-height: 1.45; border: 0; resize: vertical; color: var(--ink); background: none; min-height: 84px; padding: 4px; }
   .more-c { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; } #room .more-c button { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; width: 100%; height: 100%; text-align: left; background: var(--c); color: var(--on); border-radius: 0; padding: 14px; box-shadow: inset 0 0 0 1px #fff; } .more-c i { width: 72px; height: 72px; } .more-c b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; } .more-c small { font-size: 14px; }
   .later { list-style: none; padding: 0; margin: 0 0 14px; } .later li { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); } .later b { display: block; }
