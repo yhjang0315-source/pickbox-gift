@@ -2,11 +2,11 @@
 import type { QuestionView } from '../lib/questions';
 import { genrankEntityUrl } from '../lib/links';
 import { shortModelName } from '../lib/models';
-interface Props { q: QuestionView }
-const { q } = Astro.props;
+interface Props { q: QuestionView; heading?: boolean; href?: string }
+const { q, heading = true, href } = Astro.props;
 const STATUS = { empty: '답변 없음', failed: '측정 실패' } as const;
 ---
-<h3>“{q.text}”</h3>
+{heading && <h3>{href ? <a href={href}>“{q.text}”</a> : <>“{q.text}”</>}</h3>}
 <div class="scroll"><table>
   <thead><tr><th scope="col">AI</th><th scope="col">답변에 나온 브랜드(순서대로)</th></tr></thead>
   <tbody>

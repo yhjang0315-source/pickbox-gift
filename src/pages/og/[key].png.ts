@@ -1,0 +1,15 @@
+import type { APIRoute } from 'astro';
+import { loadGiftCats } from '../../lib/load';
+import { renderCategoryPng } from '../../lib/og';
+import { GIFTS, KO_NAME } from '../../lib/gifts';
+
+export function getStaticPaths() {
+  return loadGiftCats().map(({ consensus: c }) => ({ params: { key: c.key }, props: { c } }));
+}
+export const GET: APIRoute = async ({ props }) => {
+  const c = props.c;
+  const label = GIFTS.find((g) => g.key === c.key)?.label ?? c.name;
+  const top = [...c.brands].filter((b: any) => b.pickedCount > 0).sort((a: any, b: any) => b.pickedCount - a.pickedCount || a.categoryRank - b.categoryRank)
+    .slice(0, 3).map((b: any) => ({ name: KO_NAME[b.name] ?? b.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), picked: b.pickedCount }));
+  return new Response(await renderCategoryPng(label, top, c.models.length), { headers: { 'Content-Type': 'image/png' } });
+};

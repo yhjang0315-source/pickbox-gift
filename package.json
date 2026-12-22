@@ -1,7 +1,7 @@
 {
-  "name": "ai-hapui",
+  "name": "pickbox",
   "version": "1.0.0",
-  "description": "",
+  "description": "부모님 선물을 가족끼리 겹치지 않게 나누는 선물 방. 받은 품목에 AI 여러 곳이 함께 꼽은 브랜드(GenRank.com 데이터)를 붙여 줍니다.",
   "directories": {
     "doc": "docs"
   },
@@ -13,7 +13,7 @@
     "check:release": "tsx scripts/check-release.ts"
   },
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "@resvg/resvg-js": "^2.6.2",
@@ -27,5 +27,8 @@
     "vitest": "^5.1.2"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -90,3 +90,9 @@ details.more summary { cursor: pointer; padding: 12px 0; color: var(--cobalt); f
 header.site .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 header.site nav a { font-weight: 500; font-size: 15px; color: var(--slate); }
 [hidden] { display: none !important; }
+
+td.num, td.num .rate, td.num .raw, td .picked { white-space: nowrap; word-break: keep-all; }
+details.src { margin: 16px 0; } details.src summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 10px 0; }
+details.src ul { padding-left: 1.2em; } details.src li { margin: 4px 0; }
+.gr-src { font-size: 15px; color: var(--slate); }
+.nw { white-space: nowrap; }

@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { execSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { loadAll } from '../src/lib/load';
+import { loadGiftCats } from '../src/lib/load';
 import { genrankEntityUrl } from '../src/lib/links';
 
-const all = loadAll();
+const all = loadGiftCats();
 const html = (p: string) => readFileSync(`dist/${p}`, 'utf8');
 
 beforeAll(() => { execSync('npx astro build', { stdio: 'ignore' }); }, 180_000);

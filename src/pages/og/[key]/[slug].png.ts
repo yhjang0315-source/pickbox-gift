@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { loadAll } from '../../../lib/load';
+import { loadGiftCats } from '../../../lib/load';
 import { renderVerdictPng } from '../../../lib/og';
 
 export function getStaticPaths() {
-  return loadAll().flatMap(({ consensus: c }) =>
+  return loadGiftCats().flatMap(({ consensus: c }) =>
     c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { b, name: c.name } })),
   );
 }

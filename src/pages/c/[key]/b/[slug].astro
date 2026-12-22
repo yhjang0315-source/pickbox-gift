@@ -1,13 +1,13 @@
 ---
 import Base from '../../../../layouts/Base.astro';
-import { loadAll } from '../../../../lib/load';
-import { genrankEntityUrl } from '../../../../lib/links';
+import { loadGiftCats } from '../../../../lib/load';
+import { genrankEntityUrl, genrankCategoryUrl } from '../../../../lib/links';
 import { shortModelName } from '../../../../lib/models';
 import { pct } from '../../../../lib/view';
 import { SITE_URL } from '../../../../site.config';
 
 export function getStaticPaths() {
-  return loadAll().flatMap(({ consensus: c }) =>
+  return loadGiftCats().flatMap(({ consensus: c }) =>
     c.brands.filter((b) => b.bucket !== 'none').map((b) => ({ params: { key: c.key, slug: b.slug }, props: { c, b } })),
   );
 }
@@ -29,13 +29,13 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline:
     ? <p class="lead">어느 AI에 물어도 나오는 브랜드입니다.</p>
     : <p class="lead">꼽은 AI: {pickedNames.join(', ')}<br />꼽지 않은 AI: {missed.join(', ')}</p>}
   <h2>AI별 숫자</h2>
-  <div class="scroll"><table>
+  <div class="scroll"><table class="pk">
     <thead><tr><th scope="col">AI</th><th scope="col">꼽음</th><th scope="col">언급률</th><th scope="col">언급/답변</th><th scope="col">그 AI 안 순위</th></tr></thead>
     <tbody>{b.picks.map((p) => (
-      <tr><td>{shortModelName(p.modelId, p.name)}</td><td>{p.picked ? '꼽음' : '안 꼽음'}</td><td>{pct(p.rate)}</td><td>{p.mentions}/{p.trials}</td><td>{p.rankInModel ?? '언급 없음'}</td></tr>
+      <tr><td>{shortModelName(p.modelId, p.name)}</td><td class="nw">{p.picked ? '● 꼽음' : '○ 안 꼽음'}</td><td class="nw">{pct(p.rate)}</td><td class="nw">{p.mentions}/{p.trials}</td><td>{p.rankInModel ?? '언급 없음'}</td></tr>
     ))}</tbody>
   </table></div>
-  <p><a href={genrankEntityUrl(b.slug)}>GenRank에서 {b.name} 보기</a></p>
+  <p><a href={genrankEntityUrl(b.slug)}>GenRank에서 {b.name} 보기</a> · <a href={genrankCategoryUrl(c.key)}>GenRank에서 {c.name} 순위 보기</a></p>
   <h2>공유하기</h2>
   <img src={og} width="1200" height="630" loading="lazy" alt={`${verdict}. 꼽은 AI: ${pickedNames.join(', ')}`} style="width:100%;max-width:600px;height:auto;border:1px solid var(--rule)" />
   <p>

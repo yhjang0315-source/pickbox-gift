@@ -13,3 +13,13 @@ describe('pickbox sql', () => {
     expect(sql).not.toMatch(/'nicknames'/);
   });
 });
+
+import { loadAll } from '../src/lib/load';
+import { buildGifts } from '../src/lib/gifts';
+describe('pickbox ai strength', () => {
+  it('gifts.ai in 0005 matches top-3 AI votes from the data', () => {
+    const sql = readFileSync('supabase/migrations/0005_fair_assign.sql', 'utf8');
+    const db = Object.fromEntries([...sql.matchAll(/\('(products-[a-z-]+)',(\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+    for (const g of buildGifts(loadAll().map((x) => x.consensus))) expect(db[g.key]).toBe(g.top.reduce((s, b) => s + b.picked, 0));
+  });
+});

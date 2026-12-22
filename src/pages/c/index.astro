@@ -1,68 +1,36 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAll } from '../../lib/load';
-import { agreementLabel } from '../../lib/view';
-import Dots from '../../components/Dots.astro';
-import Legend from '../../components/Legend.astro';
-import { shortModelName } from '../../lib/models';
-import { GIFTS } from '../../lib/gifts';
-import { genrankCategoryUrl } from '../../lib/links';
-import { SITE_NAME, SITE_TAGLINE, SITE_URL, HERO_CATEGORY } from '../../site.config';
-const cats = loadAll().map((x) => x.consensus).sort((a, b) => {
-  if (a.agreement === null) return 1;
-  if (b.agreement === null) return -1;
-  return a.agreement - b.agreement;
-});
-const giftKeys = new Set(GIFTS.map((g) => g.key));
-const giftCats = GIFTS.map((g) => ({ g, c: cats.find((c) => c.key === g.key) })).filter((x) => x.c);
-const others = cats.filter((c) => !giftKeys.has(c.key));
-const first = cats.find((c) => c.key === HERO_CATEGORY) ?? cats[0];
-const example = first ? first.brands.filter((b) => b.bucket !== 'none').slice(0, 6) : [];
-const period = first ? `${first.window.from_week}~${first.window.to_week}` : undefined;
-const jsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko' };
+import { loadGiftCats } from '../../lib/load';
+import { GIFTS, priceLabel } from '../../lib/gifts';
+import { genrankCategoryUrl, genrankEntityUrl } from '../../lib/links';
+import { SITE_NAME, SITE_URL } from '../../site.config';
+const cats = loadGiftCats().map((x) => x.consensus);
+const rows = GIFTS.map((g) => ({ g, c: cats.find((c) => c.key === g.key)! })).filter((x) => x.c);
+const period = `${cats[0].window.from_week}~${cats[0].window.to_week}`;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '선물 품목별 AI 추천 브랜드', url: new URL('/c', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="품목별 AI 추천 브랜드" description="선물 고를 때 참고하도록, AI 여섯 곳이 품목마다 어떤 브랜드를 추천했는지 모았습니다. 선물 방 결과에 나오는 브랜드도 여기서 왔어요." period={period} jsonLd={jsonLd}>
-  <h1>품목별 AI 추천 브랜드</h1>
+<Base title="선물 품목별 AI 추천 브랜드" description="영양제, 차, 안마기 등 부모님 선물 품목 16가지마다 AI 여섯 곳이 함께 꼽은 브랜드를 모았습니다. 선물 방 결과에 나오는 브랜드도 여기서 왔어요." period={period} jsonLd={jsonLd}>
+  <h1>선물 품목별 AI 추천 브랜드</h1>
   <p class="lead">선물 방에서 품목을 받으면 "어느 브랜드를 사지?"가 남죠. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
-  <h2>선물 방 품목 {giftCats.length}가지</h2>
-  <ul class="cats">
-    {giftCats.map(({ g, c }) => (
-      <li>
-        <a href={`/c/${g.key}`}>{g.label}</a>
-        <span class="muted">AI 절반 이상이 꼽은 브랜드 {c!.brands.filter((b) => b.bucket === 'all' || b.bucket === 'most').length}개 · <a href={genrankCategoryUrl(g.key)}>GenRank 순위</a></span>
-      </li>
-    ))}
-  </ul>
-  {first && (
-    <section class="example" aria-labelledby="ex-title">
-      <h2 id="ex-title" style="margin-top:0">예시: {first.name}</h2>
-      <p>{first.name} 브랜드를 물었을 때 AI마다 어떤 답을 했는지 보여 드려요. 채워진 동그라미가 그 브랜드를 꼽은 AI예요.</p>
-      <Legend models={first.models} />
-      <ol>
-        {example.map((b) => (
-          <li>
-            <a href={`/c/${first.key}/b/${encodeURIComponent(b.slug)}`}>{b.name}</a>
-            <Dots picks={b.picks} />
-            <span class="who">{b.pickedCount === b.activeModels ? '모든 AI가 꼽음' : `${b.picks.filter((p) => p.picked).map((p) => shortModelName(p.modelId, p.name)).join(', ')}만 꼽음`}</span>
-          </li>
-        ))}
-      </ol>
-      <p class="muted" style="margin-top:12px"><a href={`/c/${first.key}`}>{first.name} 전체 보기</a></p>
-    </section>
-  )}
-  <h2>그 밖의 품목 {others.length}가지</h2>
-  <p class="muted">선물 방에는 없지만 같은 방식으로 모은 품목이에요. AI끼리 의견이 가장 갈리는 품목부터 보여 드려요.</p>
-  <ul class="cats">
-    {others.map((c) => {
-      const all = c.brands.filter((b) => b.bucket === 'all').length;
-      const w = c.agreement === null ? 0 : Math.max(2, Math.round(Math.max(0, c.agreement) * 100));
+  <ul class="glist">
+    {rows.map(({ g, c }) => {
+      const top = c.brands.filter((b) => b.pickedCount >= Math.ceil(c.models.length / 2)).slice(0, 3);
       return (
         <li>
-          <a href={`/c/${c.key}`}>{c.name}</a>
-          <span class="muted">{agreementLabel(c.agreement)}{c.agreement !== null && ` (일치도 ${c.agreement.toFixed(2)})`}, 모두 꼽은 브랜드 {all}개</span>
-          <span class="meter" aria-hidden="true"><span style={`width:${w}%`} /></span>
+          <a class="gname" href={`/c/${g.key}`}>{g.label}</a>
+          <span class="muted">{priceLabel(g)}</span>
+          <span class="tops">{top.length ? top.map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="muted">AI {b.pickedCount}곳</span></>) : <span class="muted">AI 절반 이상이 꼽은 브랜드 없음</span>}</span>
+          <a class="gr" href={genrankCategoryUrl(g.key)}>GenRank 순위</a>
         </li>
       );
     })}
   </ul>
+  <p><a href="/">이 품목들로 가족 선물 방 만들기</a></p>
 </Base>
+<style>
+  .glist { list-style: none; padding: 0; margin: 20px 0; }
+  .glist li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .gname { font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
+  .tops { grid-column: 1 / -1; font-size: 15px; }
+  .gr { grid-column: 2; grid-row: 1; font-size: 15px; }
+</style>

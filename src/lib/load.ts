@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { computeConsensus, type CategoryConsensus } from './consensus';
 import { buildQuestionViews, type QuestionView } from './questions';
+import { GIFTS, KO_NAME } from './gifts';
 
 export const RAW_DIR = 'data/raw';
 export const SAMPLE_DIR = 'data/sample';
@@ -18,10 +19,12 @@ function resolveDir(dir: string): string {
 
 export function loadCategory(key: string, dir = RAW_DIR): LoadedCategory {
   const base = join(resolveDir(dir), key);
-  return {
-    consensus: computeConsensus(read(join(base, 'matrix.json'))),
-    questions: buildQuestionViews(read(join(base, 'questions.json')), read(join(base, 'results.json'))),
-  };
+  const consensus = computeConsensus(read(join(base, 'matrix.json')));
+  const questions = buildQuestionViews(read(join(base, 'questions.json')), read(join(base, 'results.json')));
+  // 화면에 보이는 이름만 한국어로(링크용 slug는 그대로)
+  for (const b of consensus.brands) b.name = KO_NAME[b.name] ?? b.name;
+  for (const q of questions) for (const a of q.answers) for (const b of a.brands) b.name = KO_NAME[b.name] ?? b.name;
+  return { consensus, questions };
 }
 
 export function loadAll(dir = RAW_DIR): LoadedCategory[] {
@@ -30,4 +33,13 @@ export function loadAll(dir = RAW_DIR): LoadedCategory[] {
     .filter((k) => complete(d, k))
     .map((k) => loadCategory(k, d))
     .filter((x) => x.consensus.brands.length > 0);
+}
+
+/** 선물 방 품목만(페이지 생성용). 품목 이름은 선물 방에서 쓰는 이름으로 맞춘다. */
+export function loadGiftCats(dir = RAW_DIR): LoadedCategory[] {
+  const all = loadAll(dir);
+  return GIFTS.flatMap((g) => {
+    const x = all.find((y) => y.consensus.key === g.key);
+    return x ? [{ ...x, consensus: { ...x.consensus, name: g.label } }] : [];
+  });
 }
