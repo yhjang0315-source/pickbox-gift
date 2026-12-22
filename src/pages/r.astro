@@ -25,52 +25,72 @@ const BUDGETS = [
 
   <section id="room" hidden>
     <p class="kicker">pickbox 선물 방</p>
-    <h1 id="title"></h1>
-    <p class="who"><span id="count"></span><span id="names"></span></p>
-    <p class="muted secret">서로 고른 품목은 보이지 않아요. 겹치지 않는다는 것만 보장돼요. 먼저 고른 사람 순서대로 정해져요.</p>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="status" class="status"></p>
 
-    <div id="sharebox" class="sharebox" hidden>
-      <p><strong>이 링크를 가족 단톡방에 보내 주세요.</strong></p>
-      <div class="row"><button type="button" id="share" class="primary">단톡방에 보내기</button><button type="button" id="copy">링크 복사</button></div>
-      <p id="sharemsg" class="muted small" role="status"></p>
-    </div>
-
-    <form id="join" class="join" hidden>
+    <!-- 고르기 -->
+    <form id="join" class="panel" hidden novalidate>
       <h2>몰래 고르기</h2>
-      <label class="field"><span class="q">1. 별명</span>
-        <input type="text" name="nick" maxlength="12" required placeholder="예: 큰딸, 막내" autocomplete="off" />
-      </label>
-      <fieldset class="field">
-        <legend class="q">2. 예산</legend>
+      <p class="muted">내가 고른 건 다른 가족에게 보이지 않아요. 모두 고르면 방장이 한 번에 나눠요.</p>
+
+      <div class="step">
+        <label for="nick" class="q"><span class="n">1</span>별명</label>
+        <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 막내" autocomplete="off" />
+      </div>
+
+      <fieldset class="step">
+        <legend class="q"><span class="n">2</span>예산</legend>
         <div class="chips">
           {BUDGETS.map((b, i) => (
             <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
           ))}
         </div>
       </fieldset>
-      <fieldset class="field">
-        <legend class="q">3. 하고 싶은 품목을 순서대로 눌러 주세요</legend>
-        <p class="muted small">많이 누를수록 원하는 품목을 받을 확률이 높아져요. 다시 누르면 빠져요. 예산 밖 품목은 흐리게 보여요.</p>
+
+      <fieldset class="step">
+        <legend class="q"><span class="n">3</span>하고 싶은 품목을 순서대로 3개 이상 눌러 주세요</legend>
+        <p class="muted small">다시 누르면 빠져요. 예산과 안 맞는 품목은 고를 수 없어요.</p>
         <div class="picks">
           {gifts.map((g) => (
-            <button type="button" class="pick" data-key={g.key} data-min={g.min} data-max={g.max} aria-pressed="false">
+            <button type="button" class="pick" data-key={g.key} data-min={g.min} data-max={g.max} data-label={g.label} aria-pressed="false">
               <span class="no" aria-hidden="true"></span>
               <span class="lbl">{g.label}</span>
               <span class="pr">{g.price}</span>
+              <span class="off">예산 밖</span>
             </button>
           ))}
         </div>
       </fieldset>
-      <p class="order muted" id="order" aria-live="polite">아직 고른 품목이 없어요.</p>
-      <button type="submit" class="primary" id="go">몰래 고르기</button>
-      <p class="muted small">별명과 고른 순위만 저장돼요. 예산은 이 화면에서만 쓰고 저장하지 않아요.</p>
+
+      <p class="order" id="order" aria-live="polite"></p>
+      <p class="consent small">별명·예산·품목 순위를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
+      <button type="submit" class="primary big" id="go">다 골랐어요</button>
       <p id="err" class="err" role="alert"></p>
     </form>
 
-    <section id="mine" class="mine" hidden aria-live="polite"></section>
+    <!-- 기다리기 / 결과 -->
+    <section id="mine" class="panel" hidden></section>
 
-    <div id="ownerbox" class="ownerbox" hidden>
-      <button type="button" id="del" class="ghost">이 방 지우기</button>
+    <!-- 공유: 누구나 -->
+    <div id="sharebox" class="panel share" hidden>
+      <p><strong>아직 안 고른 가족에게 링크를 보내 주세요.</strong></p>
+      <div class="row"><button type="button" id="share" class="primary">가족에게 보내기</button><button type="button" id="copy">링크 복사</button></div>
+      <input id="linkbox" class="linkbox" readonly hidden aria-label="방 링크" />
+      <p id="sharemsg" class="muted small" role="status"></p>
+    </div>
+
+    <!-- 방장 -->
+    <div id="ownerbox" class="panel owner" hidden>
+      <h2>방장 메뉴</h2>
+      <div id="assignwrap">
+        <p class="muted">가족이 다 골랐으면 눌러 주세요. 순서를 무작위로 정해 각자의 순위와 예산 안에서 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
+        <div class="row"><button type="button" id="assign" class="primary big">지금 나누기</button></div>
+      </div>
+      <p class="row" style="margin-top:20px"><button type="button" id="del" class="ghost">이 방 지우기</button></p>
+    </div>
+
+    <div id="keepbox" class="keep" hidden>
+      <p class="small">다른 브라우저에서 열면 내 기록이 안 보일 수 있어요. <button type="button" id="mylink" class="linkish">내 기록 링크 복사</button>를 저장해 두세요.</p>
     </div>
   </section>
 
@@ -87,69 +107,106 @@ const BUDGETS = [
     const meKey = `pb_me_${room}`, ownKey = `pb_owner_${room}`;
     const link = `${location.origin}/r?id=${room}`;
     const byKey = Object.fromEntries(gifts.map((g) => [g.key, g]));
-    let info = null, order = [];
+    // "내 기록 링크"(#k=…&o=…)로 들어오면 저장하고 주소에서 지운다
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('k')) localStorage.setItem(meKey, h.get('k'));
+    if (h.get('o')) localStorage.setItem(ownKey, h.get('o'));
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    let info = null, me = null, order = [], editing = false;
 
-    async function load() {
+    async function load(focus) {
       info = room ? await rpc('pb_room_info', { p_room: room }).catch(() => null) : null;
       $('loading').hidden = true;
-      if (!info) { $('gone').hidden = false; return; }
+      if (!info) { $('gone').hidden = false; $('room').hidden = true; return; }
       $('room').hidden = false;
-      document.title = `${info.recipient} 방 | pickbox`;
-      $('title').textContent = `${info.recipient} 방`;
-      const n = info.nicknames.length;
-      $('count').textContent = n ? `${n}명 참여 · ` : '아직 아무도 안 골랐어요';
-      $('names').textContent = info.nicknames.join(', ');
+      document.title = `${info.title} 방 | pickbox`;
+      $('title').textContent = `${info.title} 방`;
       const owner = localStorage.getItem(ownKey);
-      $('sharebox').hidden = !(q.get('new') || owner);
-      $('ownerbox').hidden = !owner;
       const token = localStorage.getItem(meKey);
-      const me = token ? await rpc('pb_me', { p_room: room, p_token: token }).catch(() => null) : null;
-      if (me) showMine(me); else { localStorage.removeItem(meKey); $('join').hidden = false; $('mine').hidden = true; refreshPicks(); }
+      me = token ? await rpc('pb_me', { p_room: room, p_token: token }).catch(() => null) : null;
+      if (token && !me) localStorage.removeItem(meKey);
+      const open = info.status === 'open';
+      $('status').textContent = open
+        ? (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.')
+        : `나누기 끝! ${info.count}명에게 겹치지 않게 나눴어요.`;
+      $('sharebox').hidden = !open;
+      $('ownerbox').hidden = !owner;
+      $('assignwrap').hidden = !open;
+      $('assign').disabled = info.count < 1;
+      $('keepbox').hidden = !(me || owner);
+      if (open && (!me || editing)) showForm(); else showMine();
+      if (focus) $('title').focus();
+    }
+
+    function showForm() {
+      $('join').hidden = false; $('mine').hidden = true;
+      if (me && editing) {
+        $('nick').value = me.nickname; order = [...me.ranking];
+        const i = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => Number(r.dataset.lo) === me.lo);
+        if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
+        $('go').textContent = '고친 순위 저장';
+      }
+      refreshPicks();
     }
 
     function brandList(list, n) {
-      return list.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">AI ${n}곳 중 ${b.picked}곳</span></li>`).join('');
+      return list.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">AI ${n}곳 중 ${b.picked}곳 추천</span>
+        <a class="srch" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent(b.name)}" target="_blank" rel="noopener">가격 보기</a></li>`).join('');
     }
-    function showMine(me) {
+    function showMine() {
       $('join').hidden = true;
-      const box = $('mine'); box.hidden = false;
-      const g = me.pick ? byKey[me.pick] : null;
-      if (!g) {
-        box.innerHTML = `<h2>${esc(me.nickname)}님, 고른 품목이 모두 먼저 정해졌어요</h2>
-          <p>다른 가족이 먼저 고른 품목과 모두 겹쳐요. 품목을 더 넣어 다시 골라 주세요.</p>
-          <button type="button" class="primary" id="again">다시 고르기</button>`;
-      } else {
-        box.innerHTML = `<p class="kicker">${esc(me.nickname)}님 담당</p>
-          <h2 class="giftname">${esc(g.label)}</h2>
-          <p class="muted">${esc(g.price)} · 구매 전 가격은 직접 확인해 주세요</p>
-          <h3>AI 여러 곳이 추천한 브랜드</h3>
-          <ul class="blist">${brandList(g.top, g.models)}</ul>
-          ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 꼽음</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}
-          <p><a href="/c/${g.key}">AI마다 뭘 추천했는지 자세히 보기</a></p>
-          <p class="muted small">다른 가족에게는 내 품목이 보이지 않아요. 다른 사람도 이 품목은 받지 않아요.</p>
-          <div class="row"><button type="button" id="again">품목 다시 고르기</button></div>`;
+      const box = $('mine');
+      if (!me) {
+        box.hidden = info.status === 'open';
+        box.innerHTML = `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 방장에게 새 방을 부탁하거나 <a href="/">새 방을 만들어</a> 주세요.</p>`;
+        return;
       }
-      $('again').addEventListener('click', async () => {
-        if (g && !confirm('지금 품목을 내려놓고 다시 고를까요? 그사이 다른 가족이 가져갈 수 있어요.')) return;
-        await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) }).catch(() => null);
-        localStorage.removeItem(meKey); order = []; load();
-      });
+      box.hidden = false;
+      if (me.status === 'open') {
+        box.innerHTML = `<p class="kicker">${esc(me.nickname)}님, 다 골랐어요</p>
+          <h2>나누기를 기다리는 중이에요</h2>
+          <p>내 순위: ${me.ranking.map((k, i) => `${i + 1}. ${esc(byKey[k].label)}`).join(' · ')}</p>
+          <div class="row"><button type="button" id="edit">순위 고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
+        $('edit').addEventListener('click', () => { editing = true; showForm(); $('nick').focus(); });
+        $('leave').addEventListener('click', async () => {
+          if (!confirm('참여를 취소할까요? 고른 순위가 지워져요.')) return;
+          await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) }).catch(() => null);
+          localStorage.removeItem(meKey); editing = false; order = []; load(true);
+        });
+        return;
+      }
+      const g = byKey[me.pick];
+      const rank = me.ranking.indexOf(me.pick);
+      const why = rank >= 0 ? `내가 ${rank + 1}순위로 고른 품목이에요.` : '고른 품목은 다른 가족 몫이 돼서, 남은 품목 중 예산에 맞는 걸로 정했어요.';
+      box.innerHTML = `<p class="kicker">${esc(me.nickname)}님 담당</p>
+        <div class="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(g.label)}</span></div>
+        <p>${why} 다른 가족은 이 품목을 받지 않았어요.</p>
+        <p class="muted">${esc(g.price)} · 가격은 직접 확인해 주세요</p>
+        <h3>AI 여러 곳이 추천한 브랜드</h3>
+        <ul class="blist">${brandList(g.top, g.models)}</ul>
+        ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 추천</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}
+        <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a></p>`;
     }
 
     function budget() {
       const r = document.querySelector('input[name=budget]:checked');
       return [Number(r.dataset.lo), r.dataset.hi === '' ? null : Number(r.dataset.hi)];
     }
+    const fits = (b, lo, hi) => Number(b.dataset.max) >= lo && (hi === null || Number(b.dataset.min) <= hi);
     function refreshPicks() {
       const [lo, hi] = budget();
       document.querySelectorAll('.pick').forEach((b) => {
-        const fits = Number(b.dataset.max) >= lo && (hi === null || Number(b.dataset.min) <= hi);
-        b.classList.toggle('out', !fits);
+        const ok = fits(b, lo, hi);
+        if (!ok) order = order.filter((k) => k !== b.dataset.key);
+        b.disabled = !ok; b.classList.toggle('out', !ok);
+      });
+      document.querySelectorAll('.pick').forEach((b) => {
         const i = order.indexOf(b.dataset.key);
         b.setAttribute('aria-pressed', String(i >= 0));
         b.querySelector('.no').textContent = i >= 0 ? i + 1 : '';
+        b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}순위, ` : ''}${b.dataset.label}${b.disabled ? ', 예산 밖' : ''}`);
       });
-      $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}. ${byKey[k].label}`).join('  ')}` : '아직 고른 품목이 없어요.';
+      $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}. ${byKey[k].label}`).join(' · ')}` : '';
     }
     document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', refreshPicks));
     document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
@@ -159,74 +216,104 @@ const BUDGETS = [
     }));
     $('join').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nick = $('join').nick.value.trim();
-      if (!nick) { $('err').textContent = '별명을 넣어 주세요.'; return; }
-      if (!order.length) { $('err').textContent = '품목을 하나 이상 눌러 주세요.'; return; }
+      const nick = $('nick').value.trim();
+      const avail = document.querySelectorAll('.pick:not(:disabled)').length;
+      const need = Math.min(3, avail);
+      if (!nick) { $('err').textContent = '별명을 넣어 주세요.'; $('nick').focus(); return; }
+      if (order.length < need) { $('err').textContent = `품목을 ${need}개 이상 눌러 주세요.`; return; }
+      const [lo, hi] = budget();
       $('err').textContent = ''; $('go').disabled = true;
       try {
-        const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order });
-        localStorage.setItem(meKey, r.token);
-        await load();
-        $('mine').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (me && editing) await rpc('pb_update', { p_room: room, p_token: localStorage.getItem(meKey), p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi });
+        else { const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi }); localStorage.setItem(meKey, r.token); }
+        editing = false; await load(true);
       } catch (err) {
-        $('err').textContent = /room full/.test(err.message) ? '이 방은 12명이 다 찼어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+        const m = err.message || '';
+        $('err').textContent = /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       } finally { $('go').disabled = false; }
     });
 
-    const shareText = () => `${info.recipient}, 우리끼리 안 겹치게 몰래 골라요. 각자 순위만 넣으면 돼요.`;
+    function showLink(text) { const box = $('linkbox'); box.hidden = false; box.value = text; box.select(); }
+    async function copyText(text, msg) {
+      try { await navigator.clipboard.writeText(text); $('sharemsg').textContent = msg; }
+      catch { showLink(text); $('sharemsg').textContent = '위 링크를 길게 눌러 복사해 주세요.'; }
+    }
+    const shareText = () => `${info.title}, 우리끼리 안 겹치게 골라요. 링크 열고 순위만 넣으면 돼요.`;
     $('share').addEventListener('click', async () => {
       if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물 방', text: shareText(), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-      copy();
+      copyText(`${shareText()} ${link}`, '링크를 복사했어요. 단톡방에 붙여 넣어 주세요.');
     });
-    async function copy() {
-      try { await navigator.clipboard.writeText(`${shareText()} ${link}`); $('sharemsg').textContent = '링크를 복사했어요. 단톡방에 붙여 넣어 주세요.'; }
-      catch { prompt('이 링크를 복사해 보내 주세요.', link); }
-    }
-    $('copy').addEventListener('click', copy);
+    $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));
+    $('mylink').addEventListener('click', () => {
+      const p = new URLSearchParams();
+      if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
+      if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));
+      copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
+    });
+    $('assign').addEventListener('click', async () => {
+      if (!confirm(`${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 순위를 고칠 수 없어요.`)) return;
+      $('assign').disabled = true;
+      try { await rpc('pb_assign', { p_room: room, p_owner: localStorage.getItem(ownKey) }); await load(true); }
+      catch { alert('나누지 못했어요. 잠시 뒤 다시 눌러 주세요.'); $('assign').disabled = false; }
+    });
     $('del').addEventListener('click', async () => {
       if (!confirm('방과 가족들이 고른 내용이 모두 지워져요. 지울까요?')) return;
       const ok = await rpc('pb_delete_room', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => false);
       if (ok) { localStorage.removeItem(ownKey); localStorage.removeItem(meKey); location.href = '/'; }
     });
-    load();
+    load(false);
   </script>
 </Base>
 
 <style is:global>
-  .kicker { color: var(--cobalt); font-weight: 700; margin: 0 0 4px; font-size: 15px; }
-  .who { margin: 0; font-size: 17px; }
-  .secret { margin-top: 6px; }
-  .sharebox, .join, .mine { background: var(--mist); padding: 20px; border-radius: 8px; margin: 24px 0; }
-  .sharebox p { margin: 0 0 10px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  button, .btn { font: inherit; padding: 12px 18px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
-  .primary { background: var(--cobalt); color: #fff; border-color: var(--cobalt); font-weight: 700; }
-  .ghost { background: transparent; color: var(--slate); }
-  .join h2, .mine h2 { margin-top: 0; }
-  .field { display: block; border: 0; padding: 0; margin: 0 0 20px; }
-  .q { display: block; font-weight: 700; font-size: 18px; margin-bottom: 8px; }
-  .field input[type=text] { font: inherit; font-size: 18px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; width: 100%; max-width: 320px; }
+  .kicker { color: var(--cobalt); font-weight: 700; margin: 0 0 4px; font-size: 16px; }
+  .status { font-size: 18px; margin: 0; }
+  .panel { background: var(--mist); padding: 20px; border-radius: 10px; margin: 24px 0; }
+  .panel h2 { margin-top: 0; }
+  .share p, .owner p { margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #room button, .btn { font: inherit; font-size: 17px; padding: 12px 18px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  #room .primary, .btn.primary { background: var(--cobalt); color: #fff; border-color: var(--cobalt); font-weight: 700; }
+  #room .big { font-size: 19px; padding: 15px 24px; width: 100%; max-width: 360px; }
+  #room .ghost { background: transparent; color: var(--slate); }
+  #room .linkish { border: 0; padding: 0; background: none; color: var(--cobalt); text-decoration: underline; font-size: inherit; }
+  #room button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .step { border: 0; padding: 0; margin: 0 0 24px; }
+  .q { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; margin-bottom: 10px; }
+  .q .n { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex: none; }
+  #nick { font: inherit; font-size: 19px; padding: 12px 14px; border: 1px solid var(--slate); border-radius: 8px; width: 100%; max-width: 320px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip input { position: absolute; opacity: 0; }
-  .chip span { display: inline-block; padding: 10px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); cursor: pointer; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+  .chip span { display: inline-block; padding: 11px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--slate); cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
   .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
   .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 12px 44px; background: var(--paper); }
-  .pick .no { position: absolute; left: 10px; top: 12px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--hollow); font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-  .pick .lbl { font-weight: 700; }
-  .pick .pr { font-size: 13px; color: var(--slate); }
-  .pick[aria-pressed='true'] { border-color: var(--cobalt); box-shadow: inset 0 0 0 1px var(--cobalt); }
+  #room .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 12px 46px; }
+  .pick .no { position: absolute; left: 10px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--slate); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+  .pick .lbl { font-weight: 700; font-size: 17px; }
+  .pick .pr { font-size: 15px; color: var(--slate); }
+  .pick .off { display: none; font-size: 14px; font-weight: 700; color: #8a2c0d; }
+  .pick[aria-pressed='true'] { border-color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
   .pick[aria-pressed='true'] .no { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
-  .pick.out { opacity: 0.45; }
-  .order { min-height: 1.6em; }
-  .err { color: #b42318; min-height: 1em; }
-  .small { font-size: 14px; }
-  .giftname { font-size: clamp(32px, 8vw, 48px); margin: 0 0 4px; letter-spacing: -0.02em; }
-  .mine h3 { margin: 20px 0 6px; }
+  #room .pick.out { opacity: 1; background: #f4f5f7; color: #4a5260; border-style: dashed; }
+  .pick.out .off { display: inline; }
+  .pick.out .no { visibility: hidden; }
+  .order { min-height: 1.6em; font-weight: 700; }
+  .consent { color: var(--slate); }
+  .err { color: #b42318; min-height: 1em; font-weight: 700; }
+  .small { font-size: 15px; }
+  .linkbox { font: inherit; width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--slate); border-radius: 6px; }
+  .tag { display: inline-flex; flex-direction: column; border: 2px solid var(--ink); border-radius: 6px 22px 22px 6px; padding: 14px 28px 16px 20px; margin: 4px 0 12px; position: relative; background: var(--paper); }
+  .tag::before { content: ''; position: absolute; right: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--ink); }
+  .tag-k { font-size: 14px; color: var(--slate); font-weight: 700; letter-spacing: 0.04em; }
+  .tag-v { font-size: clamp(30px, 8vw, 44px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; padding-right: 18px; }
+  .panel h3 { margin: 20px 0 6px; }
   .blist { list-style: none; padding: 0; margin: 0; }
-  .blist li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
-  .blist .bn { font-weight: 700; }
-  .blist .bc { color: var(--slate); font-size: 14px; white-space: nowrap; }
-  .ownerbox { margin-top: 32px; }
+  .blist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
+  .blist .bn { font-weight: 700; font-size: 17px; }
+  .blist .bc { color: var(--slate); font-size: 14px; grid-column: 1; }
+  .blist .srch { grid-column: 2; grid-row: 1 / span 2; font-size: 15px; white-space: nowrap; }
+  .keep { margin-top: 8px; color: var(--slate); }
+  #title:focus { outline: none; }
 </style>

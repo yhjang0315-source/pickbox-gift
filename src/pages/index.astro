@@ -11,12 +11,12 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
 ---
 <Base title={SITE_NAME} description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>
-  <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내면, 각자 몰래 고른 순위대로 품목이 겹치지 않게 나눠 드려요.</p>
+  <p class="lead">홍삼 세트가 세 개씩 오는 명절은 이제 그만. 단톡방에 링크 하나 보내고 각자 몰래 순위만 넣으면, 품목이 겹치지 않게 한 번에 나눠 드려요.</p>
 
   <ol class="steps">
     <li><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
     <li><strong>각자 몰래 고르기</strong><span>예산과 하고 싶은 품목 순위를 넣어요. 다른 가족은 못 봐요.</span></li>
-    <li><strong>안 겹치게 배정</strong><span>먼저 고른 순서대로 겹치지 않는 품목을 하나씩 정해 주고, AI가 많이 추천한 브랜드도 알려 줘요.</span></li>
+    <li><strong>한 번에 나누기</strong><span>다 고르면 방장이 눌러요. 무작위 순서로 각자의 순위와 예산 안에서 겹치지 않게 나누고, AI가 많이 추천한 브랜드도 알려 줘요.</span></li>
   </ol>
 
   <form id="create" class="create">
@@ -27,6 +27,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
           <label class="chip"><input type="radio" name="who" value={r} checked={i === 0} /><span>{r}</span></label>
         ))}
       </div>
+      <p class="muted small" style="margin:10px 0 0">받는 분이 단톡방에 계시면 "우리 선물"처럼 직접 써 주세요.</p>
       <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 담임 선생님" autocomplete="off" /></label>
     </fieldset>
     <button type="submit" class="primary">선물 방 만들기</button>
@@ -57,7 +58,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pb_create_room`, {
           method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_recipient: `${who} 선물` }),
+          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물` }),
         });
         if (!res.ok) throw new Error(String(res.status));
         const { room, owner } = await res.json();
@@ -81,7 +82,8 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   fieldset { border: 0; padding: 0; margin: 0 0 16px; }
   legend { font-weight: 700; font-size: 19px; margin-bottom: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip input { position: absolute; opacity: 0; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
   .chip span { display: inline-block; padding: 10px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
   .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
