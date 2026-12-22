@@ -1,11 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
-import When from '../components/When.astro';
+import When from '../components/gift/When.astro';
 import '../styles/room.css';
-import { loadAll } from '../lib/load';
-import { ties, rivalLine, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/clues';
-import { TOUCH } from '../lib/touch';
-import { giftImg } from '../lib/icons';
+import { loadAll } from '../lib/genrank/load';
+import { ties, rivalLine, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/gift/clues';
+import { TOUCH } from '../lib/gift/touch';
+import { giftImg } from '../lib/gift/icons';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), gi = (g: string) => CLUE_GROUPS.indexOf(g as any);
 const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), duel: rivalLine(c), rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });

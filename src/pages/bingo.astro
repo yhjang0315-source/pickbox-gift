@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { loadAll } from '../lib/load';
-import { buildBingo, LINES } from '../lib/bingo';
+import { loadAll } from '../lib/genrank/load';
+import { buildBingo, LINES } from '../lib/bingo/bingo';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from '../site.config';
-import { genrankEntityUrl, genrankCategoryUrl } from '../lib/links';
+import { genrankEntityUrl, genrankCategoryUrl } from '../lib/genrank/links';
 const all = loadAll().map((x) => x.consensus);
 const cells = buildBingo(all);
 const grid = [...cells.slice(0, 12), null, ...cells.slice(12)];

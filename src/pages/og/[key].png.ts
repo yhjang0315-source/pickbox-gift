@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
-import { loadGiftCats } from '../../lib/load';
-import { renderCategoryPng } from '../../lib/og';
-import { catGift } from '../../lib/icons';
-import { GIFTS, KO_NAME } from '../../lib/gifts';
+import { loadGiftCats } from '../../lib/genrank/load';
+import { renderCategoryPng } from '../../lib/share/og';
+import { catGift } from '../../lib/gift/icons';
+import { GIFTS, KO_NAME } from '../../lib/gift/gifts';
 
 export function getStaticPaths() {
   return loadGiftCats().map(({ consensus: c }) => ({ params: { key: c.key }, props: { c } }));

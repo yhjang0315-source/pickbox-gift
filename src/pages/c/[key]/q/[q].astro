@@ -1,13 +1,13 @@
 ---
-import { weekRange } from '../../../../lib/period';
+import { weekRange } from '../../../../lib/genrank/period';
 import Base from '../../../../layouts/Base.astro';
-import QuestionTable from '../../../../components/QuestionTable.astro';
-import { loadQuestionCats, loadAll } from '../../../../lib/load';
-import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/links';
+import QuestionTable from '../../../../components/data/QuestionTable.astro';
+import { loadQuestionCats, loadAll } from '../../../../lib/genrank/load';
+import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/genrank/links';
 import { SITE_URL } from '../../../../site.config';
-import { commonBrands } from '../../../../lib/questions';
-import { buildClues, buildVariants, buildMixes, topLine, duelHtml, CLUES, CLUE_GROUPS } from '../../../../lib/clues';
-import { giftImg, catGift } from '../../../../lib/icons';
+import { commonBrands } from '../../../../lib/genrank/questions';
+import { buildClues, buildVariants, buildMixes, topLine, duelHtml, CLUES, CLUE_GROUPS } from '../../../../lib/gift/clues';
+import { giftImg, catGift } from '../../../../lib/gift/icons';
 
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)];

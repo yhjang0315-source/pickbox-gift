@@ -1,0 +1,10 @@
+---
+import type { Pick } from '../../lib/genrank/consensus';
+import { shortModelName } from '../../lib/genrank/models';
+interface Props { picks: Pick[] }
+const { picks } = Astro.props;
+const label = picks.map((p) => `${shortModelName(p.modelId, p.name)} ${p.picked ? '꼽음' : '안 꼽음'}`).join(', ');
+---
+<span class="dots" role="img" aria-label={label}>
+  {picks.map((p) => <span class:list={['dot', { on: p.picked }]} />)}
+</span>

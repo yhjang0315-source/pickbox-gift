@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { loadGiftCats } from '../lib/load';
-import { CLUES } from '../lib/clues';
-import { TOP_K, MIN_MENTIONS } from '../lib/consensus';
+import { loadGiftCats } from '../lib/genrank/load';
+import { CLUES } from '../lib/gift/clues';
+import { TOP_K, MIN_MENTIONS } from '../lib/genrank/consensus';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from '../site.config';
-import { agreementLabel } from '../lib/view';
+import { agreementLabel } from '../lib/genrank/view';
 
 export const GET: APIRoute = () => {
   const cats = loadGiftCats().map((x) => x.consensus);

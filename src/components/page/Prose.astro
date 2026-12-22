@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE_URL } from '../../site.config';
+interface Props { title: string; description: string; ogImage?: string }
+const { title, description, ogImage } = Astro.props;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: 'ko', url: new URL(Astro.url.pathname, SITE_URL).href };
+---
+<Base title={title} description={description} jsonLd={jsonLd} ogImage={ogImage}>
+  <article class="prose"><h1>{title}</h1><slot /></article>
+</Base>

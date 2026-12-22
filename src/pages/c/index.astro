@@ -1,11 +1,11 @@
 ---
-import { weekRange } from '../../lib/period';
+import { weekRange } from '../../lib/genrank/period';
 import Base from '../../layouts/Base.astro';
-import { loadGiftCats, loadAll } from '../../lib/load';
-import { buildGifts, priceLabel } from '../../lib/gifts';
-import { genrankCategoryUrl, genrankEntityUrl } from '../../lib/links';
-import { buildClues } from '../../lib/clues';
-import { giftImg, catGift } from '../../lib/icons';
+import { loadGiftCats, loadAll } from '../../lib/genrank/load';
+import { buildGifts, priceLabel } from '../../lib/gift/gifts';
+import { genrankCategoryUrl, genrankEntityUrl } from '../../lib/genrank/links';
+import { buildClues } from '../../lib/gift/clues';
+import { giftImg, catGift } from '../../lib/gift/icons';
 import { SITE_NAME, SITE_URL } from '../../site.config';
 const cats = loadGiftCats().map((x) => x.consensus);
 const clues = buildClues(loadAll());

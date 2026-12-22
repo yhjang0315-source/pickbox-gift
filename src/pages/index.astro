@@ -1,11 +1,11 @@
 ---
-import { weekRange } from '../lib/period';
+import { weekRange } from '../lib/genrank/period';
 import Base from '../layouts/Base.astro';
-import When from '../components/When.astro';
-import { loadAll } from '../lib/load';
-import { buildClues, buildMixes, topLine, ties, CLUE_GROUPS } from '../lib/clues';
-import { giftImg } from '../lib/icons';
-import { genrankEntityUrl } from '../lib/links';
+import When from '../components/gift/When.astro';
+import { loadAll } from '../lib/genrank/load';
+import { buildClues, buildMixes, topLine, ties, CLUE_GROUPS } from '../lib/gift/clues';
+import { giftImg } from '../lib/gift/icons';
+import { genrankEntityUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const loaded = loadAll();
 const all = loaded.map((x) => x.consensus);

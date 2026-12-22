@@ -1,16 +1,16 @@
 ---
-import { weekRange } from '../../lib/period';
+import { weekRange } from '../../lib/genrank/period';
 import Base from '../../layouts/Base.astro';
-import BrandTable from '../../components/BrandTable.astro';
-import QuestionTable from '../../components/QuestionTable.astro';
-import Legend from '../../components/Legend.astro';
-import { loadGiftCats, loadAll } from '../../lib/load';
-import { buildClues, buildMixes, topLine, clarity, CLUES, CLUE_GROUPS } from '../../lib/clues';
-import { giftImg, catGift } from '../../lib/icons';
-import { BUCKET_TITLE, categoryLead, categoryDescription } from '../../lib/view';
-import { TOP_K, MIN_MENTIONS } from '../../lib/consensus';
+import BrandTable from '../../components/data/BrandTable.astro';
+import QuestionTable from '../../components/data/QuestionTable.astro';
+import Legend from '../../components/data/Legend.astro';
+import { loadGiftCats, loadAll } from '../../lib/genrank/load';
+import { buildClues, buildMixes, topLine, clarity, CLUES, CLUE_GROUPS } from '../../lib/gift/clues';
+import { giftImg, catGift } from '../../lib/gift/icons';
+import { BUCKET_TITLE, categoryLead, categoryDescription } from '../../lib/genrank/view';
+import { TOP_K, MIN_MENTIONS } from '../../lib/genrank/consensus';
 import { SITE_URL } from '../../site.config';
-import { genrankCategoryUrl } from '../../lib/links';
+import { genrankCategoryUrl } from '../../lib/genrank/links';
 
 export function getStaticPaths() {
   const clues = buildClues(loadAll()), mixes = buildMixes(loadAll());

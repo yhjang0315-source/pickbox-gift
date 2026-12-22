@@ -10,10 +10,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
-    "fetch": "tsx scripts/fetch.ts",
-    "fetch:clues": "tsx scripts/fetch-clues.ts",
-    "sql": "sh scripts/join-sql.sh",
-    "check:release": "tsx scripts/check-release.ts"
+    "fetch": "tsx scripts/data/fetch.ts",
+    "fetch:clues": "tsx scripts/data/fetch-clues.ts",
+    "sql": "sh scripts/db/join-sql.sh",
+    "check:release": "tsx scripts/check/check-release.ts"
   },
   "author": "",
   "license": "MIT",

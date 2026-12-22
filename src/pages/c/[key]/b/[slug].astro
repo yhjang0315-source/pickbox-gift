@@ -1,12 +1,12 @@
 ---
-import { weekRange } from '../../../../lib/period';
+import { weekRange } from '../../../../lib/genrank/period';
 import Base from '../../../../layouts/Base.astro';
-import { loadGiftCats, loadAll } from '../../../../lib/load';
-import { genrankEntityUrl, genrankCategoryUrl } from '../../../../lib/links';
-import { shortModelName } from '../../../../lib/models';
-import { pct } from '../../../../lib/view';
-import { buildClues, buildVariants, buildMixes, cluesWith, CLUES, CLUE_GROUPS } from '../../../../lib/clues';
-import { giftImg, catGift } from '../../../../lib/icons';
+import { loadGiftCats, loadAll } from '../../../../lib/genrank/load';
+import { genrankEntityUrl, genrankCategoryUrl } from '../../../../lib/genrank/links';
+import { shortModelName } from '../../../../lib/genrank/models';
+import { pct } from '../../../../lib/genrank/view';
+import { buildClues, buildVariants, buildMixes, cluesWith, CLUES, CLUE_GROUPS } from '../../../../lib/gift/clues';
+import { giftImg, catGift } from '../../../../lib/gift/icons';
 import { SITE_URL } from '../../../../site.config';
 
 export function getStaticPaths() {

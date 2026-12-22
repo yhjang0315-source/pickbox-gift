@@ -1,0 +1,8 @@
+---
+import { shortModelName } from '../../lib/genrank/models';
+interface Props { models: { modelId: string; name: string }[] }
+const { models } = Astro.props;
+---
+<ol class="legend" aria-label="동그라미 순서">
+  {models.map((m, i) => <li><b>{i + 1}</b>{shortModelName(m.modelId, m.name)}</li>)}
+</ol>

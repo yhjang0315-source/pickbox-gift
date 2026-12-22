@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
-import { loadGiftCats } from '../../../lib/load';
-import { catGift } from '../../../lib/icons';
-import { renderVerdictPng } from '../../../lib/og';
+import { loadGiftCats } from '../../../lib/genrank/load';
+import { catGift } from '../../../lib/gift/icons';
+import { renderVerdictPng } from '../../../lib/share/og';
 
 export function getStaticPaths() {
   return loadGiftCats().flatMap(({ consensus: c }) =>

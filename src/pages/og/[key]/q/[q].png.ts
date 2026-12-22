@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
-import { loadAll, loadQuestionCats } from '../../../../lib/load';
-import { renderCategoryPng } from '../../../../lib/og';
-import { commonBrands } from '../../../../lib/questions';
-import { buildClues, buildVariants, buildMixes } from '../../../../lib/clues';
+import { loadAll, loadQuestionCats } from '../../../../lib/genrank/load';
+import { renderCategoryPng } from '../../../../lib/share/og';
+import { commonBrands } from '../../../../lib/genrank/questions';
+import { buildClues, buildVariants, buildMixes } from '../../../../lib/gift/clues';
 
-import { catGift } from '../../../../lib/icons';
+import { catGift } from '../../../../lib/gift/icons';
 
 const pick = (v: any): string => v.pic ?? (v.tag === 'party' ? 'v-spark' : v.icon ?? v.key);
 export function getStaticPaths() {
