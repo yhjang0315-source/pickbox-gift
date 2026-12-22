@@ -24,18 +24,46 @@ const BUDGETS = [
   </section>
 
   <section id="room" hidden>
-    <p class="kicker">pickbox 선물 방</p>
     <h1 id="title" tabindex="-1"></h1>
-    <p id="status" class="status"></p>
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <!-- 방 만든 사람(방장) -->
+    <div id="ownerbox" class="panel owner" hidden>
+      <h2>방 만든 사람(방장) 메뉴</h2>
+      <div id="ownernew" class="notice" hidden>
+        <p><strong>먼저 방장 링크를 저장해 주세요.</strong> 이 링크가 있어야 카톡 안에서 열어도 나중에 "지금 나누기"를 누를 수 있어요. 나만 보관하고 단톡방에는 보내지 마세요.</p>
+      </div>
+      <div class="row"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
+      <div id="assignwrap">
+        <p id="who" class="who"></p>
+        <p class="muted">가족이 다 골랐으면 눌러 주세요. 순서를 무작위로 정해 각자의 순위와 예산 안에서 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
+        <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
+        <p id="assignhint" class="muted small"></p>
+      </div>
+      <div id="donewrap" hidden>
+        <p><strong>다 나눴어요. 단톡방에 알려 주세요.</strong></p>
+        <div class="row"><button type="button" id="notify" class="primary">단톡방에 알리기</button></div>
+      </div>
+      <p class="row" style="margin-top:20px"><button type="button" id="del" class="danger">이 방 지우기</button></p>
+      <p id="ownermsg" class="err" role="alert"></p>
+    </div>
+
+    <!-- 공유 -->
+    <div id="sharebox" class="panel share" hidden>
+      <p><strong>아직 안 고른 가족에게 링크를 보내 주세요.</strong></p>
+      <div class="row"><button type="button" id="share" class="primary">단톡방에 보내기</button><button type="button" id="copy">링크 복사</button></div>
+      <input id="linkbox" class="linkbox" readonly hidden aria-label="복사할 링크" />
+      <p id="sharemsg" class="muted small" role="status"></p>
+    </div>
 
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
       <h2>몰래 고르기</h2>
-      <p class="muted">내가 고른 건 다른 가족에게 보이지 않아요. 모두 고르면 방장이 한 번에 나눠요.</p>
+      <p class="muted">내가 고른 건 다른 가족에게 보이지 않아요. 모두 고르면 방을 만든 사람(방장)이 한 번에 나눠요.</p>
 
       <div class="step">
-        <label for="nick" class="q"><span class="n">1</span>별명</label>
-        <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 막내" autocomplete="off" />
+        <label for="nick" class="q"><span class="n">1</span>가족이 알아볼 이름</label>
+        <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
       </div>
 
       <fieldset class="step">
@@ -63,31 +91,14 @@ const BUDGETS = [
       </fieldset>
 
       <p class="order" id="order" aria-live="polite"></p>
-      <p class="consent small">별명·예산·품목 순위를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
-      <button type="submit" class="primary big" id="go">다 골랐어요</button>
+      <p class="consent small">이름·예산·품목 순위를 선물 나누기에만 쓰고 45일 뒤 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
+      <div class="row"><button type="submit" class="primary big" id="go">다 골랐어요</button><button type="button" id="cancel" class="ghost" hidden>고치기 취소</button></div>
       <p id="err" class="err" role="alert"></p>
     </form>
 
     <!-- 기다리기 / 결과 -->
     <section id="mine" class="panel" hidden></section>
 
-    <!-- 공유: 누구나 -->
-    <div id="sharebox" class="panel share" hidden>
-      <p><strong>아직 안 고른 가족에게 링크를 보내 주세요.</strong></p>
-      <div class="row"><button type="button" id="share" class="primary">가족에게 보내기</button><button type="button" id="copy">링크 복사</button></div>
-      <input id="linkbox" class="linkbox" readonly hidden aria-label="방 링크" />
-      <p id="sharemsg" class="muted small" role="status"></p>
-    </div>
-
-    <!-- 방장 -->
-    <div id="ownerbox" class="panel owner" hidden>
-      <h2>방장 메뉴</h2>
-      <div id="assignwrap">
-        <p class="muted">가족이 다 골랐으면 눌러 주세요. 순서를 무작위로 정해 각자의 순위와 예산 안에서 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
-        <div class="row"><button type="button" id="assign" class="primary big">지금 나누기</button></div>
-      </div>
-      <p class="row" style="margin-top:20px"><button type="button" id="del" class="ghost">이 방 지우기</button></p>
-    </div>
 
     <div id="keepbox" class="keep" hidden>
       <p class="small">다른 브라우저에서 열면 내 기록이 안 보일 수 있어요. <button type="button" id="mylink" class="linkish">내 기록 링크 복사</button>를 저장해 두세요.</p>
@@ -107,6 +118,7 @@ const BUDGETS = [
     const meKey = `pb_me_${room}`, ownKey = `pb_owner_${room}`;
     const link = `${location.origin}/r?id=${room}`;
     const byKey = Object.fromEntries(gifts.map((g) => [g.key, g]));
+    const labelOf = (k) => (byKey[k] ? byKey[k].label : k);
     // "내 기록 링크"(#k=…&o=…)로 들어오면 저장하고 주소에서 지운다
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get('k')) localStorage.setItem(meKey, h.get('k'));
@@ -123,16 +135,29 @@ const BUDGETS = [
       $('title').textContent = `${info.title} 방`;
       const owner = localStorage.getItem(ownKey);
       const token = localStorage.getItem(meKey);
-      me = token ? await rpc('pb_me', { p_room: room, p_token: token }).catch(() => null) : null;
-      if (token && !me) localStorage.removeItem(meKey);
+      me = null;
+      if (token) {
+        try { me = await rpc('pb_me', { p_room: room, p_token: token }); if (!me) localStorage.removeItem(meKey); }
+        catch { me = null; }
+      }
       const open = info.status === 'open';
       $('status').textContent = open
         ? (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.')
         : `나누기 끝! ${info.count}명에게 겹치지 않게 나눴어요.`;
-      $('sharebox').hidden = !open;
+      // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
+      $('sharebox').hidden = !(open && (owner || (me && !editing)));
       $('ownerbox').hidden = !owner;
+      $('ownernew').hidden = !(owner && open && q.get('new') === '1' && !localStorage.getItem(`pb_saved_${room}`));
       $('assignwrap').hidden = !open;
-      $('assign').disabled = info.count < 1;
+      $('donewrap').hidden = open;
+      $('assign').disabled = info.count < 2;
+      $('assignhint').textContent = info.count < 2 ? '2명 이상 골라야 나눌 수 있어요.' : '';
+      if (owner && open) {
+        const names = await rpc('pb_owner_info', { p_room: room, p_owner: owner }).catch(() => null);
+        $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
+      }
+      // 고르는 중이면 공유 상자를 폼 아래로
+      if (!owner) $('room').appendChild($('sharebox')); else $('ownerbox').after($('sharebox'));
       $('keepbox').hidden = !(me || owner);
       if (open && (!me || editing)) showForm(); else showMine();
       if (focus) $('title').focus();
@@ -145,6 +170,7 @@ const BUDGETS = [
         const i = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => Number(r.dataset.lo) === me.lo);
         if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
         $('go').textContent = '고친 순위 저장';
+        $('cancel').hidden = false;
       }
       refreshPicks();
     }
@@ -158,24 +184,29 @@ const BUDGETS = [
       const box = $('mine');
       if (!me) {
         box.hidden = info.status === 'open';
-        box.innerHTML = `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 방장에게 새 방을 부탁하거나 <a href="/">새 방을 만들어</a> 주세요.</p>`;
+        box.innerHTML = localStorage.getItem(ownKey)
+          ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당 품목을 볼 수 있어요.</p>`
+          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 방을 만든 가족에게 새 방을 부탁하거나 <a href="/">새 방을 만들어</a> 주세요.</p>`;
         return;
       }
       box.hidden = false;
       if (me.status === 'open') {
         box.innerHTML = `<p class="kicker">${esc(me.nickname)}님, 다 골랐어요</p>
           <h2>나누기를 기다리는 중이에요</h2>
-          <p>내 순위: ${me.ranking.map((k, i) => `${i + 1}. ${esc(byKey[k].label)}`).join(' · ')}</p>
+          <p>방장이 나누면 단톡방 링크를 다시 눌러 확인해 주세요.</p>
+          <p>내 순위: ${me.ranking.map((k, i) => `${i + 1}. ${esc(labelOf(k))}`).join(' · ')}</p>
           <div class="row"><button type="button" id="edit">순위 고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
         $('edit').addEventListener('click', () => { editing = true; showForm(); $('nick').focus(); });
         $('leave').addEventListener('click', async () => {
           if (!confirm('참여를 취소할까요? 고른 순위가 지워져요.')) return;
-          await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) }).catch(() => null);
+          try { await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) }); }
+          catch { alert('취소하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
           localStorage.removeItem(meKey); editing = false; order = []; load(true);
         });
         return;
       }
       const g = byKey[me.pick];
+      if (!g) { box.innerHTML = `<h2>담당 품목을 불러오지 못했어요</h2><p>잠시 뒤 다시 열어 주세요. 계속 안 되면 방을 만든 가족에게 알려 주세요.</p>`; return; }
       const rank = me.ranking.indexOf(me.pick);
       const why = rank >= 0 ? `내가 ${rank + 1}순위로 고른 품목이에요.` : '고른 품목은 다른 가족 몫이 돼서, 남은 품목 중 예산에 맞는 걸로 정했어요.';
       box.innerHTML = `<p class="kicker">${esc(me.nickname)}님 담당</p>
@@ -204,9 +235,9 @@ const BUDGETS = [
         const i = order.indexOf(b.dataset.key);
         b.setAttribute('aria-pressed', String(i >= 0));
         b.querySelector('.no').textContent = i >= 0 ? i + 1 : '';
-        b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}순위, ` : ''}${b.dataset.label}${b.disabled ? ', 예산 밖' : ''}`);
+        b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}순위, ` : ''}${b.dataset.label}, ${b.querySelector('.pr').textContent}${b.disabled ? ', 예산 밖' : ''}`);
       });
-      $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}. ${byKey[k].label}`).join(' · ')}` : '';
+      $('order').textContent = order.length ? `내 순위: ${order.map((k, i) => `${i + 1}. ${labelOf(k)}`).join(' · ')}` : '';
     }
     document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', refreshPicks));
     document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
@@ -219,6 +250,7 @@ const BUDGETS = [
       const nick = $('nick').value.trim();
       const avail = document.querySelectorAll('.pick:not(:disabled)').length;
       const need = Math.min(3, avail);
+      if (!avail) { $('err').textContent = '이 예산에 맞는 품목이 없어요. 예산을 바꿔 주세요.'; return; }
       if (!nick) { $('err').textContent = '별명을 넣어 주세요.'; $('nick').focus(); return; }
       if (order.length < need) { $('err').textContent = `품목을 ${need}개 이상 눌러 주세요.`; return; }
       const [lo, hi] = budget();
@@ -226,17 +258,18 @@ const BUDGETS = [
       try {
         if (me && editing) await rpc('pb_update', { p_room: room, p_token: localStorage.getItem(meKey), p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi });
         else { const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi }); localStorage.setItem(meKey, r.token); }
-        editing = false; await load(true);
+        editing = false; $('cancel').hidden = true; $('go').textContent = '다 골랐어요'; await load(true);
       } catch (err) {
         const m = err.message || '';
         $('err').textContent = /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       } finally { $('go').disabled = false; }
     });
 
-    function showLink(text) { const box = $('linkbox'); box.hidden = false; box.value = text; box.select(); }
-    async function copyText(text, msg) {
-      try { await navigator.clipboard.writeText(text); $('sharemsg').textContent = msg; }
-      catch { showLink(text); $('sharemsg').textContent = '위 링크를 길게 눌러 복사해 주세요.'; }
+    function showLink(text, near) { const box = $('linkbox'); near.before(box); box.hidden = false; box.value = text; box.select(); }
+    async function copyText(text, msg, target = 'sharemsg') {
+      const out = $(target);
+      try { await navigator.clipboard.writeText(text); out.textContent = msg; out.className = 'muted small'; }
+      catch { showLink(text, out); out.textContent = '위 칸을 길게 눌러 복사해 주세요.'; }
     }
     const shareText = () => `${info.title}, 우리끼리 안 겹치게 골라요. 링크 열고 순위만 넣으면 돼요.`;
     $('share').addEventListener('click', async () => {
@@ -250,6 +283,19 @@ const BUDGETS = [
       if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));
       copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
     });
+    $('cancel').addEventListener('click', () => { editing = false; $('cancel').hidden = true; $('go').textContent = '다 골랐어요'; load(true); });
+    $('ownlink').addEventListener('click', () => {
+      const p = new URLSearchParams({ o: localStorage.getItem(ownKey) });
+      if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
+      localStorage.setItem(`pb_saved_${room}`, '1'); $('ownernew').hidden = true;
+      copyText(`${link}#${p}`, '방장 링크를 복사했어요. 나와의 채팅이나 메모에 붙여 두세요.', 'ownermsg');
+    });
+    $('notify').addEventListener('click', async () => {
+      const text = `${info.title}, 다 나눴어요! 링크 눌러서 내 담당 품목 확인하세요.`;
+      if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물 방', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      copyText(`${text} ${link}`, '알림 문구를 복사했어요. 단톡방에 붙여 넣어 주세요.', 'ownermsg');
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing && $('join').hidden) load(false); });
     $('assign').addEventListener('click', async () => {
       if (!confirm(`${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 순위를 고칠 수 없어요.`)) return;
       $('assign').disabled = true;
@@ -260,6 +306,7 @@ const BUDGETS = [
       if (!confirm('방과 가족들이 고른 내용이 모두 지워져요. 지울까요?')) return;
       const ok = await rpc('pb_delete_room', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => false);
       if (ok) { localStorage.removeItem(ownKey); localStorage.removeItem(meKey); location.href = '/'; }
+      else $('ownermsg').textContent = '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.';
     });
     load(false);
   </script>
@@ -275,8 +322,13 @@ const BUDGETS = [
   #room button, .btn { font: inherit; font-size: 17px; padding: 12px 18px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
   #room .primary, .btn.primary { background: var(--cobalt); color: #fff; border-color: var(--cobalt); font-weight: 700; }
   #room .big { font-size: 19px; padding: 15px 24px; width: 100%; max-width: 360px; }
-  #room .ghost { background: transparent; color: var(--slate); }
-  #room .linkish { border: 0; padding: 0; background: none; color: var(--cobalt); text-decoration: underline; font-size: inherit; }
+  #room .ghost { background: transparent; color: var(--ink); border-color: var(--slate); }
+  #room .danger { background: transparent; color: #b42318; border-color: #b42318; }
+  .notice { background: #fff6dd; border: 1px solid #e0b34a; border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; }
+  .notice p { margin: 0; }
+  .who { font-weight: 700; margin: 16px 0 8px; }
+  #donewrap { margin-top: 16px; }
+  #room .linkish { border: 0; padding: 10px 0; display: inline-block; background: none; color: var(--cobalt); text-decoration: underline; font-size: inherit; }
   #room button:disabled { opacity: 0.55; cursor: not-allowed; }
   .step { border: 0; padding: 0; margin: 0 0 24px; }
   .q { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; margin-bottom: 10px; }
@@ -313,7 +365,7 @@ const BUDGETS = [
   .blist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
   .blist .bn { font-weight: 700; font-size: 17px; }
   .blist .bc { color: var(--slate); font-size: 14px; grid-column: 1; }
-  .blist .srch { grid-column: 2; grid-row: 1 / span 2; font-size: 15px; white-space: nowrap; }
+  .blist .srch { grid-column: 2; grid-row: 1 / span 2; font-size: 15px; white-space: nowrap; padding: 12px 4px; }
   .keep { margin-top: 8px; color: var(--slate); }
   #title:focus { outline: none; }
 </style>

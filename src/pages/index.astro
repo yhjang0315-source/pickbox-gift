@@ -22,12 +22,12 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   <form id="create" class="create">
     <fieldset>
       <legend>누구 선물인가요?</legend>
-      <div class="chips" role="radiogroup">
+      <div class="chips">
         {RECIPIENTS.map((r, i) => (
           <label class="chip"><input type="radio" name="who" value={r} checked={i === 0} /><span>{r}</span></label>
         ))}
       </div>
-      <p class="muted small" style="margin:10px 0 0">받는 분이 단톡방에 계시면 "우리 선물"처럼 직접 써 주세요.</p>
+      <p class="muted small" style="margin:10px 0 0">엄마도 그 단톡방에 계세요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
       <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 담임 선생님" autocomplete="off" /></label>
     </fieldset>
     <button type="submit" class="primary">선물 방 만들기</button>
