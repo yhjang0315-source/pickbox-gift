@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { loadGiftCats } from '../../lib/load';
-import { GIFTS, priceLabel } from '../../lib/gifts';
+import { buildGifts, priceLabel } from '../../lib/gifts';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../lib/links';
 import { SITE_NAME, SITE_URL } from '../../site.config';
 const cats = loadGiftCats().map((x) => x.consensus);
-const rows = GIFTS.map((g) => ({ g, c: cats.find((c) => c.key === g.key)! })).filter((x) => x.c);
+const rows = buildGifts(cats).map((g) => ({ g }));
 const period = `${cats[0].window.from_week}~${cats[0].window.to_week}`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '선물 품목별 AI 추천 브랜드', url: new URL('/c', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
@@ -13,13 +13,13 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', na
   <h1>선물 품목별 AI 추천 브랜드</h1>
   <p class="lead">선물 방에서 품목을 받으면 "어느 브랜드를 사지?"가 남죠. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
   <ul class="glist">
-    {rows.map(({ g, c }) => {
-      const top = c.brands.filter((b) => b.pickedCount >= Math.ceil(c.models.length / 2)).slice(0, 3);
+    {rows.map(({ g }) => {
+      const top = g.top;
       return (
         <li>
           <a class="gname" href={`/c/${g.key}`}>{g.label}</a>
           <span class="muted">{priceLabel(g)}</span>
-          <span class="tops">{top.length ? top.map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="muted">AI {b.pickedCount}곳</span></>) : <span class="muted">AI 절반 이상이 꼽은 브랜드 없음</span>}</span>
+          <span class="tops">{top.length ? top.map((b, i) => <>{i > 0 && ' · '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a> <span class="muted">AI {b.picked}곳</span></>) : <span class="muted">AI 절반 이상이 꼽은 브랜드 없음</span>}</span>
           <a class="gr" href={genrankCategoryUrl(g.key)}>GenRank 순위</a>
         </li>
       );

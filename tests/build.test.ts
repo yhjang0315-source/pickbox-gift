@@ -40,7 +40,7 @@ describe('verdict pages', () => {
   it('verdict page exists with og:image absolute URL', () => {
     const h = readFileSync(`dist/${decodeURIComponent(path)}`, 'utf8');
     expect(h).toMatch(/<meta property="og:image" content="https?:\/\/[^"]+\/og\/[^"]+\.png"/);
-    expect(h).toContain(`AI ${b.activeModels}개 중 ${b.pickedCount}개가 꼽았어요`);
+    expect(h).toContain(`AI ${b.activeModels}곳 중 ${b.pickedCount}곳이 꼽았어요`);
   });
   it('og png file is emitted', () => {
     expect(existsSync(`dist/og/${c.key}/${decodeURIComponent(encodeURIComponent(b.slug))}.png`)).toBe(true);

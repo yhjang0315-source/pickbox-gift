@@ -42,6 +42,9 @@ const BUDGETS = [
       <div class="row"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
       <div id="assignwrap">
         <p id="who" class="who"></p>
+        <div class="row expect"><label for="expected">고를 가족 수</label>
+          <select id="expected"><option value="">정하지 않음</option>{[2,3,4,5,6,7,8,9,10,11,12].map((n) => <option value={n}>{n}명</option>)}</select>
+          <span class="muted small">정해 두면 "4명 중 3명 골랐어요"처럼 보여요.</span></div>
         <p class="muted">가족이 다 골랐으면 눌러 주세요. 순서를 무작위로 정해 각자의 순위와 예산 안에서 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
         <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
         <p id="assignhint" class="muted small"></p>
@@ -152,7 +155,7 @@ const BUDGETS = [
       }
       const open = info.status === 'open';
       $('status').textContent = open
-        ? (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.')
+        ? (info.expected ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}` : (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.'))
         : `나누기 끝! ${info.count}명에게 겹치지 않게 나눴어요.`;
       // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
       $('sharebox').hidden = !(open && (owner || (me && !editing)));
@@ -163,6 +166,7 @@ const BUDGETS = [
       $('assign').disabled = info.count < 2;
       $('assignhint').textContent = info.count < 2 ? '2명 이상 골라야 나눌 수 있어요.' : '';
       if (owner && open) {
+        $('expected').value = info.expected ?? '';
         const names = await rpc('pb_owner_info', { p_room: room, p_owner: owner }).catch(() => null);
         $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
       }
@@ -238,7 +242,7 @@ const BUDGETS = [
       const g = byKey[me.pick];
       if (!g) { box.innerHTML = `<h2>담당 품목을 불러오지 못했어요</h2><p>잠시 뒤 다시 열어 주세요. 계속 안 되면 방을 만든 가족에게 알려 주세요.</p>`; return; }
       const rank = me.ranking.indexOf(me.pick);
-      const why = rank >= 0 ? `내가 ${rank + 1}순위로 고른 품목이에요.` : '고른 품목은 다른 가족 몫이 돼서, 남은 품목 중 예산에 맞고 AI 추천이 가장 확실한 품목으로 정했어요.';
+      const why = rank >= 0 ? `내가 ${rank + 1}순위로 고른 품목이에요.` : '<span class="aibadge">AI 합의로 골랐어요</span> 고른 품목은 다른 가족 몫이 돼서, 남은 품목 중 예산에 맞고 AI 여러 곳의 추천이 가장 확실한 품목으로 정했어요.';
       const seenKey = `pb_seen_${room}`, seen = localStorage.getItem(seenKey);
       box.innerHTML = `<p class="kicker">${esc(me.nickname)}님 담당</p>
         <div class="tag${seen ? ' open' : ''}" id="tag"><span class="tag-k">내 선물</span><span class="tag-v">${esc(g.label)}</span>
@@ -335,6 +339,11 @@ const BUDGETS = [
       copyText(`${text} ${link}`, '알림 문구를 복사했어요. 단톡방에 붙여 넣어 주세요.', 'ownermsg');
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing && $('join').hidden) load(false); });
+    $('expected').addEventListener('change', async (e) => {
+      const v = e.target.value ? Number(e.target.value) : null;
+      await rpc('pb_set_expected', { p_room: room, p_owner: localStorage.getItem(ownKey), p_n: v }).catch(() => null);
+      load(false);
+    });
     $('assign').addEventListener('click', async () => {
       if (!confirm(`${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 순위를 고칠 수 없어요.`)) return;
       $('assign').disabled = true;
@@ -380,7 +389,9 @@ const BUDGETS = [
   .chip span { display: inline-block; padding: 11px 16px; border-radius: 6px 16px 16px 6px; background: var(--paper); border: 1.5px solid var(--slate); cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--ink); color: #fff; border-color: var(--ink); }
   .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
-  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 1.5px solid var(--slate); border-radius: 8px; background: var(--paper); }
+  .aibadge { display: inline-block; background: var(--knot); color: #fff; font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
   #room .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 30px 12px 46px; border: 1.5px solid var(--slate); border-radius: 6px 18px 18px 6px; background: var(--paper); }
   #room .pick::after { content: ''; position: absolute; right: 10px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; border: 1.5px solid var(--slate); }
   .pick .no { position: absolute; left: 10px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--slate); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }

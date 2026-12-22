@@ -10,7 +10,7 @@ const period = `${all[0].window.from_week}~${all[0].window.to_week}`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
 const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
-<Base title={`${SITE_NAME} | 부모님 선물, 가족끼리 안 겹치게 나누기`} description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
+<Base title="부모님 선물, 가족끼리 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <section class="hero">
     <div>
       <h1>부모님 선물,<br />가족끼리 안 겹치게</h1>

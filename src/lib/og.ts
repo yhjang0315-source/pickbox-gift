@@ -22,7 +22,7 @@ export async function renderVerdictPng(v: BrandVerdict, categoryName: string): P
   );
   const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#f8f4ec', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [h('div', { width: 1072, height: 534, margin: '52px 64px 44px', display: 'flex', flexDirection: 'column' }, [
     h('div', { display: 'flex', fontSize: 28, color: SLATE }, `${categoryName}, AI ${v.activeModels}곳에 물었더니`),
-    h('div', { display: 'flex', fontSize: 58, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1.2, marginTop: 10, wordBreak: 'keep-all' }, `${v.name}: AI ${v.activeModels}개 중 ${v.pickedCount}개가 꼽았어요`),
+    h('div', { display: 'flex', fontSize: 58, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1.2, marginTop: 10, wordBreak: 'keep-all' }, `${v.name}: AI ${v.activeModels}곳 중 ${v.pickedCount}곳이 꼽았어요`),
     h('div', { display: 'flex', justifyContent: 'space-between', marginTop: 'auto', marginBottom: 40 }, cols),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 22, color: SLATE, borderTop: `2px solid ${INK}`, paddingTop: 16 }, [
       h('div', { display: 'flex' }, SITE_NAME),

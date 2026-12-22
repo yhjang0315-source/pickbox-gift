@@ -31,7 +31,7 @@ export const KO_NAME: Record<string, string> = {
   'Dexcom G7': '덱스콤 G7', Aestura: '에스트라', 'Dr.G': '닥터지', 'Byredo Blanche': '바이레도 블랑쉬', 'Bleu de Chanel': '블루 드 샤넬',
   'Maison Margiela - By the Fireplace': '메종 마르지엘라 바이 더 파이어플레이스', Sauvage: '디올 소바쥬',
   '조 말론 Wood Sage & Sea Salt': '조 말론 우드 세이지 앤 씨 솔트', Longchamp: '롱샴', Gucci: '구찌', Longines: '론진',
-  'Patek Philippe': '파텍 필립', Hilleberg: '힐레베르그', 'Samsung Electronics': '삼성전자',
+  'Patek Philippe': '파텍 필립', Hilleberg: '힐레베르그', 'Samsung Electronics': '삼성전자', '동서식품 (카누/맥심)': '동서식품(카누·맥심)',
 };
 
 export interface GiftBrand { name: string; slug: string; picked: number }
