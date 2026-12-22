@@ -23,7 +23,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
     <a class="board" href="/r?demo=1">
       <span class="bt">우리가 눈치챈 엄마 <em>예시 가족 3명</em></span>
       {EX.map(([who, c]) => (
-        <span class="gtag"><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span></span>
+        <span class="gtag"><span class="k">“{c.text}”</span><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 {c.brands[0].name}, {c.tries}번 중 {c.brands[0].hits}번</span></span>
       ))}
       <span class="ex">예시 가족의 결과 열어 보기</span>
     </a>
@@ -132,7 +132,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .gifts .brands a { color: var(--slate); }
   .board { color: var(--ink); text-decoration: none; } .bt { font-weight: 800; font-size: 20px; } .bt em { font-style: normal; font-weight: 400; font-size: 15px; color: var(--slate); margin-left: 4px; }
   .board .gtag { transform: none; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; padding-right: 44px; }
-  .board .k { grid-column: 1 / -1; } .board .v { font-size: 20px; } .board .w { font-size: 15px; font-weight: 700; }
+  .board .k, .board .a { grid-column: 1 / -1; } .board .a { font-size: 14px; color: var(--knot); font-weight: 600; } .board .v { font-size: 20px; } .board .w { font-size: 15px; font-weight: 700; }
   .ex { font-weight: 700; color: var(--cobalt); text-decoration: underline; padding: 4px 0; }
   .cl { font-style: normal; color: var(--knot); white-space: nowrap; }
   .when { color: var(--accent); font-weight: 800; margin: 0 0 8px; font-size: 17px; }

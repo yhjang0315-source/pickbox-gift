@@ -21,7 +21,7 @@ const description = view
   : `"${q.text}" 질문에 AI ${answered}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : ''}.`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: 'ko', name: q.text, description, url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href, isBasedOn: genrankCategoryUrl(c.key) };
 ---
-<Base title={`${q.text} | AI 답변 모음`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
+<Base title={`${q.text} | AI 답변 모음`} description={description} period={view ? period : `${c.window.to_week} 시작 주`} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
   <p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p>
   <h1>“{q.text}”</h1>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>

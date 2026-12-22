@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { KO_NAME } from './gifts';
+import { ALIAS, KO_NAME } from './gifts';
 import type { LoadedCategory } from './load';
 
 // "부모님에게서 눈치챈 것" 하나가 GenRank가 AI에게 물은 질문 하나로 이어진다.
@@ -39,8 +39,6 @@ export const CLUES: ClueDef[] = [
 export const CLUE_GROUPS: ClueGroup[] = ['몸과 잠', '입맛', '집안일', '나들이와 취향'];
 
 interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
-// 같은 브랜드인데 AI마다 다르게 적은 이름
-const ALIAS: Record<string, string> = { '삼성': '삼성전자', 'KGC인삼공사 정관장': '정관장', 'Tempur-Pedic': '템퍼', 'Bacha Coffee': '바샤커피', 'Centellian24': '센텔리안24' };
 const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n; return ALIAS[t] ?? t; };
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
@@ -65,6 +63,10 @@ export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'
   });
 }
 /** 나누기에 쓰는 "AI 답이 모이는 정도"(0~18): 위 3개가 답에 나온 횟수의 합 ÷ 4 */
+/** 브랜드 이름만으로 검색하면 다른 물건이 섞이므로(경동나비엔 → 보일러) 품목 말을 붙인다. */
+const SHOP: Record<string, string> = { 'c-neck': '마사지기', 'c-calf': '마사지기', 'c-sleep': '토퍼', 'c-light': '안대', 'c-hot': '여름 이불', 'c-tea': '선물세트', 'c-herb': '허브차', 'c-coffee': '드립백', 'c-quilt': '구스 이불', 'c-chair': '의자', 'c-bag': '크로스백', 'c-skin': '크림', 'c-scent': '향수' };
+export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
+
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */
 export const clarity = (c: ClueView) => { const h = c.brands[0].hits / c.tries; return h >= 1 / 2 ? 'AI 답이 또렷해요' : h < 1 / 3 ? 'AI 답이 갈려요' : 'AI 답이 어느 정도 모여요'; };
 export const clueStrength = (c: ClueView) => Math.round(c.brands.slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4);
