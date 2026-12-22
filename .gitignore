@@ -4,3 +4,4 @@ dist
 .astro
 .screens
 .env
+__pycache__/
