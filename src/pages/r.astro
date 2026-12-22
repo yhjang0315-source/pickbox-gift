@@ -3,13 +3,13 @@ import Base from '../layouts/Base.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/load';
 import { GIFTS } from '../lib/gifts';
-import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, duelHtml, clueStrength, shopWord, ties, topLine, CLUE_GROUPS } from '../lib/clues';
+import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueStrength, shopWord, ties, topLine, CLUE_GROUPS } from '../lib/clues';
 import { TOUCH } from '../lib/touch';
 import { giftImg } from '../lib/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물 방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
-const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), shop: shopWord(c), duel: duelHtml(c), img: giftImg(c.key) }));
-const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), duel: duelHtml(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
+const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), shop: shopWord(c), duel: pickHtml(c), img: giftImg(c.key) }));
+const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), duel: pickHtml(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
 const BUDGETS = [
   { label: '3만 원 이하', lo: 0, hi: 30000 },
@@ -240,9 +240,10 @@ const BUDGETS = [
       }
       // 고르는 중이면 공유 상자를 폼 아래로
       // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
+      $('demobar').after($('ownernew'), $('savemsg'));
       if (!owner) $('room').appendChild($('sharebox'));
       else if (!open) $('mine').after($('ownerbox')); // 나눈 뒤에는 내 선물이 먼저
-      else if (!me) { $('savemsg').after($('sharebox')); $('join').after($('ownerbox')); } // 방장이 아직 안 골랐으면 보내기와 고르기가 먼저
+      else if (!me) $('demobar').after($('join'), $('ownernew'), $('savemsg'), $('sharebox'), $('ownerbox')); // 방장도 고르기가 맨 앞, 링크 저장과 보내기는 그 아래
       else if (info.expected && info.count >= info.expected) { $('status').after($('ownerbox')); $('sharebox').hidden = true; } // 다 모였으면 나누기가 맨 앞
       else $('savemsg').after($('ownerbox'), $('sharebox'));
       $('keepbox').hidden = DEMO || !(me || owner);
@@ -284,13 +285,12 @@ const BUDGETS = [
     const list = (g, bs, cls) => `<ul class="blist ${cls}">${bs.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
           <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${shopUrl(b.name, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a></span></li>`).join('')}</ul>`;
     function askBlock(g) {
-      return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
+      return `<details class="fd askd"><summary>AI 여섯 곳의 답 모두 보기</summary><section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
         ${list(g, g.brands.slice(0, g.nt), 'first')}
         ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나왔어요. AI마다 답이 갈리니 마음에 드는 걸로 골라도 괜찮아요.</p>` : ''}
-        ${me.plain && me.plain === me.pick ? '' : g.duel}
         ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
-        ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 8번 이하, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
-        <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section>
+        ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
+        <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section></details>
         <div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드에 적는다면</strong>“${esc(g.card)}”</div></div>`;
     }
     // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
@@ -321,37 +321,26 @@ const BUDGETS = [
       return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
     }
     // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
-    // 결과가 같아도 내가 누른 다른 단서와 AI 답이 얼마나 다른지 견줘 준다
-    function sameText() {
-      const g = byKey[me.pick], o = me.ranking.filter((k) => k !== me.pick && byKey[k]).map((k) => byKey[k]).sort((a, b) => Math.abs(b.ai - g.ai) - Math.abs(a.ai - g.ai))[0];
-      if (!g || !o || o.brands[0].hits === g.brands[0].hits) return '';
-      const more = g.brands[0].hits > o.brands[0].hits, line = (x) => `${esc(x.lead)} ${x.tries}번 중 ${x.brands[0].hits}번`;
-      return `<p class="muted">AI 답을 견주면 ${esc(josa(g.label, '은', '는'))} ${line(g)}, 내가 누른 ${esc(josa(o.label, '은', '는'))} ${line(o)}이에요. ${more ? '맡은 쪽이 고를 브랜드가 더 뚜렷해요.' : '맡은 쪽은 AI마다 답이 더 갈리니 아래 다른 답도 함께 보세요.'}</p>`;
-    }
     function plainText() {
       if (!me.plain) return '';
       return me.plain === me.pick
-        ? `<p class="plain"><span>AI 답을 빼고 나눠도</span> <strong>${esc(labelOf(me.pick))}</strong> <span>그대로예요. 대신 무엇을 살지는 AI 답으로 좁혀요</span></p>${byKey[me.pick] ? byKey[me.pick].duel : ''}${sameText()}`
+        ? `<p class="plain"><span>AI 답을 빼고 나눠도</span> <strong>${esc(labelOf(me.pick))}</strong> <span>그대로예요. AI 답은 무엇을 살지 정할 때 쓰세요</span></p>`
         : `<p class="plain"><span>AI 답 없이 나눴다면</span> <s>${esc(labelOf(me.plain))}</s> <span>AI 답까지 보니</span> <strong>${esc(labelOf(me.pick))}</strong></p>`;
     }
     const famData = () => Promise.all([rpc('pb_result', { p_room: room }).catch(() => null), rpc('pb_clues', { p_room: room }).catch(() => []), rpc('pb_overlap', { p_room: room }).catch(() => []), rpc('pb_effect', { p_room: room }).catch(() => null)]);
-    // 나눈 결과가 같아도 AI 답은 살 때 쓰인다: 누구는 바로 골라도 되고 누구는 견줘 봐야 하는지
-    function pickHelp(rows) {
-      const s = rows.filter((r) => byKey[r.pick]).map((r) => ({ r, h: byKey[r.pick].brands[0].hits })).sort((a, b) => b.h - a.h), a = s[0], z = s[s.length - 1];
-      if (!a || a.h === z.h) return '';
-      return `대신 고를 때 달라요. ${esc(nim(a.r.nickname))}의 ${esc(josa(labelOf(a.r.pick), '은', '는'))} AI 답이 한곳에 가장 모였고(24번 중 ${a.h}번), ${esc(nim(z.r.nickname))}의 ${esc(josa(labelOf(z.r.pick), '은', '는'))} ${z.h >= 12 ? `그보다 덜 모였어요(${z.h}번). 맡은 화면에서 견줘 볼 두 가지를 확인해 보세요.` : `답이 갈려서(${z.h}번) 견줘 보고 사는 게 좋아요.`}`;
-    }
     const leadLinks = (g) => `${g.nt > 1 ? '공동 1위' : '1위'} ${g.brands.slice(0, g.nt).map((b) => `<a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>`).join(', ')}`;
     async function family() {
       const [rows, found, dup, eff] = await famData();
       if (!rows || !rows.length) return '';
-      const effect = eff === null ? '' : `<p class="small">${eff ? `AI 답을 빼고 다시 나눠 보니 <strong>${rows.length}명 중 ${eff}명</strong>의 선물이 달랐어요.` : `AI 답을 넣어도 나눈 결과는 같았어요. ${pickHelp(rows)}`}</p>`;
+      const effect = eff === null ? '' : `<p class="small">${eff ? `AI 답을 빼고 다시 나눠 보니 <strong>${rows.length}명 중 ${eff}명</strong>의 선물이 달랐어요.` : 'AI 답을 넣어도 나눈 결과는 같았어요. 대신 각자 화면에 살 이름을 하나씩 꼽아 뒀어요.'}</p>`;
       const given = Object.fromEntries(rows.map((r) => [r.pick, r.nickname]));
       const nb = rows.filter((r) => r.bought).length;
-      const before = dup.length ? `<p class="beforeafter">각자 첫 번째 단서대로 샀다면 <strong>${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</strong>가 겹쳤을 거예요. 나눈 뒤에는 <strong>겹침 0개</strong>.</p>` : '';
-      return `<h3>우리 가족 나눈 결과</h3>${before}
-        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><i class="fi">${byKey[r.pick] ? byKey[r.pick].img : ''}</i><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span>${byKey[r.pick] ? `<span class="fa small">AI 답 ${leadLinks(byKey[r.pick])}, 24번 중 ${byKey[r.pick].brands[0].hits}번</span>` : ''}</li>`).join('')}</ul>${effect}
-        <p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
+      const before = dup.length ? `<div class="beforeafter"><i>${byKey[dup[0].key] ? byKey[dup[0].key].img.repeat(Math.min(dup[0].n, 3)) : ''}</i><p>각자 첫 번째 단서대로 샀다면 ${dup.map((d) => `${esc(labelOf(d.key))} ${d.n}개`).join(', ')}</p><strong>나눈 뒤 겹침 0개</strong></div>` : '';
+      if ($('saved')) $('saved').innerHTML = before;
+      return `<h3>우리 가족 나눈 결과</h3>${$('saved') ? '' : before}
+        <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><i class="fi">${byKey[r.pick] ? byKey[r.pick].img : ''}</i><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span>${byKey[r.pick] ? `<span class="fa small">AI 답 ${leadLinks(byKey[r.pick])}</span>` : ''}</li>`).join('')}</ul>${eff ? effect : ''}
+        <p class="small muted">산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
+        <details class="fd"><summary>어떻게 나눴는지 보기</summary>${eff ? '' : effect}<p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}</p></details>
         <h3>우리가 눈치챈 ${esc(whom() || '모습')} <span class="muted small">조각 ${found.length}개</span></h3>
         <ul class="found">${found.map((f) => `<li class="${gOf(f.key)}${given[f.key] ? ' got' : ''}" style="flex-grow:${f.n}"><span>${esc(textOf(f.key))}</span><span class="fcnt">${nOf(f.n)}</span></li>`).join('')}</ul>
         <p class="small muted">누가 눌렀는지는 나오지 않아요. 진한 조각은 이번에 선물로 챙기는 것, 옅은 조각은 다음 기회에 써먹기 좋은 단서예요.</p>
@@ -379,8 +368,8 @@ const BUDGETS = [
       // 한 사람이 조각 하나: 이어 붙이고 솔기를 박는다
       const pics = await Promise.all(rows.map((r) => { const g = byKey[r.pick]; if (!g || !g.img) return null; const m = new Image(); m.src = g.img.match(/src="([^"]+)"/)[1]; return m.decode().then(() => m, () => null); }));
       rows.forEach((r, i) => {
-        const y = top + i * row, [bg, fg] = tone[i % 4], L = 292; // 사람마다 다른 색
-        x.fillStyle = bg; x.fillRect(72, y, W - 144, row);
+        const y = top + i * row, [bg, fg] = tone[byKey[r.pick] ? GROUPS.indexOf(byKey[r.pick].group) : 0], L = 292; // 화면의 조각과 같은 색
+        x.fillStyle = bg; x.fillRect(72, y, W - 144, row - 4);
         x.strokeStyle = fg; x.globalAlpha = 0.6; x.lineWidth = 2.5; x.setLineDash([11, 9]); x.strokeRect(84, y + 12, W - 168, row - 24); x.setLineDash([]); x.globalAlpha = 1;
         x.fillStyle = fg; if (pics[i]) x.drawImage(pics[i], 92, y + 14, 184, 184);
         put(says(r), 400, 32, W - L - 112, L, y + 62); big(labelOf(r.pick), 62, 440, L, y + 128);
@@ -438,10 +427,10 @@ const BUDGETS = [
           <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
           <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
         <div id="detail" ${seen ? '' : 'hidden'}>
-        ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}
-        ${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}<p class="muted">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산이면 저렴한 쪽에서 골라야 해요' : ''}</p>
-        <div id="fam">${wait}</div>
-        ${askBlock(g)}` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
+        <div id="saved"></div>
+        ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${g.duel}<p class="buy"><a href="${shopUrl(g.brands[0].name, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a></p>
+        <p class="muted">${timeText(me.pick) ? `${timeText(me.pick)} ` : ''}선물용으로 대략 ${won(g.min)}~${won(g.max)}원${g.max < me.lo ? ' · 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요' : me.hi && g.min >= me.hi ? ' · 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요' : me.hi && me.hi < (g.min + g.max) / 2 ? ' · 내 예산은 이 가운데 아래쪽이에요. "예산 안 가격"을 누르면 내 예산까지만 보여 줘요' : ''}</p>
+        ${askBlock(g)}<div id="fam">${wait}</div>` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
         <button type="button" id="bought" class="bt" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀으면 눌러 주세요: 샀어요'}</button>
         <p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></div>`;
       if (g) famData().then(([rows, found]) => {

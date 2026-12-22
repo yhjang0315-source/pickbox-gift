@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { computeConsensus, type CategoryConsensus } from './consensus';
 import { buildQuestionViews, type QuestionView } from './questions';
+import { MIXES } from './clues';
 import { GIFTS, KO_NAME, NOT_BRANDS, GIFT_SKIP } from './gifts';
 
 export const RAW_DIR = 'data/raw';
@@ -40,6 +41,12 @@ export function loadAll(dir = RAW_DIR): LoadedCategory[] {
 }
 
 /** 선물 방 품목만(페이지 생성용). 품목 이름은 선물 방에서 쓰는 이름으로 맞춘다. */
+/** 품목 목록에는 없지만 겹친 선물의 질문 페이지는 있어야 하는 품목(초콜릿)까지 */
+export function loadQuestionCats(dir = RAW_DIR): (LoadedCategory & { only?: string[] })[] {
+  const gifts = loadGiftCats(dir), has = new Set(gifts.map((x) => x.consensus.key)), all = loadAll(dir), extra = new Map<string, string[]>();
+  for (const m of MIXES) if (!has.has(m.cat)) extra.set(m.cat, [...(extra.get(m.cat) ?? []), m.q]);
+  return [...gifts, ...[...extra].map(([k, qs]) => { const x = all.find((y) => y.consensus.key === k)!; return { ...x, questions: x.questions.filter((q) => qs.includes(q.slug)), only: qs }; })];
+}
 export function loadGiftCats(dir = RAW_DIR): LoadedCategory[] {
   const all = loadAll(dir);
   return GIFTS.flatMap((g) => {

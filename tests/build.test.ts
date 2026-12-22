@@ -76,6 +76,13 @@ describe('seo and legal', () => {
   it('every img has alt', () => {
     for (const p of pages()) for (const tag of readFileSync(p, 'utf8').match(/<img[^>]*>/g) ?? []) expect(tag, p).toMatch(/alt="[^"]+"|class=\\?"gi\\?"[^>]* alt=\\?"\\?"/);
   });
+  it('사이트 안 링크와 혼자 고르기의 질문 링크가 모두 있는 쪽으로 간다', () => {
+    const bad = new Set<string>(), ok = (h: string) => { const u = decodeURIComponent(h.split(/[?#]/)[0]); return existsSync(`dist${u}`) && !!u.match(/\.\w+$/) || existsSync(`dist${u.replace(/\/$/, '')}/index.html`) || existsSync(`dist${u}.html`); };
+    for (const p of pages()) for (const [, h] of readFileSync(p, 'utf8').matchAll(/href="(\/[^"/][^"]*|\/)"/g)) if (!h.includes('${') && !ok(h)) bad.add(h);
+    const solo = readFileSync('dist/solo/index.html', 'utf8');
+    for (const [, cat, q] of solo.matchAll(/"cat":"([^"]+)","q":"([^"]+)"/g)) if (!ok(`/c/${cat}/q/${q}`)) bad.add(`/c/${cat}/q/${q}`);
+    expect([...bad]).toEqual([]);
+  });
   it('legal and about pages exist', () => {
     for (const f of ['about', 'terms', 'privacy']) expect(existsSync(`dist/${f}/index.html`)).toBe(true);
   });

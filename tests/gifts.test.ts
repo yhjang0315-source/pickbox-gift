@@ -42,15 +42,18 @@ describe('clues', () => {
     for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][])
       expect(CLUES.filter((c) => c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
   });
-  it('DB 단서표(0012)가 clues.ts와 같다', () => {
+  const later = readFileSync('supabase/migrations/0017_same_names.sql', 'utf8');
+  it('DB 단서표(0012, 0017)가 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0012_clue_handover.sql', 'utf8');
     const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),(\d+),true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
+    const fix = Object.fromEntries([...later.matchAll(/gifts set ai = (\d+) where key = '([a-z-]+)';/g)].map((m) => [m[2], Number(m[1])]));
+    for (const r of db) r[4] = fix[r[0] as string] ?? r[4];
     expect(db).toEqual(clues.map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
   });
   it('철과 때(0016)가 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0016_occasion.sql', 'utf8'), nums = (t: string) => (t ? t.split(',').map(Number) : []);
     expect(Object.fromEntries([...sql.matchAll(/\('(c-[a-z]+)','\{([\d,]*)\}'::int\[\],'\{([\d,]*)\}'::int\[\]\)/g)].map((m) => [m[1], { on: nums(m[2]), off: nums(m[3]) }]))).toEqual(SEASON);
-    expect([...sql.matchAll(/\('(c-[a-z]+)','(holiday|party)',(\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], ...m.slice(3).map(Number)]))
+    expect([...sql.matchAll(/\('(c-[a-z]+)','(holiday|party)',(\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], Number(m[3]), Number(m[4]), Number(later.match(new RegExp(`ai = (\\d+) where key = '${m[1]}' and tag = '${m[2]}'`))?.[1] ?? m[5])]))
       .toEqual(buildVariants(loadAll()).map((v) => [v.key, v.tag, v.min, v.max, clueStrength(v)]));
     for (const v of buildVariants(loadAll())) expect(v.brands.length).toBeGreaterThanOrEqual(2);
     for (const o of OCCASIONS) expect(sql).toContain(`'${o.key}'`);
@@ -64,10 +67,9 @@ describe('clues', () => {
     for (const m of MIXES) for (const p of m.pairs) { expect(p[0]).not.toBe(p[1]); for (const k of p) expect(keys.has(k), k).toBe(true); }
     for (let mon = 1; mon <= 12; mon++) { const open = MIXES.filter((m) => !m.on || m.on.includes(mon)).flatMap((m) => m.pairs.map((p) => [...p].sort().join())); expect(new Set(open).size, `${mon}월`).toBe(open.length); }
   });
-  it('덜 흔한 답: 모든 단서와 짝에 두 개 이상, 두 곳 이상이 꼽고 1위의 절반 안쪽', () => {
+  it('덜 흔한 답: 네 번 이상 나오고, 두 곳 이상이 꼽고, 1위의 절반 안쪽', () => {
     for (const c of [...clues, ...buildVariants(loadAll()), ...buildMixes(loadAll())]) {
-      expect(c.rare.length, c.key).toBeGreaterThanOrEqual(2);
-      for (const b of c.rare) { expect(b.n).toBeGreaterThanOrEqual(2); expect(b.hits).toBeLessThanOrEqual(Math.min(c.tries / 3, c.brands[0].hits / 2)); expect(b.name).not.toBe(c.brands[0].name); }
+      for (const b of c.rare) { expect(b.hits, c.key).toBeGreaterThanOrEqual(4); expect(b.n).toBeGreaterThanOrEqual(2); expect(b.hits).toBeLessThanOrEqual(Math.min(c.tries / 3, c.brands[0].hits / 2)); expect(b.name).not.toBe(c.brands[0].name); }
     }
     for (const c of CLUES) for (const t of ['ask', 'add', 'card'] as const) expect(TOUCH[c.key][t].length, c.key).toBeGreaterThan(3);
   });

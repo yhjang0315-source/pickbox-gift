@@ -116,8 +116,20 @@ export const COMMON = ['c-ginseng', 'c-vitamin'];
 
 interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
 /** 덜 흔한 답에서 빼는 이름: 유통사와, 드물게 나왔어도 누구나 아는 이름(pickbox가 정함) */
+/** 덜 흔한 답도 24번 중 이만큼은 나와야 보여 준다 */
+export const RARE_MIN = 4;
 const NOT_NAMES = new Set(['아이허브', '쿠팡 곰곰', 'Lipton', '스타벅스', '스타벅스 스틱커피', '카누 마일드 로스트 아메리카노', '센트룸', '정관장', '종근당건강', '시몬스', '이브자리', '신일', '삼성', '콜맨', '생탁']);
-const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n; return ALIAS[t] ?? t; };
+/** 같은 제품이나 같은 회사가 띄어쓰기, 영문, 모델 번호, 방수·세트 표기만 다르게 적힌 것(GenRank 원래 이름의 괄호를 뺀 뒤 견준다) */
+const SAME: Record<string, string> = {
+  '머렐 모압3 GTX': '머렐 모압 3', '머렐 모압 3 미드 고어텍스': '머렐 모압 3', '휴플러스 2세대 Cordzero-750': '휴플러스 코드제로 750', '스파알 포터블 목 어깨 마사지기': '스파알 포터블 목어깨 마사지기',
+  '쿠쿠 18L 오븐형 에어프라이어 CAFO-C1810EDG': '쿠쿠 18L 오븐형 에어프라이어', '쿠쿠 18L 오븐형': '쿠쿠 18L 오븐형 에어프라이어', '필립스 3000 시리즈 NA342/00 7.2L 에어프라이어': '필립스 NA342/00', '필립스 7.2L': '필립스 NA342/00',
+  'LG 퓨리케어 360˚ 공기청정기 Hit AS186HWWA': 'LG 퓨리케어 360° Hit', 'LG 휘센': 'LG전자', '위닉스 뽀송 제습기 제품군': '위닉스', '뽀송': '위닉스',
+  '문배술 40도 특1호 세트': '문배술', '문배술 40도': '문배술', '문배술 세트': '문배술', '문배주': '문배술', '복순도가 손막걸리 3병 세트': '복순도가 손막걸리 선물 세트', '한산소곡주 선물세트': '한산소곡주',
+  '멜킨스포츠 어썸 미니 마사지건': '멜킨 어썸 미니', '오희': '오희 스파클링 막걸리', '롯데호텔 해온': '해온', '농협홍삼 한삼인': '한삼인', '린트 엑설런스 85% ~ 90%': '린트 엑설런스 85%', '비바니 유기농 카카오 99% 다크 초콜릿': '비바니 99%',
+  '플레르 드 뽀': '딥티크 플레르 드 뽀', '제니퍼로페즈 글로우 바이 제이로 오 드 뚜왈렛': '글로우 바이 제이로', '조 말론 우드 세이지 & 씨 솔트': '조 말론 우드 세이지 앤 씨 솔트', '조말론 – 라임 바질 앤 맨다린': '조 말론 라임 바질 앤 만다린', '조 말론 런던 - 라임 바질 앤 만다린': '조 말론 라임 바질 앤 만다린',
+  '맥심 모카골드': '맥심 모카골드 마일드', '동서식품 - 맥심 카누 다크': '카누 다크 로스트', '이디야 비니스트 아메리카노': '이디야 비니스트 오리지널 아메리카노',
+};
+const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t; return SAME[u] ?? u; };
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
@@ -151,7 +163,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.slice(0, 4);
     // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 1위와 같은 회사, 회사마다 두 번째 것은 뺀다.
     const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase(), few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set([maker(brands[0].name)]);
-    const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
+    const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits >= RARE_MIN && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
     // 견줘 볼 둘: 1위보다 다른 이름을 더 자주 답한 AI가 있으면, 그런 AI가 가장 많은 이름 하나를 고른다
     const topPer = by.get(brands[0].name)!.per, models = Object.keys(d.trials);
     const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) > (topPer[m] ?? 0)).map((m) => shortModelName(m, m));
@@ -166,6 +178,17 @@ export function duelHtml({ duel: x, tries }: ClueView): string {
   const weekly = x.steady ? `AI ${x.ai}곳 중 ${x.steady}곳이 4주 내내 답했어요` : '4주 내내 답한 AI는 없어요';
   if (!x.rival) return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 더 자주 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
   return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 이 둘을 견줘 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 이쪽이 더 자주 나왔어요.</span></li></ul></div>`;
+}
+/** 조사: 받침이 있으면 앞엣것. 한글로 끝나지 않으면 '이(가)'처럼 적는다 */
+const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c < 0 || c >= 11172 ? `${a}(${b})` : c % 28 ? a : b; };
+const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
+/** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
+export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${nameLink(x.rival)}${josa(x.rival.name, '이', '가')} 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
+/** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
+export function pickHtml(c: ClueView): string {
+  const x = c.duel, why = `${c.tries}번 중 ${x.top.hits}번 나왔고, ${x.steady ? `AI ${x.ai}곳 중 ${x.steady}곳은 4주 내내 답했어요` : '4주 내내 답한 AI는 없었어요'}.`;
+  const weak = x.top.hits < c.tries / 3 ? ' 답이 많이 갈려서 꼭 이 이름이 아니어도 괜찮아요.' : '';
+  return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong>${nameLink(x.top)}</strong><p>${why}${weak} ${rivalLine(c)}</p></div>`;
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {

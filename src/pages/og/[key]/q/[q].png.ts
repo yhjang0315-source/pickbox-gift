@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { loadAll, loadGiftCats } from '../../../../lib/load';
+import { loadAll, loadQuestionCats } from '../../../../lib/load';
 import { renderCategoryPng } from '../../../../lib/og';
 import { commonBrands } from '../../../../lib/questions';
 import { buildClues, buildVariants, buildMixes } from '../../../../lib/clues';
@@ -9,7 +9,7 @@ import { catGift } from '../../../../lib/icons';
 const pick = (v: any): string => v.pic ?? (v.tag === 'party' ? 'v-spark' : v.icon ?? v.key);
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)]; // 페이지와 같은 순서로 찾는다
-  return loadGiftCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
+  return loadQuestionCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
 }
 export const GET: APIRoute = async ({ props }) => {
   const { c, q, view } = props as any; // 단서와 이어진 질문은 페이지처럼 4주 기준으로
