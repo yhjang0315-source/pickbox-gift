@@ -23,7 +23,7 @@
 
 ```bash
 npm ci
-npm test          # 단위 테스트 + 빌드 검사(약 2분)
+npm test          # 단위 테스트, 메모리 Postgres로 실제 나누기, 빌드 검사(약 2분)
 npm run build     # dist/ 에 정적 사이트(약 750쪽: 선물 품목 16개, 브랜드, 질문별 페이지) 생성
 npm run preview   # http://localhost:4321
 ```
@@ -65,7 +65,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **데이터** | `data/raw/<품목>/`(수집 원본), `data/clue_cells.json`(단서별 4주 기록), `data/sample/`(테스트용) |
 | **서버** | `supabase/migrations/`(번호 순서), `supabase/setup.sql`(한 번에 설치) |
 | **스크립트** | `scripts/data/`(수집), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
-| **테스트** | `tests/gift/`(나누기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
+| **테스트** | `tests/gift/`(실제로 나눠 보기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
 | **그림, 글꼴** | `public/gifts/`, `public/fonts/`, `assets/fonts/` |
 | **문서** | `docs/genrank-api.md`(API 설명), `docs/history/`(첫 설계 기록, 지금과 다름) |
 

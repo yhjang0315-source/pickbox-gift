@@ -32,8 +32,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
   {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${CLUE_GROUPS.indexOf(said(k).group)}`}><i set:html={giftImg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}
   {mix && <p class="clue">두 모습을 겹치면 열리는 질문이에요. 선물은 <b>{mix.label}</b>. {mix.why} <a href={`/solo#k=${mix.pairs[0].join(',')}`}>이 두 모습으로 고르기</a></p>}
-  {view && !mix && <ul class="cpatch"><li class={`g${CLUE_GROUPS.indexOf(view.group)}`}><i set:html={giftImg(view.key)} /><div><span>부모님이 “{view.text}”면</span><strong>{view.label}</strong><span>AI 답 {topLine(view)}, {view.tries}번 중 {view.brands[0].hits}번</span></div></li></ul>}
-  {view && !mix && <p class="clue">부모님이 “{view.text}”면 물어볼 만한 질문이에요. pickbox 선물 방에서 가족이 이 단서를 누르면, 맡은 사람에게 아래 답을 보여 줘요. <a href="/">선물 방 만들기</a></p>}
+  {view && !mix && <ul class="cpatch"><li class={`g${CLUE_GROUPS.indexOf(view.group)}`}><i set:html={giftImg(view.key)} /><div><span>부모님이 “{view.text}”면</span><strong>{view.label}</strong><span>AI 답 {topLine(view)}, {view.tries}번 중 {view.brands[0].hits}번</span><a class="do" href={`/solo#k=${view.key}`}>이 모습으로 고르기</a></div></li></ul>}
   {view && (
     <section>
       <h2>4주 동안 {view.tries}번 물었을 때</h2>
@@ -42,21 +41,23 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
       <Fragment set:html={duelHtml(view)} />
     </section>
   )}
-  {common.length > 0 && (
-    <section>
-      <h2>최근 주에 여러 AI가 함께 꼽은 브랜드</h2>
-      <ul class="common">{common.map((x) => <li style={pct(x.n, q.answers.length)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">AI {x.n}곳</span></li>)}</ul>
-    </section>
-  )}
   {!view && near.length > 0 && (
     <section>
       <h2>이런 모습을 보셨다면</h2>
       <ul class="cpatch soft">{near.map((v) => <li class={`g${CLUE_GROUPS.indexOf(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>“{v.text}”</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>)}</ul>
     </section>
   )}
+  <details class="all" open={!view}><summary><h2>가장 최근 주에 AI마다 한 답</h2></summary>
+  {common.length > 0 && (
+    <section>
+      <h2>최근 주에 여러 AI가 함께 꼽은 브랜드</h2>
+      <ul class="common">{common.map((x) => <li style={pct(x.n, q.answers.length)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">AI {x.n}곳</span></li>)}</ul>
+    </section>
+  )}
   <h2>AI별 답변</h2>
   {silent > 1 && <p>AI {q.answers.length}곳 중 {silent}곳은 브랜드를 말하지 않았어요. 이름보다 고르는 기준을 먼저 보는 게 나은 질문이에요.</p>}
   <QuestionTable q={q} heading={false} />
+  </details>
   <p><a href="/">가족이 눈치챈 단서로 선물 방 만들기</a></p>
 </Base>
 <style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; }   .cpatch .sm { font-size: 22px; } .common { list-style: none; padding: 0; } .common li { margin: 0 0 4px; padding: 13px 16px; background: linear-gradient(#cddcf5, #cddcf5) 0 0 / var(--w) 100% no-repeat #eef3fb; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .common li a { font-weight: 700; } .common li .muted { color: var(--ink); }</style>

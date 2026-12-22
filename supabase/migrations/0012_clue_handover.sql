@@ -1,4 +1,4 @@
--- 부모님과 안 맞는 질문(1인 가구용 음식물처리기)을 빼고 단서표를 맞춘다. src/lib/clues.ts와 같아야 한다.
+-- 부모님과 안 맞는 질문(1인 가구용 음식물처리기)을 빼고 단서표를 맞춘다. src/lib/gift/clues.ts와 같아야 한다.
 update public.gifts set active = false where key = 'c-garbage';
 insert into public.gifts(key, min, max, ord, ai, active) values
   ('c-neck',50000,200000,1,7,true),

@@ -28,6 +28,7 @@ export const NOT_BRANDS = new Set(['USP Verified Mark', 'NSF 인증', 'NSF Certi
 
 // GenRank가 영문으로 돌려주는 이름을 화면에서 한국어로 보여 준다(링크는 GenRank 원래 slug 그대로).
 export const KO_NAME: Record<string, string> = {
+  '포레몽 온수매트 브랜드': '포레몽', '더 조선호텔 침구 브랜드': '더 조선호텔', '헬리녹스 체어원 (re)': '헬리녹스 체어원 리', '위닉스 뽀송 제습기 제품군': '위닉스 뽀송 제습기', 'illy Classico coffee product': '일리 클라시코', 'Brazil Cerrado coffee bean': '브라질 세하도 원두',
   '분자 (최자 복분자주)': '최자 복분자주', '홍연 (복분자주)': '홍연 복분자주', Osulloc: '오설록', Twinings: '트와이닝', 'Fortnum & Mason': '포트넘 앤 메이슨', '트래디셔널 메디시널스': 'Traditional Medicinals(허브차)',
   'Dexcom G7': '덱스콤 G7', Aestura: '에스트라', 'Dr.G': '닥터지', 'Byredo Blanche': '바이레도 블랑쉬', 'Bleu de Chanel': '블루 드 샤넬',
   'Maison Margiela - By the Fireplace': '메종 마르지엘라 바이 더 파이어플레이스', Sauvage: '디올 소바쥬',

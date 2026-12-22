@@ -28,7 +28,7 @@ create table public.members (
 );
 create unique index members_room_pick on public.members(room_id, pick) where pick is not null;
 create index members_room on public.members(room_id);
--- 품목별 대략적인 가격대(원). src/lib/gifts.ts 와 같아야 한다.
+-- 품목별 대략적인 가격대(원). src/lib/gift/gifts.ts 와 같아야 한다.
 create table public.gifts (key text primary key, min int not null, max int not null, ord int not null);
 insert into public.gifts(key, min, max, ord) values
   ('products-health-vitamins',30000,150000,1),('products-food-tea',20000,80000,2),('products-food-coffee',20000,60000,3),

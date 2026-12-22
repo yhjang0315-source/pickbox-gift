@@ -123,7 +123,7 @@ const NOT_NAMES = new Set(['아이허브', '쿠팡 곰곰', 'Lipton', '스타벅
 const SAME: Record<string, string> = {
   '머렐 모압3 GTX': '머렐 모압 3', '머렐 모압 3 미드 고어텍스': '머렐 모압 3', '휴플러스 2세대 Cordzero-750': '휴플러스 코드제로 750', '스파알 포터블 목 어깨 마사지기': '스파알 포터블 목어깨 마사지기',
   '쿠쿠 18L 오븐형 에어프라이어 CAFO-C1810EDG': '쿠쿠 18L 오븐형 에어프라이어', '쿠쿠 18L 오븐형': '쿠쿠 18L 오븐형 에어프라이어', '필립스 3000 시리즈 NA342/00 7.2L 에어프라이어': '필립스 NA342/00', '필립스 7.2L': '필립스 NA342/00',
-  'LG 퓨리케어 360˚ 공기청정기 Hit AS186HWWA': 'LG 퓨리케어 360° Hit', 'LG 휘센': 'LG전자', '위닉스 뽀송 제습기 제품군': '위닉스', '뽀송': '위닉스',
+  'LG 퓨리케어 360˚ 공기청정기 Hit AS186HWWA': 'LG 퓨리케어 360° Hit', 'LG 휘센': 'LG전자', '위닉스 뽀송 제습기 제품군': '위닉스', '풀리오 목 어깨 마사지기 V3': '풀리오 목 어깨 두드림 마사지기 V3', '풀리오 목 어깨 두드림 마사지기 V3 선물세트 쇼핑백 M': '풀리오 목 어깨 두드림 마사지기 V3', '뽀송': '위닉스',
   '문배술 40도 특1호 세트': '문배술', '문배술 40도': '문배술', '문배술 세트': '문배술', '문배주': '문배술', '복순도가 손막걸리 3병 세트': '복순도가 손막걸리 선물 세트', '한산소곡주 선물세트': '한산소곡주',
   '멜킨스포츠 어썸 미니 마사지건': '멜킨 어썸 미니', '오희': '오희 스파클링 막걸리', '롯데호텔 해온': '해온', '농협홍삼 한삼인': '한삼인', '린트 엑설런스 85% ~ 90%': '린트 엑설런스 85%', '비바니 유기농 카카오 99% 다크 초콜릿': '비바니 99%',
   '플레르 드 뽀': '딥티크 플레르 드 뽀', '제니퍼로페즈 글로우 바이 제이로 오 드 뚜왈렛': '글로우 바이 제이로', '조 말론 우드 세이지 & 씨 솔트': '조 말론 우드 세이지 앤 씨 솔트', '조말론 – 라임 바질 앤 맨다린': '조 말론 라임 바질 앤 만다린', '조 말론 런던 - 라임 바질 앤 만다린': '조 말론 라임 바질 앤 만다린',
@@ -185,7 +185,8 @@ const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntit
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
 export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
-export function pickHtml(c: ClueView): string {
+export function pickHtml(c: ClueView, rare = false): string {
+  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)예요.</p></div>`; }
   const x = c.duel, why = `4주 동안 ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   const weak = x.top.hits < c.tries / 3 ? ' 답이 많이 갈려서 꼭 이 이름이 아니어도 괜찮아요.' : '';
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong>${nameLink(x.top)}</strong><p>${why}${weak} ${rivalLine(c)}</p></div>`;

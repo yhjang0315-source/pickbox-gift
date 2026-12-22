@@ -1,4 +1,4 @@
--- 단서표의 ai 값을 4주 반복 측정(24번 중 나온 횟수) 기준으로 바꾼다. src/lib/clues.ts의 clueStrength와 같아야 한다.
+-- 단서표의 ai 값을 4주 반복 측정(24번 중 나온 횟수) 기준으로 바꾼다. src/lib/gift/clues.ts의 clueStrength와 같아야 한다.
 insert into public.gifts(key, min, max, ord, ai, active) values
   ('c-neck',50000,200000,1,7,true),
   ('c-calf',50000,300000,2,8,true),

@@ -1,4 +1,4 @@
--- 품목 대신 "부모님에게서 눈치챈 단서"를 고른다. 단서 하나가 GenRank 질문 하나와 이어진다(src/lib/clues.ts).
+-- 품목 대신 "부모님에게서 눈치챈 단서"를 고른다. 단서 하나가 GenRank 질문 하나와 이어진다(src/lib/gift/clues.ts).
 -- 예전 품목 행은 지우지 않고 active=false로만 둔다(이미 만든 방이 그대로 열리도록).
 alter table public.gifts add column if not exists active boolean not null default false;
 insert into public.gifts(key, min, max, ord, ai, active) values

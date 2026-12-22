@@ -124,7 +124,7 @@ create table public.members (
 );
 create unique index members_room_pick on public.members(room_id, pick) where pick is not null;
 create index members_room on public.members(room_id);
--- 품목별 대략적인 가격대(원). src/lib/gifts.ts 와 같아야 한다.
+-- 품목별 대략적인 가격대(원). src/lib/gift/gifts.ts 와 같아야 한다.
 create table public.gifts (key text primary key, min int not null, max int not null, ord int not null);
 insert into public.gifts(key, min, max, ord) values
   ('products-health-vitamins',30000,150000,1),('products-food-tea',20000,80000,2),('products-food-coffee',20000,60000,3),
@@ -425,7 +425,7 @@ revoke all on function public.pb_overlap(text) from public, anon, authenticated;
 grant execute on function public.pb_overlap(text) to anon;
 
 -- 0010_clues.sql
--- 품목 대신 "부모님에게서 눈치챈 단서"를 고른다. 단서 하나가 GenRank 질문 하나와 이어진다(src/lib/clues.ts).
+-- 품목 대신 "부모님에게서 눈치챈 단서"를 고른다. 단서 하나가 GenRank 질문 하나와 이어진다(src/lib/gift/clues.ts).
 -- 예전 품목 행은 지우지 않고 active=false로만 둔다(이미 만든 방이 그대로 열리도록).
 alter table public.gifts add column if not exists active boolean not null default false;
 insert into public.gifts(key, min, max, ord, ai, active) values
@@ -520,7 +520,7 @@ revoke all on function public.pb_clues(text) from public, anon, authenticated;
 grant execute on function public.pb_clues(text) to anon;
 
 -- 0011_clue_weights.sql
--- 단서표의 ai 값을 4주 반복 측정(24번 중 나온 횟수) 기준으로 바꾼다. src/lib/clues.ts의 clueStrength와 같아야 한다.
+-- 단서표의 ai 값을 4주 반복 측정(24번 중 나온 횟수) 기준으로 바꾼다. src/lib/gift/clues.ts의 clueStrength와 같아야 한다.
 insert into public.gifts(key, min, max, ord, ai, active) values
   ('c-neck',50000,200000,1,7,true),
   ('c-calf',50000,300000,2,8,true),
@@ -595,7 +595,7 @@ begin
 end $$;
 
 -- 0012_clue_handover.sql
--- 부모님과 안 맞는 질문(1인 가구용 음식물처리기)을 빼고 단서표를 맞춘다. src/lib/clues.ts와 같아야 한다.
+-- 부모님과 안 맞는 질문(1인 가구용 음식물처리기)을 빼고 단서표를 맞춘다. src/lib/gift/clues.ts와 같아야 한다.
 update public.gifts set active = false where key = 'c-garbage';
 insert into public.gifts(key, min, max, ord, ai, active) values
   ('c-neck',50000,200000,1,7,true),
@@ -837,7 +837,7 @@ begin
 end $$;
 
 -- 0016_occasion.sql
--- 언제 드리는 선물인지(설날, 생신 등)를 방에 두고, 나눌 때 철과 때를 함께 본다. src/lib/clues.ts의 SEASON, VARIANTS와 같아야 한다.
+-- 언제 드리는 선물인지(설날, 생신 등)를 방에 두고, 나눌 때 철과 때를 함께 본다. src/lib/gift/clues.ts의 SEASON, VARIANTS와 같아야 한다.
 alter table public.rooms add column if not exists occ text check (occ is null or occ in ('seollal','parents','chuseok','xmas','newyear','birthday','jubilee'));
 alter table public.rooms add column if not exists day date;
 alter table public.gifts add column if not exists on_months int[] not null default '{}';
@@ -955,7 +955,7 @@ begin
 end $$;
 
 -- 0017_same_names.sql
--- 표기만 다른 같은 제품을 합쳐 다시 센 AI 점수(src/lib/clues.ts의 SAME). 이미 나눈 방의 결과는 바뀌지 않는다.
+-- 표기만 다른 같은 제품을 합쳐 다시 센 AI 점수(src/lib/gift/clues.ts의 SAME). 이미 나눈 방의 결과는 바뀌지 않는다.
 update public.gifts set ai = 14 where key = 'c-damp';
 update public.gifts set ai = 4 where key = 'c-hike';
 update public.gift_variants set ai = 4 where key = 'c-makgeolli' and tag = 'holiday';

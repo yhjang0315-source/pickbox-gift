@@ -1,4 +1,4 @@
--- 언제 드리는 선물인지(설날, 생신 등)를 방에 두고, 나눌 때 철과 때를 함께 본다. src/lib/clues.ts의 SEASON, VARIANTS와 같아야 한다.
+-- 언제 드리는 선물인지(설날, 생신 등)를 방에 두고, 나눌 때 철과 때를 함께 본다. src/lib/gift/clues.ts의 SEASON, VARIANTS와 같아야 한다.
 alter table public.rooms add column if not exists occ text check (occ is null or occ in ('seollal','parents','chuseok','xmas','newyear','birthday','jubilee'));
 alter table public.rooms add column if not exists day date;
 alter table public.gifts add column if not exists on_months int[] not null default '{}';
