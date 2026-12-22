@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { computeConsensus, type CategoryConsensus } from './consensus';
 import { buildQuestionViews, type QuestionView } from './questions';
-import { GIFTS, KO_NAME } from './gifts';
+import { GIFTS, KO_NAME, NOT_BRANDS } from './gifts';
 
 export const RAW_DIR = 'data/raw';
 export const SAMPLE_DIR = 'data/sample';
@@ -21,6 +21,8 @@ export function loadCategory(key: string, dir = RAW_DIR): LoadedCategory {
   const base = join(resolveDir(dir), key);
   const consensus = computeConsensus(read(join(base, 'matrix.json')));
   const questions = buildQuestionViews(read(join(base, 'questions.json')), read(join(base, 'results.json')));
+  consensus.brands = consensus.brands.filter((b) => !NOT_BRANDS.has(b.name));
+  for (const q of questions) for (const a of q.answers) a.brands = a.brands.filter((b) => !NOT_BRANDS.has(b.name));
   // 화면에 보이는 이름만 한국어로(링크용 slug는 그대로)
   for (const b of consensus.brands) b.name = KO_NAME[b.name] ?? b.name;
   for (const q of questions) for (const a of q.answers) for (const b of a.brands) b.name = KO_NAME[b.name] ?? b.name;

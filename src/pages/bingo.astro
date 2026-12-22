@@ -12,7 +12,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'AI
 const board = cells.map((c) => ({ cat: c.cat, brand: c.brand }));
 const host = new URL(SITE_URL).host;
 ---
-<Base title="AI 빙고" description="AI 여섯 곳이 가장 많이 추천한 생활 브랜드 24개로 만든 빙고. 나는 몇 개나 써 봤을까?" period={period} jsonLd={jsonLd} ogImage="/og/bingo.png">
+<Base title="AI 빙고" description="AI 여섯 곳이 가장 많이 추천한 생활 브랜드 24개로 만든 빙고. 나는 몇 개나 써 봤을까?" period={period} jsonLd={jsonLd} ogImage="/og/bingo.png" noindex>
   <div id="friend" class="friend" hidden>
     <p id="friend-text"></p>
   </div>

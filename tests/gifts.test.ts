@@ -26,3 +26,13 @@ describe('gifts', () => {
     expect(priceLabel(g)).toBe('대략 5만~10만원');
   });
 });
+
+import { loadAll as la } from '../src/lib/load';
+import { buildGifts as bg, NOT_BRANDS } from '../src/lib/gifts';
+it('budget questions: each gift has at least one, with 2+ real brands', () => {
+  const all = la();
+  for (const g of bg(all.map((x) => x.consensus), Object.fromEntries(all.map((x) => [x.consensus.key, x.questions])))) {
+    expect(g.asks.length).toBeGreaterThan(0);
+    for (const a of g.asks) { expect(a.brands.length).toBeGreaterThanOrEqual(2); for (const b of a.brands) expect(NOT_BRANDS.has(b.name)).toBe(false); }
+  }
+});

@@ -4,7 +4,8 @@ import { loadAll } from '../lib/load';
 import { buildGifts, priceLabel } from '../lib/gifts';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물 방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
-const gifts = buildGifts(loadAll().map((x) => x.consensus)).map((g) => ({ ...g, price: priceLabel(g) }));
+const all = loadAll();
+const gifts = buildGifts(all.map((x) => x.consensus), Object.fromEntries(all.map((x) => [x.consensus.key, x.questions]))).map((g) => ({ ...g, price: priceLabel(g) }));
 const BUDGETS = [
   { label: '3만 원 이하', lo: 0, hi: 30000 },
   { label: '3~5만 원', lo: 30000, hi: 50000 },
@@ -196,6 +197,25 @@ const BUDGETS = [
       if (me && me.hi) p.set('maxPrice', me.hi);
       return `https://search.shopping.naver.com/search/all?${p}`;
     }
+    // 내 예산이 품목 가격대의 아래쪽이면 가성비 질문, 위쪽이면 고급 질문, 가운데면 부모님용 질문의 AI 답을 먼저 보여 준다
+    function pickAsk(g) {
+      const by = Object.fromEntries((g.asks || []).map((a) => [a.tier, a]));
+      const mid = (g.min + g.max) / 2;
+      const order = me.hi && me.hi <= mid ? ['cheap', 'parent', 'premium'] : me.lo >= mid ? ['premium', 'parent', 'cheap'] : ['parent', 'premium', 'cheap'];
+      for (const t of order) if (by[t]) return by[t];
+      return null;
+    }
+    function won(v) { return v >= 10000 ? `${v / 10000}만` : `${v}`; }
+    function askBlock(g) {
+      const a = pickAsk(g);
+      if (!a) return '';
+      const budget = me.hi ? `${won(me.lo)}~${won(me.hi)}원` : `${won(me.lo)}원 이상`;
+      return `<section class="ask"><h3>내 예산(${budget})에 맞춘 AI 답</h3>
+        <p class="small">GenRank가 AI 6곳에 물은 “${esc(a.text)}”에 두 곳 이상이 함께 답한 브랜드예요.</p>
+        <ul class="blist">${a.brands.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">AI ${b.n}곳이 답에 넣음</span>
+          <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank</a><a href="${shopUrl(b.name)}" target="_blank" rel="noopener">예산 안 가격</a></span></li>`).join('')}</ul>
+        <p class="small"><a href="/c/${g.key}/q/${a.slug}">이 질문에 AI마다 한 답 전부 보기</a></p></section>`;
+    }
     function brandList(list, n) {
       return list.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc">AI ${n}곳 중 ${b.picked}곳 추천</span>
         <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank</a><a href="${shopUrl(b.name)}" target="_blank" rel="noopener">${me && me.lo != null ? '예산 안 가격' : '가격 보기'}</a></span></li>`).join('');
@@ -211,7 +231,41 @@ const BUDGETS = [
         : `${rows.length}명 중 ${ranked.length}명이 자기가 고른 순위 안에서 받았어요.`;
       return `<h3>우리 가족 나눈 결과</h3><p class="small">${sum} 여러 순서를 시험해 모두의 순위 합이 가장 좋은 배정을 골랐어요.</p>
         <ul class="fam">${rows.map((r) => `<li><span>${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="muted small">${r.rank ? `${r.rank}순위` : '남은 품목'}</span></li>`).join('')}</ul>
-        <p class="small muted">산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>`;
+        <p class="small muted">산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
+        <button type="button" class="ghost" id="famimg">결과 그림으로 단톡방에 보내기</button>`;
+    }
+    // 가족 결과를 선물 꼬리표 그림(PNG)으로 만든다. 브라우저 안에서만 그리고 서버로 보내지 않는다.
+    async function famImage(rows) {
+      try { await document.fonts.load('700 40px Pretendard'); } catch {}
+      const W = 1080, row = 116, H = 300 + rows.length * row + 120;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const x = cv.getContext('2d'), F = (w, px) => `${w} ${px}px Pretendard, sans-serif`;
+      x.fillStyle = '#f8f4ec'; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#5c5148'; x.font = F(400, 34); x.fillText('우리 가족 선물, 안 겹치게 나눴어요', 72, 110);
+      x.fillStyle = '#211b16'; x.font = F(700, 64); x.fillText(info.title, 72, 190);
+      rows.forEach((r, i) => {
+        const y = 250 + i * row;
+        x.fillStyle = '#fffdf9'; x.strokeStyle = '#211b16'; x.lineWidth = 3;
+        x.beginPath(); x.roundRect(72, y, W - 144, 92, [10, 46, 46, 10]); x.fill(); x.stroke();
+        x.beginPath(); x.arc(W - 120, y + 46, 11, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = '#5c5148'; x.font = F(400, 32); x.fillText(r.nickname, 104, y + 58);
+        x.fillStyle = '#211b16'; x.font = F(700, 40); x.fillText(labelOf(r.pick), 360, y + 60);
+        if (r.rank) { x.fillStyle = '#a8321c'; x.font = F(700, 28); x.textAlign = 'right'; x.fillText(`${r.rank}순위`, W - 160, y + 58); x.textAlign = 'left'; }
+      });
+      x.strokeStyle = '#211b16'; x.lineWidth = 2; x.beginPath(); x.moveTo(72, H - 96); x.lineTo(W - 72, H - 96); x.stroke();
+      x.fillStyle = '#a8321c'; x.font = F(700, 30); x.fillText('pickbox', 72, H - 46);
+      x.fillStyle = '#5c5148'; x.font = F(400, 26); x.textAlign = 'right'; x.fillText('브랜드 데이터: GenRank.com', W - 72, H - 46);
+      return new Promise((res) => cv.toBlob(res, 'image/png'));
+    }
+    async function sendFamImage() {
+      const rows = await rpc('pb_result', { p_room: room }).catch(() => null);
+      if (!rows || !rows.length) return;
+      const blob = await famImage(rows);
+      const file = new File([blob], 'pickbox-result.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: `${info.title}, 이렇게 나눴어요.` }); return; } catch { return; }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pickbox-result.png'; a.click();
     }
     async function showMine() {
       $('join').hidden = true;
@@ -250,11 +304,12 @@ const BUDGETS = [
         <div id="detail" ${seen ? '' : 'hidden'}>
         <p>${why} 다른 가족은 이 품목을 받지 않았어요.</p>
         <p class="muted">${esc(g.price)} · 가격은 직접 확인해 주세요</p>
-        <h3>AI 여러 곳이 추천한 브랜드</h3>
+        ${askBlock(g)}
+        <h3>AI 여러 곳이 추천한 브랜드 <span class="muted small">품목 전체</span></h3>
         <ul class="blist">${brandList(g.top, g.models)}</ul>
         ${g.hidden.length ? `<h3>덜 흔한 후보 <span class="muted small">AI 1~2곳만 추천</span></h3><ul class="blist">${brandList(g.hidden, g.models)}</ul>` : ''}
         <p class="small muted">"AI 6곳"은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 4주 동안 같은 질문을 반복해 물어 센 결과이며, 품질 평가나 구매 권유가 아니에요. <a href="/c/${g.key}">AI마다 뭘 추천했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.key}">GenRank.com 원래 순위</a></p><div id="fam"></div></div>`;
-      family().then((h) => { if ($('fam')) $('fam').innerHTML = h; });
+      family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
       if (!seen) $('reveal').addEventListener('click', () => {
         localStorage.setItem(seenKey, '1');
         $('tag').classList.add('open', 'opening'); $('reveal').hidden = true; $('detail').hidden = false;
@@ -391,6 +446,7 @@ const BUDGETS = [
   .chip input:focus-visible + span { outline: 3px solid var(--cobalt); outline-offset: 2px; }
   .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
   .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 1.5px solid var(--slate); border-radius: 8px; background: var(--paper); }
+  .ask { background: var(--paper); border: 1.5px solid var(--knot); border-radius: 10px; padding: 4px 16px 8px; margin: 16px 0; }
   .aibadge { display: inline-block; background: var(--knot); color: #fff; font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
   #room .pick { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 30px 12px 46px; border: 1.5px solid var(--slate); border-radius: 6px 18px 18px 6px; background: var(--paper); }
   #room .pick::after { content: ''; position: absolute; right: 10px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; border: 1.5px solid var(--slate); }
