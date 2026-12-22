@@ -1,13 +1,14 @@
-// 선물 그림: 천을 오려 꿰맨 모양으로 그린 36개(public/gifts, ChatGPT로 만들어 scripts/cut-icons.py로 잘랐다).
+// 선물 그림: 천을 오려 꿰맨 모양으로 그린 38개(public/gifts, ChatGPT로 만들어 scripts/cut-icons.py로 잘랐다).
 import { existsSync } from 'node:fs';
 export const hasGift = (key: string): boolean => existsSync(`public/gifts/${key}.webp`);
 /** 장식이라 화면 낭독기는 건너뛴다(이름은 늘 글자로 함께 있다). */
 export const giftImg = (key: string, eager = false): string => (hasGift(key) ? `<img class="gi" src="/gifts/${key}.webp" width="320" height="320" alt="" decoding="async"${eager ? '' : ' loading="lazy"'}>` : '');
-/** 품목 페이지를 대표하는 그림. 단서가 없는 품목은 보자기로 싼 선물을 쓴다. */
+/** 품목 페이지를 대표하는 그림. 맞는 그림이 없으면 보자기로 싼 선물을 쓴다. */
 const OF_CAT: Record<string, string> = {
   'products-health-vitamins': 'c-vitamin', 'products-food-tea': 'c-tea', 'products-food-coffee': 'c-coffee', 'products-health-massage': 'c-neck',
   'products-health-sleep': 'c-light', 'products-home-bedding': 'c-quilt', 'products-food-wine': 'c-wine', 'products-food-makgeolli': 'c-makgeolli', 'products-food-chocolate': 'm-choco',
   'products-beauty-skincare': 'c-skin', 'products-beauty-fragrance': 'c-scent', 'products-fashion-bags': 'c-bag', 'products-sports-camping': 'c-hike',
   'products-home-appliances-small': 'c-fry', 'products-home-air': 'c-dust',
+  'products-fashion-watches': 'watch', 'products-health-monitors': 'bp',
 };
 export const catGift = (cat: string): string => OF_CAT[cat] ?? 'gift';

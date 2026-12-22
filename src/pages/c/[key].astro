@@ -28,7 +28,7 @@ const jsonLd = {
 };
 ---
 <Base title={`${c.name}${c.name.includes('선물') ? '' : ' 선물'}, AI가 함께 꼽은 브랜드`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>
-  <div class="top"><i set:html={giftImg(catGift(c.key), true)} /><div><h1>{c.name}, 이런 모습을 보셨다면</h1><p class="lead">{categoryLead(c)}</p></div></div>
+  <div class="top"><i set:html={giftImg(catGift(c.key), true)} /><div><h1>{c.name}, {clues.length || mixes.length ? '이런 모습을 보셨다면' : 'AI가 함께 꼽은 브랜드'}</h1><p class="lead">{categoryLead(c)}</p></div></div>
   {clues.length > 0 && <ul class="cpatch">{clues.map((k) => (
     <li class={`g${CLUE_GROUPS.indexOf(k.group)}`}><i set:html={giftImg(k.key)} /><div><span>부모님이 “{k.text}”면</span><strong>{k.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${k.q}`}>{topLine(k)}, {k.tries}번 중 {k.brands[0].hits}번</a>. {clarity(k)}.</span><a class="do" href={`/solo#k=${k.key}`}>이 모습으로 고르기</a></div></li>))}</ul>}
   {mixes.length > 0 && <h2>두 모습을 겹치면</h2>}
