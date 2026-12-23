@@ -4,7 +4,7 @@ interface Brand { name: string; slug: string; n: number; hits: number }
 interface Item { key: string; g: number; gt: number; text: string; label: string; cat: string; q: string; question: string; min: number; max: number; tries: number; top: Brand[]; duel: string; pick: string; pickRare: string; tip: string; rare: Brand[]; ai: number; shop: string;
   ask: string; add: string; card: string; img: string; why?: string; pairs?: [string, string][]; on?: number[] | null; tag?: string }
 interface Occ { key: string; name: string; aud: string[]; tag?: string; day: string | null }
-interface Cand { over: boolean; it: Item; from: string[]; cost: number; season: number }
+interface Cand { over: boolean; it: Item; from: string[]; cost: number; season: number; why?: string }
 const D = JSON.parse(document.getElementById('solodata')!.textContent!) as { clues: Item[]; variants: Item[]; mixes: Item[]; SEASON: Record<string, { on: number[]; off: number[] }>; COMMON: string[]; OCC_FIT: Record<string, string[]>; AUDS: { key: string; who: string[] }[]; from: string; to: string };
 const $ = (id: string) => document.getElementById(id)!;
 const when = (window as any).pbWhen as { get(): { o: Occ | null; day: string | null; bad: boolean }; set(k: string | null, d: string | null): void; who(a: string, name: string): void; today: string; all: Record<string, Occ> };
@@ -41,7 +41,7 @@ const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.
 function candidates(): Cand[] {
   const { lo, hi } = budget(), over = (i: Item) => (hi && i.min >= hi ? 40 : i.max < lo ? 2 : 0), skip = uncommon();
   const vague = (i: Item) => (i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
-  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, cost: n + 1 - it.ai / 8 + season + over(it) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
+  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, why: season > 0 ? '철이 지나서 뒤로 갔어요' : skip && D.COMMON.includes(k) ? '흔한 선물이라 뒤로 갔어요' : it.max < lo ? '예산보다 가벼워요' : vague(it) ? 'AI 답이 갈려서 뒤로 갔어요' : '', cost: n + 1 - it.ai / 8 + season + over(it) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
   // 예산 하한의 70%에도 못 미치는 겹친 답은 낱개 뒤로 보낸다
   const mixed = opened().map((it) => { const p = pairOf(it, order)!; return { it, from: [...p], over: over(it) === 40, season: it.on ? -0.75 : 0, cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) }; });
@@ -66,6 +66,9 @@ function paint() {
   const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림` : order.length ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 겹쳐 보세요.<br />${partners().map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`).join('')}` : '';
   if (order.length >= 5) $('open').innerHTML = `${o.length ? $('open').innerHTML : '5개 눌렀어요.'} <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>`;
   else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can'))) $('open').textContent = `${order.length}개 눌렀어요.`;
+  // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
+  const ages = audNow() === 'kid' ? order.map((k) => clue(k).gt) : [];
+  if (ages.length && Math.max(...ages) - Math.min(...ages) >= 2) $('open').insertAdjacentHTML('beforeend', ' <small>나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.</small>');
   const w = when.get(); $('sum').textContent = `${who()} · ${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
 }
 function save(result: boolean) {
@@ -136,7 +139,7 @@ function result(focus = true) {
         <div class="ans">${rareFirst ? `<div class="rare">${few}</div><div class="common">${most}</div>` : `<div class="most">${most}${uncommon() ? '<p class="small muted">덜 흔한 이름은 모두 네 번도 안 나와서 근거가 얇아요. 그래서 많이 나온 답을 보여 드려요.</p>' : ''}</div>${it.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${it.rare.length}개 보기</summary>${few.replace('<h3>덜 흔한 답</h3>', '')}</details>` : ''}`}</div>
         <p class="small muted">덜 나왔다고 더 좋다는 뜻은 아니에요. 사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
       <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있대요. 다음 후보 보기</button> <button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button></p>
-      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : ''}</small></span></button></li>`).join('')}</ul>` : ''}
+      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요. 지금 보이는 AI 답은 ${D.to} 주까지의 기록이니, 브랜드는 그때 GenRank.com에서 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">단서 다시 고르기</button></p>
       <p class="small muted">같이 준비하는 사람이 있다면 <a href="/#create">선물방</a>에서 겹치지 않게 나눠 보세요. 측정 기간 ${D.from} 주부터 ${D.to} 주까지. 곁들임과 문장, 겹치는 짝은 pickbox가 직접 정한 것이고 GenRank.com 데이터가 아니에요.</p>`;

@@ -76,6 +76,7 @@ describe('seo and legal', () => {
     for (const p of pages()) {
       const h = readFileSync(p, 'utf8');
       expect(h, p).toContain('rel="canonical"');
+      expect(h, p).not.toMatch(/rel="canonical" href="https:\/\/[^"/]+\/[^"]+\/"/); // 서버가 끝 빗금 없는 주소로 넘기므로 대표 주소에도 없다
       expect(h, p).toContain('application/ld+json');
     }
   });

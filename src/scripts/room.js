@@ -61,7 +61,7 @@ const whom = () => { const w = info.title.replace(/\s*선물$/, ''); return AUDS
 // "내 기록 링크"(#k=…&o=…)로 들어오면 저장하고 주소에서 지운다
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.get('k')) localStorage.setItem(meKey, h.get('k'));
-if (h.get('i')) localStorage.setItem(invKey, h.get('i'));
+if (/^[0-9a-f-]{36}$/.test(h.get('i') || '')) localStorage.setItem(invKey, h.get('i'));
 if (h.get('o')) localStorage.setItem(ownKey, h.get('o'));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 let info = null, me = null, order = [], editing = false;
@@ -93,7 +93,7 @@ async function load(focus) {
   const open = info.status === 'open';
   const all = info.invite ? info.count >= 2 && !info.waiting : info.expected && info.count >= info.expected; // 다 모였는지
   $('status').textContent = open
-    ? (info.invite ? (info.waiting ? `${info.count}명이 골랐고, 초대한 ${info.waiting}명을 기다려요.` : all ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? '이제 나눠도 돼요.' : '방장이 나누면 돼요.'}` : owner ? '함께 준비할 친구를 초대해 주세요.' : '방장이 친구를 초대하는 중이에요.') : info.expected ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}` : (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.'))
+    ? (info.invite ? (info.waiting ? `${info.count}명이 골랐고, 초대한 ${info.waiting}명을 기다려요.` : all ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? '이제 나눠도 돼요.' : '방장이 나누면 돼요.'}` : owner ? '함께 준비할 사람을 초대해 주세요.' : '방장이 사람들을 초대하는 중이에요.') : info.expected ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}` : (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.'))
     : `나누기 끝! ${info.count}명에게 겹치지 않게 나눴어요.`;
   // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
   $('sharebox').hidden = !(open && (owner || (me && !editing && !info.invite)));
@@ -127,7 +127,7 @@ async function load(focus) {
   $('keepbox').hidden = DEMO || !(me || owner);
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
-  const inv = open && info.invite && !me && !owner ? await rpc('pb_invite_open', { p_room: room, p_invite: localStorage.getItem(invKey) }).catch(() => null) : null;
+  const inv = open && info.invite && !me && !owner && localStorage.getItem(invKey) ? await rpc('pb_invite_open', { p_room: room, p_invite: localStorage.getItem(invKey) }).catch(() => null) : null;
   const shut = open && info.invite && !me && !owner && (!inv || inv.used);
   $('uninvited').hidden = !shut;
   if (shut) { $('usedinv').hidden = !inv; $('noinv').hidden = !!inv; $('join').hidden = true; $('mine').hidden = true; return; }
@@ -192,6 +192,7 @@ function whyText(rank, n, cnt, lost) {
   if (rank === 0) return '내가 가장 먼저 누른 단서예요.';
   // 무엇이 누구에게 갔는지는 서로 비밀이라, 겹쳐서 빠졌다는 것까지만 말한다
   if (lost) return '내가 누른 단서예요. 더 먼저 누른 것도 있지만, 모두의 선물이 겹치지 않게 나누면서 이걸 맡았어요.';
+  if (lost === null) return '내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 이걸로 정했어요.'; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
   const over = free.find((k) => mine.indexOf(k) < rank);
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   const by = { votes: n - (cnt[over] || 0), ai: (g.ai - byKey[over].ai) / 8, budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0), time: fitOf(over) - fitOf(me.pick) };
@@ -216,7 +217,7 @@ async function family() {
   const { mates, effect, spare } = o, nb = mates.filter((m) => m.bought).length;
   if ($('saved')) $('saved').innerHTML = spare ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 첫 번째 단서대로 샀다면 선물 ${spare}개가 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>` : '';
   return `<h3>함께 준비한 사람들</h3>
-    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : ''}</p>
+    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : effect === 0 ? ' 이번 방은 누른 순서와 예산만으로 누가 맡을지 갈렸고, AI 답은 각자 살 이름을 정하는 데 썼어요.' : ''}</p>
     <ul class="mates">${mates.map((m, i) => `<li class="g${i % 4}"><img src="/gifts/gift.webp" width="320" height="320" alt="" /><strong>${esc(m.nickname)}</strong><span>${m.bought ? '✓ 샀어요' : '아직 준비 중'}</span></li>`).join('')}</ul>
     <p class="small muted">산 사람 ${nb}/${mates.length}명.${nb === mates.length ? ' 모두 샀어요! 방장은 이제 방을 파해도 돼요.' : ''}</p>
     <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p>`;
@@ -267,8 +268,8 @@ async function showMine() {
   const rank = me.ranking.indexOf(me.pick);
   const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
   const boughtBtn = `<button type="button" id="bought" class="bt" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기'}</button>`;
-  const money = (x) => x.max < me.lo ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.' : me.hi && x.min >= me.hi ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.' : me.hi && x.max > me.hi ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 아래 다른 답을 보세요.' : '';
-  box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당</p>
+  const money = (x) => x.max <= me.lo ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.' : me.hi && x.min >= me.hi ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.' : me.hi && x.max > me.hi ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 아래 다른 답을 보세요.' : '';
+  box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
     <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
@@ -388,7 +389,7 @@ async function copyText(text, msg, target = 'sharemsg') {
 const shareText = () => `${info.title}${occOf() ? `(${occOf().name}${info.day ? ` ${dayText()}` : ''})` : ''}, 요즘 눈치챈 것만 몰래 눌러 줘요. 안 겹치게 나눠 준대요.`;
 $('share').addEventListener('click', async () => {
   if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물방', text: shareText(), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  copyText(`${shareText()} ${link}`, '초대 문구를 복사했어요. 초대할 친구와의 채팅에 붙여 넣어 주세요.');
+  copyText(`${shareText()} ${link}`, '초대 문구를 복사했어요. 초대할 사람과의 채팅에 붙여 넣어 주세요.');
 });
 // 초대장: 이름마다 링크가 따로 있고, 한 사람이 쓰면 끝난다
 const inviteLink = (t) => `${link}#i=${t}`;
@@ -437,7 +438,7 @@ $('ownsave').addEventListener('click', () => saveOwner('savemsg'));
 $('notify').addEventListener('click', async () => {
   const text = `${info.title}, 다 나눴어요! 링크 눌러서 내 담당 확인하세요.`;
   if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물방', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  copyText(`${text} ${link}`, '알림 문구를 복사했어요. 초대한 친구와의 채팅에 붙여 넣어 주세요.', 'notifymsg');
+  copyText(`${text} ${link}`, '알림 문구를 복사했어요. 초대한 사람과의 채팅에 붙여 넣어 주세요.', 'notifymsg');
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing && $('join').hidden) load(false); });
 $('expected').addEventListener('change', async (e) => {

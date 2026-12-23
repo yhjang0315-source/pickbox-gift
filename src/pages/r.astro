@@ -51,7 +51,7 @@ const BUDGETS = [
     <p id="savemsg" class="muted small" role="status"></p>
     <div id="donewrap" class="panel share" hidden>
       <p><strong>다 나눴어요. 초대한 사람들에게 알려 주세요.</strong></p>
-      <div class="row"><button type="button" id="notify" class="primary">친구 골라 알리기</button><button type="button" id="end">방 파하기</button></div>
+      <div class="row"><button type="button" id="notify" class="primary">초대한 사람에게 알리기</button><button type="button" id="end">방 파하기</button></div>
       <p id="notifymsg" class="muted small" role="status"></p>
       <p id="endhint" class="muted small">모두 자기 담당을 확인했으면 방을 파해 주세요. 고른 내용과 결과가 바로 지워져요.</p>
     </div>
@@ -74,16 +74,16 @@ const BUDGETS = [
     <!-- 공유 -->
     <div id="sharebox" class="panel share" hidden>
       <div id="invbox" hidden>
-        <h2>친구 초대하기</h2>
+        <h2>함께할 사람 초대하기</h2>
         <p class="muted small">단톡방을 만들지 않아도 돼요. 이름을 적으면 한 사람만 쓸 수 있는 초대장이 생기고, 초대받은 사람만 이 방에 들어와요. 받을 사람은 초대하지 마세요.</p>
-        <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 친구 이름</label><input type="text" id="invname" maxlength="12" placeholder="초대할 친구 이름" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
+        <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="12" placeholder="초대할 사람 이름" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
         <ul id="invlist" class="invlist"></ul>
         <p id="invmsg" class="muted small" role="status"></p>
       </div>
       <div id="linkshare">
-      <p><strong>함께 준비할 친구만 골라 초대하세요.</strong></p>
-      <div class="row"><button type="button" id="share" class="primary">친구 골라 초대하기</button><button type="button" id="copy">링크 복사</button></div>
-      <p class="muted small">휴대폰에서는 카카오톡을 누른 다음 친구를 골라 보내면 돼요. 단톡방이 없어도 되고, 받을 사람은 빼고 고르세요.</p>
+      <p><strong>함께 준비할 사람만 골라 초대하세요.</strong></p>
+      <div class="row"><button type="button" id="share" class="primary">사람 골라 초대하기</button><button type="button" id="copy">링크 복사</button></div>
+      <p class="muted small">휴대폰에서는 카카오톡을 누른 다음 보낼 사람을 골라 보내면 돼요. 단톡방이 없어도 되고, 받을 사람은 빼고 고르세요.</p>
       <input id="linkbox" class="linkbox" readonly hidden aria-label="복사할 링크" />
       <p id="sharemsg" class="muted small" role="status"></p>
       </div>
@@ -100,7 +100,7 @@ const BUDGETS = [
       <div class="step" data-step="1">
         <label for="nick" class="q">서로 알아볼 이름을 적어 주세요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
-        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 내가 누른 것과 맡은 선물은 나누기 전에도 뒤에도 나만 봐요. 다른 사람에게는 내 이름과 샀는지만 보여요.</p>
+        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 내가 누른 것과 맡은 선물은 나누기 전에도 뒤에도 나만 봐요. 다른 사람에게는 내 이름과 샀는지만 보여요. 다만 둘이서만 나누면 서로 짐작할 수 있어요.</p>
       </div>
 
       <fieldset class="step" data-step="2" hidden>
@@ -141,7 +141,7 @@ const BUDGETS = [
     </form>
 
     <!-- 방장이 고르기 전에는 저장·보내기·메뉴를 접어 둔다 -->
-    <details id="ownerfold" class="fd ofold" hidden><summary>친구 먼저 초대하기, 방장 메뉴</summary></details>
+    <details id="ownerfold" class="fd ofold" hidden><summary>먼저 초대하기, 방장 메뉴</summary></details>
 
     <!-- 기다리기 / 결과 -->
     <section id="mine" class="panel" hidden></section>

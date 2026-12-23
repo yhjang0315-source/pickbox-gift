@@ -75,11 +75,15 @@ describe('pb_assign을 실제로 실행', () => {
       expect(text).not.toMatch(/"c-/); expect(o.spare).toBe(1);
       if (i < 2) expect(Object.keys(o.mine).sort()).toEqual([...rows[i].ranking].sort());
     }
-    const lost = await Promise.all(r.tokens.map(async (t) => (await see(t)).lost)); expect(lost.filter(Boolean)).toHaveLength(1);
+    for (const t of r.tokens) expect((await see(t)).lost).toBeNull(); // 둘뿐이면 까닭이 곧 상대 선물이라 말하지 않는다
+    const three = await room([['가', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000], ['다', ['c-tea', 'c-wine', 'c-herb'], 0, 50000]]);
+    await three.assign();
+    const lost = await Promise.all(three.tokens.map(async (t) => (await one('public.pb_mates($1, $2)', [three.id, t])).lost)); expect(lost.filter(Boolean).length).toBeGreaterThan(0); expect(lost).not.toContain(null);
     expect(await see('00000000-0000-0000-0000-000000000000') ?? null).toBeNull();
     for (const f of ['pb_result', 'pb_clues', 'pb_overlap']) await expect(one(`public.${f}($1)`, [r.id])).rejects.toThrow('does not exist');
   });
   it('초대받은 사람만 들어오고, 초대장 하나로 한 사람만 들어온다', async () => {
+    await db.exec('delete from public.hits'); // 시험은 모두 한 주소에서 오는 것으로 세어져 한 시간 한도에 닿는다
     const { room: id, owner } = await one('public.pb_create_room($1, $2, $3, $4, $5)', ['친구 선물', null, null, 'friend', true]);
     const keys = ['f-paper', 'f-towel', 'f-bowl'], join = (n: string, k: string | null) => one('public.pb_join($1, $2, $3, $4, $5, $6)', [id, n, keys, 0, 50000, k]);
     const invite = (n: string, o = owner) => one('public.pb_invite($1, $2, $3)', [id, o, n]), open = (t: string) => one('public.pb_invite_open($1, $2)', [id, t]);

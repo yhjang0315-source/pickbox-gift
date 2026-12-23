@@ -1,7 +1,7 @@
 {
   "name": "pickbox",
   "version": "1.0.0",
-  "description": "가족이 각자 눈치챈 부모님의 모습을 몰래 누르면 선물을 겹치지 않게 나누고, 단서마다 AI 여섯 곳의 4주 답(GenRank.com 데이터)을 붙여 줍니다.",
+  "description": "함께 준비하는 사람들이 받는 사람에게서 눈치챈 모습을 몰래 누르면 선물을 겹치지 않게 나누고, 단서마다 AI 여섯 곳의 4주 답(GenRank.com 데이터)을 붙여 줍니다.",
   "directories": {
     "doc": "docs"
   },
