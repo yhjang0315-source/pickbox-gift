@@ -3,15 +3,15 @@ import Base from '../layouts/Base.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/genrank/load';
 import { GIFTS } from '../lib/gift/gifts';
-import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueStrength, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
+import { pickList, buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueStrength, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
 import { giftImg } from '../lib/gift/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 // 위쪽 목록에 이미 나온 이름은 덜 흔한 답에서 뺀다
 const fresh = (c: ClueView) => c.rare.filter((b) => !c.brands.some((x) => x.slug === b.slug));
-const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, shop: shopWord(c), duel: pickHtml(c), rare: fresh(c), img: giftImg(c.key) }));
-const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, duel: pickHtml(c), rare: fresh(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
+const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, shop: shopWord(c), duel: pickHtml(c), picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.key) }));
+const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, duel: pickHtml(c), picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
 const BUDGETS = [
   { label: '3만 원 이하', lo: 0, hi: 30000 },

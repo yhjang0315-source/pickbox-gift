@@ -19,6 +19,7 @@ interface Item {
   max: number;
   tries: number;
   top: Brand[];
+  picks: string[];
   duel: string;
   pick: string;
   pickRare: string;
@@ -404,7 +405,7 @@ function result(focus = true) {
       rareFirst = uncommon() && it.rare.length > 0;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
-      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy"><a href="${esc(shopUrl((rareFirst ? it.rare : it.top)[0].name, it))}" target="_blank" rel="noopener">${hi && it.min < hi ? '예산 안 가격' : '가격 보기'}</a></p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p></div>
+      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy${!rareFirst && it.picks.length > 1 ? ' multi' : ''}">${(rareFirst ? [it.rare[0].name] : it.picks).map((n, _, all) => `<a href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener">${all.length > 1 ? `${esc(n)} ` : ''}${hi && it.min < hi ? '예산 안 가격' : '가격 보기'}</a>`).join('')}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p></div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>

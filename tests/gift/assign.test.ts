@@ -39,6 +39,11 @@ describe('pb_assign을 실제로 실행', () => {
     const [a, b] = await r.rows();
     expect(min(a.pick)).toBeLessThan(30000); expect(min(b.pick)).toBeLessThan(50000); expect(a.pick).not.toBe(b.pick);
   });
+  it('셋인 방에서는 몇 명이 같은 단서를 눌렀는지 알려 주지 않는다', async () => {
+    const k = ['c-tea', 'c-neck', 'c-coffee'], r = await room([['가', k, 0, 100000], ['나', k, 0, 100000], ['다', k, 0, 100000]]);
+    await r.assign();
+    for (const t of r.tokens) expect(await one('public.pb_mates($1, $2)', [r.id, t])).toMatchObject({ spare: 1, votes: 1, mine: Object.fromEntries(k.map((x) => [x, 1])) });
+  });
   it('남은 단서가 있으면 한 방에서 아기 옷이 둘 나가지 않는다', async () => {
     const r = await room([['엄마', ['k-wear', 'k-clothes', 'k-block'], 30000, 50000], ['이모', ['k-wear', 'k-clothes', 'k-block'], 30000, 50000], ['삼촌', ['k-wear', 'k-clothes', 'k-lotion'], 0, 30000]], 'dol', '2027-02-20', 'kid');
     await r.assign();
@@ -79,7 +84,8 @@ describe('pb_assign을 실제로 실행', () => {
     for (const [i, t] of [...r.tokens, r.owner].entries()) {
       const o = await see(t), text = JSON.stringify({ ...o, mine: null });
       expect(o.mates.map((x: any) => Object.keys(x).sort())).toEqual([['bought', 'nickname'], ['bought', 'nickname']]);
-      expect(text).not.toMatch(/"c-/); expect(o.spare).toBe(1);
+      expect(text).not.toMatch(/"c-/); expect(o.spare).toBeNull(); expect(o.pool).toBeNull();
+      if (i < 2) expect(Object.values(o.mine)).toEqual([1, 1, 1]); // 둘이면 숫자가 곧 상대가 누른 단서라 세어 주지 않는다
       if (i < 2) expect(Object.keys(o.mine).sort()).toEqual([...rows[i].ranking].sort());
     }
     for (const t of r.tokens) expect((await see(t)).lost).toBeNull(); // 둘뿐이면 까닭이 곧 상대 선물이라 말하지 않는다
@@ -95,7 +101,7 @@ describe('pb_assign을 실제로 실행', () => {
     expect(p.filter((x) => x === 'k-cuddle' || x === 'k-doll')).toHaveLength(1);
     const f = await room([['가', ['f-robot', 'f-paper', 'f-towel'], 30000, 50000], ['나', ['f-robot', 'f-coffee', 'f-hand'], 50000, 100000], ['다', ['f-robot', 'f-towel', 'f-bowl'], 0, 30000]], null, null, 'friend');
     await f.assign(); expect((await f.rows()).map((x) => x.pick)).not.toContain('f-robot');
-    for (const t of f.tokens) { const o = await one('public.pb_mates($1, $2)', [f.id, t]); expect(o.pool).toEqual({ key: 'f-robot', n: 3 }); expect(o.lost).toBeNull(); }
+    for (const t of f.tokens) { const o = await one('public.pb_mates($1, $2)', [f.id, t]); expect(o.pool).toEqual({ key: 'f-robot', n: null }); expect(o.lost).toBeNull(); }
     expect((await one('public.pb_mates($1, $2)', [f.id, f.owner])).pool).toBeNull();
     // 누른 사람 가운데 한 명이라도 예산이 되면 "예산에 맞는 사람이 없었다"고 하지 않는다
     const h = await room([['사위', ['c-hike', 'c-warm', 'c-coffee'], 50000, 100000], ['막내', ['c-hike', 'c-ginseng', 'c-neck'], 30000, 50000], ['큰딸', ['c-hike', 'c-ginseng', 'c-warm', 'c-quilt'], 100000, 200000]]);

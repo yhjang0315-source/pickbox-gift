@@ -27,7 +27,7 @@ const gi = (c: { group: string }) => gn(c.group);
 const TRY = FACE.flatMap((f) => f.keys.map((k) => ({ ...by(k), aud: f.aud })));
 const tryData = TRY.map((c) => ({ aud: c.aud, label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, also: ties(c).slice(1).map((b) => `, ${b.name}`).join(''), img: giftImg(c.key, true) }));
 const hike = clues.find((c) => c.key === 'c-hike')!, warm = clues.find((c) => c.key === 'c-warm')!;
-const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
+const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-choco', 'km-wood', 'km-five', 'km-code'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
 ---
 <Base title="부모님·친구·아이 선물, 여럿이 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <p id="endednote" class="endednote" role="status" hidden>방을 파했어요. 고른 내용과 결과는 모두 지워졌어요.</p>
@@ -84,9 +84,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).
 
   <h2>혼자라면, 본 모습 두 개를 겹쳐요</h2>
   <p class="muted">여럿이면 사람마다 하나씩 나누지만, 혼자면 내 단서끼리 만나요. 둘이 만나면 하나씩은 안 나오던 질문이 열려요.</p>
-  <ul class="mixes">{SHOWMIX.map((m) => (
+  {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
     <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong><small>덜 흔한 답 {m.rare.map((r) => r.name).join(', ')}</small></a></li>))}
-  </ul>
+  </ul>)}
 
   <ol class="steps">
     <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 친구를 골라 초대해요.</span></li>
@@ -109,7 +109,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).
         ))}
       </ul>
     </details>
-  )); return a.key === 'parents' ? walls : <details class="wa"><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}
+  )); return a.key === 'parents' ? walls : <details class="wa" data-aud={a.key}><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData, heads: Object.fromEntries(FACE.map((f) => [f.aud, f.h])) }}>
@@ -132,7 +132,8 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).
       if (aud === face) return;
       face = aud;
       document.querySelectorAll('.face').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.face === aud)));
-      document.querySelectorAll('.say [data-aud], .tc, .quilt, .swap').forEach((e) => { e.hidden = e.dataset.aud !== aud; });
+      document.querySelectorAll('.say [data-aud], .tc, .quilt, .swap, .mixes').forEach((e) => { e.hidden = e.dataset.aud !== aud; });
+      document.querySelectorAll('.wa').forEach((e) => { e.open = e.dataset.aud === aud; }); // 아래 단서 목록도 고른 사람 것을 펼친다
       document.getElementById('hh').replaceChildren(heads[aud][0], document.createElement('br'), heads[aud][1]);
       document.querySelector('.tchips').scrollLeft = 0;
       tryOn(document.querySelector(`.tc[data-aud=${aud}]`));
