@@ -2,7 +2,7 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { hasGift } from '../gift/icons';
+import { hasGift, picKey } from '../gift/icons';
 import type { BrandVerdict } from '../genrank/consensus';
 import { shortModelName } from '../genrank/models';
 import { SITE_NAME } from '../../site.config';
@@ -20,7 +20,7 @@ const h = (type: string, style: Record<string, unknown>, children?: unknown): El
 const art = new Map<string, Promise<string>>();
 const gift = async (key: string, size: number, style: Record<string, unknown> = {}): Promise<El> => {
   if (!hasGift(key)) throw new Error(`선물 그림이 없어요: ${key}`);
-  if (!art.has(key)) art.set(key, sharp(`public/gifts/${key}.webp`).png().toBuffer().then((b) => `data:image/png;base64,${b.toString('base64')}`));
+  if (!art.has(key)) art.set(key, sharp(`public/gifts/${picKey(key)}.webp`).png().toBuffer().then((b) => `data:image/png;base64,${b.toString('base64')}`));
   return { type: 'img', props: { src: await art.get(key), width: size, height: size, style } };
 };
 const TILE = ['#2f4da0', '#f2b632', '#26796a', '#c93a66', '#fcefc9', '#dde7f7', '#fbe0e7', '#d8ede7'];

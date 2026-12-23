@@ -1,5 +1,6 @@
 /** 단서마다 사람이 쓴 네 문장. tip: 살 때 볼 것, ask: 선물 티 안 나게 물어볼 말, add: 함께 넣으면 좋은 작은 것, card: 카드에 적을 말.
  *  AI나 GenRank 데이터가 아니라 pickbox가 직접 썼다. 효능이나 나이를 말하지 않고, 내가 본 모습만 적는다. */
+import { MORE_MIXES, MORE_TOUCH } from './clues-more';
 export const TOUCH: Record<string, { tip: string; ask: string; add: string; card: string }> = {
   'c-neck': { tip: '목에 두르는지 대고 누르는지, 무게, 선 없이 되는지', ask: '집에 안마기 있던 거, 요즘도 쓰세요?', add: '충전기를 꽂아 두실 자리에 맞는 긴 충전선', card: '목이랑 어깨를 자꾸 주무르시는 거, 봤어요.' },
   'c-calf': { tip: '종아리 둘레에 맞는지, 세기를 낮출 수 있는지, 소리', ask: '저녁에 다리에 뭐 대고 계시던 거, 그거 아직 있어요?', add: '집에서 신으실 도톰한 양말 한 켤레', card: '저녁마다 종아리 두드리시는 소리가 자꾸 생각나서요.' },
@@ -28,6 +29,7 @@ export const TOUCH: Record<string, { tip: string; ask: string; add: string; card
   // 때에 맞춰 질문이 바뀐 단서
   'c-makgeolli:holiday': { tip: '도수, 병 크기, 명절 전에 도착하는지', ask: '차례 끝나고 드실 술, 정해 두셨어요?', add: '작은 술잔 한 벌', card: '이번 명절엔 이 술로 한잔해요. 제가 따라 드릴게요.' },
   'c-wine:party': { tip: '단맛, 도수, 가게에서 직접 받아야 하는지', ask: '그날 뭐 드시고 싶으세요?', add: '목이 긴 잔 두 개', card: '좋은 날이니까, 뚜껑은 다 같이 있을 때 열어요.' },
+  ...MORE_TOUCH,
 };
 
 /** 두 모습을 겹친 선물을 살 때 볼 것 */
@@ -51,6 +53,7 @@ export const MIX_TIP: Record<string, string> = {
   'm-dchoco': '카카오 비율, 유통기한, 낱개 포장인지',
   'm-grain': '국산 곡물인지, 티백 개수, 찬물에도 우러나는지',
   'm-blender': '용량, 소리, 씻기 쉬운지',
+  ...Object.fromEntries(MORE_MIXES.map((m) => [m.key, m.tip])),
 };
 /** 아무도 안 누른 여분 선물에 쓰는 카드 말. 못 본 모습을 본 것처럼 적지 않는다 */
 export const SPARE_CARD = '늘 고마워요. 마음에 드셨으면 좋겠어요.';

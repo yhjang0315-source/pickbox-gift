@@ -1,16 +1,19 @@
 ---
-// 언제 드려요? 홈(방 만들기)과 혼자 쓰기가 함께 쓴다. window.pbWhen.get()으로 고른 날을 읽는다.
+// 언제 선물해요? 홈(방 만들기)과 혼자 쓰기가 함께 쓴다. window.pbWhen.get()으로 고른 날을 읽는다.
 import { OCCASIONS } from '../../lib/gift/clues';
 ---
 <fieldset>
-  <legend>언제 드려요?</legend>
-  <div class="chips" id="occs">
-    {OCCASIONS.map((o) => (
-      <label class="chip"><input type="radio" name="occ" value={o.key} /><span>{o.name}<small></small></span></label>
+  <legend>언제 선물해요?</legend>
+  <div id="occs">
+    <div class="chips"><label class="chip"><input type="radio" name="occ" value="" checked /><span>날을 안 정했어요</span></label></div>
+    {([['우리끼리 챙기는 날', false], ['달력에 있는 날', true]] as const).map(([t, cal]) => (
+      <div role="group" aria-label={t}><p class="ot">{t}</p><div class="chips" data-cal={cal ? '' : undefined}>
+        {OCCASIONS.filter((o) => !!(o.md || o.dates) === cal).map((o) => <label class="chip" hidden={!o.aud.includes('parents')}><input type="radio" name="occ" value={o.key} /><span>{o.name}<small></small></span></label>)}
+      </div></div>
     ))}
-    <label class="chip"><input type="radio" name="occ" value="" checked /><span>날을 안 정했어요</span></label>
   </div>
   <label class="other" id="dayrow" hidden>날짜 <input type="date" name="day" /></label>
+  <p class="note-t" id="teacher" hidden>지금 가르치는 학교 선생님께는 학생 혼자 드리는 카네이션도 안 돼요(청탁금지법). 직접 쓴 손편지와 카드는 괜찮고, 학년이 끝난 작년 담임 선생님께는 5만 원까지 드릴 수 있어요. <a href="https://m.korea.kr/multi/visualNewsView.do?newsId=148928724" target="_blank" rel="noopener">국민권익위원회 문답(2024년 5월)</a>을 먼저 확인해 주세요.</p>
   <p class="muted small" id="occhint">날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.</p>
 </fieldset>
 <script is:inline define:vars={{ OCCASIONS }}>
@@ -18,18 +21,26 @@ import { OCCASIONS } from '../../lib/gift/clues';
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const now = new Date(), today = iso(now), inYear = iso(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
   const nextDay = (o) => (o.dates ? o.dates.find((d) => d >= today) : o.md ? [0, 1].map((y) => `${now.getFullYear() + y}-${o.md}`).find((d) => d >= today) : null);
-  const occ = Object.fromEntries(OCCASIONS.map((o) => [o.key, { ...o, day: nextDay(o) }])), box = document.getElementById('occs'), form = box.closest('form'), last = box.lastElementChild;
-  Object.values(occ).filter((o) => o.day).sort((a, b) => a.day.localeCompare(b.day)).concat(Object.values(occ).filter((o) => !o.day)).forEach((o) => {
-    const el = box.querySelector(`input[value=${o.key}]`).closest('.chip'); box.insertBefore(el, last);
-    if (o.day) el.querySelector('small').textContent = ` ${Number(o.day.slice(5, 7))}/${Number(o.day.slice(8))}`;
+  const occ = Object.fromEntries(OCCASIONS.map((o) => [o.key, { ...o, day: nextDay(o) }])), box = document.getElementById('occs'), form = box.closest('form'), cal = box.querySelector('[data-cal]');
+  Object.values(occ).filter((o) => o.day).sort((a, b) => a.day.localeCompare(b.day)).forEach((o) => {
+    const el = box.querySelector(`input[value=${o.key}]`).closest('.chip'); cal.append(el);
+    el.querySelector('small').textContent = ` ${Number(o.day.slice(5, 7))}/${Number(o.day.slice(8))}`;
   });
   form.day.min = today; form.day.max = inYear;
-  const occRow = () => { const o = occ[form.occ.value], own = !!o && !o.day; document.getElementById('dayrow').hidden = !own;
-    document.getElementById('occhint').textContent = own ? '올해 드리는 날만 알려 주세요. 몇 년생인지는 묻지 않아요. 비워 두면 철은 따지지 않아요.' : '날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.'; };
+  let aud = 'parents', person = '';
+  const occRow = () => { document.getElementById('teacher').hidden = !(aud === 'friend' && (person === '선생님' || form.occ.value === 'teacher'));
+    const o = occ[form.occ.value], own = !!o && !o.day; document.getElementById('dayrow').hidden = !own;
+    document.getElementById('occhint').textContent = own ? '선물할 날만 알려 주세요. 몇 년생인지는 묻지 않아요. 비워 두면 철은 따지지 않아요.' : '날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.'; };
   box.addEventListener('change', occRow); occRow();
   window.pbWhen = {
     get() { const o = occ[form.occ.value] || null, day = o ? o.day || form.day.value || null : null; return { o, day, bad: !!day && (day < today || day > inYear) }; },
     set(key, day) { const r = box.querySelector(`input[value="${key || ''}"]`); if (r) r.checked = true; if (day && occ[key] && !occ[key].day) form.day.value = day; occRow(); },
+    /** 누구 선물인지에 맞는 날만 보인다 */
+    who(a, name) { aud = a; person = name; const d = document.querySelector(`details[data-who=${a}]`); if (d) d.open = true; for (const o of Object.values(occ)) { const r = box.querySelector(`input[value=${o.key}]`), ok = o.aud.includes(a); r.closest('.chip').hidden = !ok; if (!ok && r.checked) box.querySelector('input[value=""]').checked = true; } occRow(); },
     today, all: occ,
   };
 </script>
+
+<style is:global>
+  .chip[hidden] { display: none; } .ot { margin: 14px 0 8px; font-weight: 700; font-size: 16px; } .note-t { background: #fcefc9; padding: 14px 16px; margin: 14px 0 0; font-size: 16px; }
+</style>

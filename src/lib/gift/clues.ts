@@ -3,17 +3,36 @@ import { ALIAS, KO_NAME } from './gifts';
 import { genrankEntityUrl } from '../genrank/links';
 import { shortModelName } from '../genrank/models';
 import type { LoadedCategory } from '../genrank/load';
+import { FRIEND_CLUES, KID_CLUES, MORE_COMMON, MORE_MIXES, MORE_SAME, MORE_SHOP, NOT_GOODS } from './clues-more';
+export { OCC_FIT } from './clues-more';
 
-// "부모님에게서 눈치챈 것" 하나가 GenRank가 AI에게 물은 질문 하나로 이어진다.
+// 받는 사람에게서 눈치챈 것 하나가 GenRank가 AI에게 물은 질문 하나로 이어진다.
 // 병이나 진단처럼 민감한 단서는 넣지 않는다. 가격대는 pickbox가 정한 대략값이며 GenRank 데이터가 아니다.
-export type ClueGroup = '몸과 잠' | '입맛' | '집안일' | '나들이와 취향';
+/** 누구 선물인지에 따라 단서표가 다르다. 열쇠 첫 글자로 안다: c-, m- 부모님 / f- 친구·부부·동료 / k- 아이 */
+export type Aud = 'parents' | 'friend' | 'kid';
+export const audOf = (key: string): Aud => (key[0] === 'f' ? 'friend' : key[0] === 'k' ? 'kid' : 'parents');
+export const GROUPS = {
+  parents: ['몸과 잠', '입맛', '집안일', '나들이와 취향'],
+  friend: ['새로 꾸린 집', '식탁과 주방', '함께 먹고 마실 때', '하루와 취향'],
+  kid: ['누워 지내는 아기', '걷기 시작한 아이', '말이 늘어난 아이', '학교 다니는 아이'],
+} as const;
+export const AUDS: { key: Aud; name: string; short: string; who: string[]; one: string }[] = [
+  { key: 'parents', name: '부모님께', short: '부모님', who: ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'], one: '부모님이' },
+  { key: 'friend', name: '친구, 부부, 동료에게', short: '그 사람', who: ['친구', '신혼부부', '연인', '남편·아내', '형제자매', '직장 동료', '선생님'], one: '그 사람이' },
+  { key: 'kid', name: '아이에게', short: '아이', who: ['조카', '우리 아이', '친구네 아기'], one: '아이가' },
+];
+export const oneOf = (key: string) => AUDS.find((a) => a.key === audOf(key))!.one;
+export type ClueGroup = (typeof GROUPS)[Aud][number];
+export const ALL_GROUPS: ClueGroup[] = [...GROUPS.parents, ...GROUPS.friend, ...GROUPS.kid];
+/** 묶음 색 번호 0~3 */
+export const gi = (group: string) => Math.max(0, ALL_GROUPS.indexOf(group as ClueGroup)) % 4;
 export interface ClueDef { key: string; group: ClueGroup; text: string; label: string; cat: string; q: string; min: number; max: number }
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
 export interface ClueBrand { name: string; slug: string; n: number; hits: number }
 export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; recent: number; asked: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
 export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
 
-export const CLUES: ClueDef[] = [
+export const PARENT_CLUES: ClueDef[] = [
   { key: 'c-neck', group: '몸과 잠', text: '목·어깨를 자주 주무르신다', label: '목·어깨 마사지기', cat: 'products-health-massage', q: 'health-massage-best-neck-shoulder', min: 50000, max: 200000 },
   { key: 'c-calf', group: '몸과 잠', text: '저녁이면 종아리를 두드리신다', label: '종아리 마사지기', cat: 'products-health-massage', q: 'health-massage-best-leg-massager', min: 50000, max: 300000 },
   { key: 'c-sleep', group: '몸과 잠', text: '아침마다 잘 못 잤다고 하신다', label: '토퍼·기능성 베개', cat: 'products-health-sleep', q: 'sleep-product-brands-better-sleep', min: 50000, max: 300000 },
@@ -39,18 +58,41 @@ export const CLUES: ClueDef[] = [
   { key: 'c-skin', group: '나들이와 취향', text: '거울 보며 주름 얘기를 하신다', label: '주름 관리 화장품', cat: 'products-beauty-skincare', q: 'beauty-skincare-best-general-6', min: 30000, max: 200000 },
   { key: 'c-scent', group: '나들이와 취향', text: '은은한 비누 향을 좋아하신다', label: '비누 향 향수', cat: 'products-beauty-fragrance', q: 'beauty-fragrance-best-scent-family', min: 50000, max: 300000 },
 ];
-export const CLUE_GROUPS: ClueGroup[] = ['몸과 잠', '입맛', '집안일', '나들이와 취향'];
+export const CLUES: ClueDef[] = [...PARENT_CLUES, ...FRIEND_CLUES, ...KID_CLUES];
 
-/** 언제 드리는 선물인지. md는 해마다 같은 날(월-일), 설과 추석은 음력이라 해마다 표로 둔다. */
-export const OCCASIONS = [
-  { key: 'seollal', name: '설날', tag: 'holiday', dates: ['2027-02-07', '2028-01-27', '2029-02-13', '2030-02-03'] },
-  { key: 'parents', name: '어버이날', md: '05-08' },
-  { key: 'chuseok', name: '추석', tag: 'holiday', dates: ['2027-09-15', '2028-10-03', '2029-09-22', '2030-09-12'] },
-  { key: 'xmas', name: '크리스마스', tag: 'party', md: '12-25' },
-  { key: 'newyear', name: '새해', md: '01-01' },
-  { key: 'birthday', name: '생신' },
-  { key: 'jubilee', name: '환갑·칠순', tag: 'party' },
-] as const;
+/** 언제 드리는 선물인지. md는 해마다 같은 날(월-일), 해마다 바뀌는 날(음력 명절, 5월 셋째 월요일)은 dates 표, 둘 다 없으면 직접 고르는 날. aud는 누구에게 고를 수 있는지. */
+export interface Occasion { key: string; name: string; aud: Aud[]; tag?: VariantTag; md?: string; dates?: string[] }
+export const OCCASIONS: Occasion[] = [
+  { key: 'seollal', name: '설날', aud: ['parents', 'friend', 'kid'], tag: 'holiday', dates: ['2027-02-07', '2028-01-27', '2029-02-13', '2030-02-03'] },
+  { key: 'valentine', name: '밸런타인데이', aud: ['friend'], md: '02-14' },
+  { key: 'white', name: '화이트데이', aud: ['friend'], md: '03-14' },
+  { key: 'child', name: '어린이날', aud: ['kid'], md: '05-05' },
+  { key: 'parents', name: '어버이날', aud: ['parents'], md: '05-08' },
+  { key: 'teacher', name: '스승의날', aud: ['friend'], md: '05-15' },
+  { key: 'adult', name: '성년의날', aud: ['friend'], dates: ['2027-05-17', '2028-05-15', '2029-05-21', '2030-05-20'] },
+  { key: 'couple', name: '부부의날', aud: ['parents', 'friend'], md: '05-21' },
+  { key: 'chuseok', name: '추석', aud: ['parents', 'friend', 'kid'], tag: 'holiday', dates: ['2027-09-15', '2028-10-03', '2029-09-22', '2030-09-12'] },
+  { key: 'pepero', name: '빼빼로데이', aud: ['friend'], md: '11-11' },
+  { key: 'xmas', name: '크리스마스', aud: ['parents', 'friend', 'kid'], tag: 'party', md: '12-25' },
+  { key: 'newyear', name: '새해', aud: ['parents', 'friend', 'kid'], md: '01-01' },
+  { key: 'birthday', name: '생신', aud: ['parents'] },
+  { key: 'jubilee', name: '환갑·칠순', aud: ['parents'], tag: 'party' },
+  { key: 'retire', name: '은퇴·정년', aud: ['parents'] },
+  { key: 'house', name: '집들이·이사', aud: ['friend', 'parents'] },
+  { key: 'wedding', name: '결혼', aud: ['friend'] },
+  { key: 'bday', name: '생일', aud: ['friend', 'kid'] },
+  { key: 'anniv', name: '결혼기념일', aud: ['parents', 'friend'], tag: 'party' },
+  { key: 'love', name: '연인 기념일', aud: ['friend'] },
+  { key: 'job', name: '취업·승진', aud: ['friend'] },
+  { key: 'open', name: '개업', aud: ['friend'] },
+  { key: 'leave', name: '퇴사·이직', aud: ['friend'] },
+  { key: 'exam', name: '시험·수능', aud: ['friend'] },
+  { key: 'birth', name: '출산', aud: ['kid'] },
+  { key: 'd100', name: '백일', aud: ['kid'] },
+  { key: 'dol', name: '돌', aud: ['kid'] },
+  { key: 'school', name: '입학', aud: ['kid'] },
+  { key: 'grad', name: '졸업', aud: ['friend', 'kid'] },
+];
 /** 쓰기 좋은 달(on)과 철이 지난 달(off). pickbox가 정한 것이며 GenRank 데이터가 아니다. 적지 않은 단서는 철을 안 탄다. */
 export const SEASON: Record<string, { on: number[]; off: number[] }> = {
   'c-warm': { on: [10, 11, 12, 1, 2], off: [4, 5, 6, 7, 8] },
@@ -61,6 +103,8 @@ export const SEASON: Record<string, { on: number[]; off: number[] }> = {
   'c-dust': { on: [2, 3, 4, 5], off: [] },
   'c-hike': { on: [3, 4, 9, 10], off: [] },
   'c-chair': { on: [3, 4, 5, 9, 10], off: [12, 1, 2] },
+  'f-hand': { on: [10, 11, 12, 1, 2], off: [6, 7, 8] },
+  'f-scarf': { on: [10, 11, 12, 1, 2], off: [4, 5, 6, 7, 8] },
 };
 /** 같은 단서라도 때가 맞으면 GenRank의 다른 질문으로 바꿔 답을 보여 준다. */
 export type VariantTag = 'holiday' | 'party';
@@ -110,9 +154,10 @@ export const MIXES: MixDef[] = [
     why: '이것저것 챙겨 드시는 분이라 하나를 더 얹기보다, 곁에 두고 편하게 드실 차를 골라요.', ask: '집에서 물은 끓여 드세요, 사 드세요?', add: '큼직한 유리 물병', card: '물 드실 때마다 제 생각 한 번씩이요.' },
   { key: 'm-blender', pic: 'm-blender', icon: 'c-fruit', pairs: [['c-vitamin', 'c-fruit']], label: '믹서기', cat: 'products-home-appliances-small', q: 'home-appliances-small-best-blender', min: 80000, max: 500000, shop: '초고속 믹서기',
     why: '챙겨 드시는 건 좋아하시는데 과일 깎기는 귀찮아하시니, 갈아서 드실 수 있게요.', ask: '아침에 갈아 드시는 거 있어요?', add: '냉동 과일 한 봉지', card: '깎지 말고 갈아 드세요. 씻는 건 제가 할게요.' },
+  ...MORE_MIXES,
 ];
 /** 2023년 롯데멤버스 어버이날 설문에서 용돈 다음으로 많이 꼽힌 건강기능식품. 혼자 쓰기에서 흔한 선물을 뒤로 미룰 때 쓴다. */
-export const COMMON = ['c-ginseng', 'c-vitamin'];
+export const COMMON = ['c-ginseng', 'c-vitamin', ...MORE_COMMON];
 
 interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
 /** 덜 흔한 답에서 빼는 이름: 유통사와, 드물게 나왔어도 누구나 아는 이름(pickbox가 정함) */
@@ -127,9 +172,9 @@ const SAME: Record<string, string> = {
   '문배술 40도 특1호 세트': '문배술', '문배술 40도': '문배술', '문배술 세트': '문배술', '문배주': '문배술', '복순도가 손막걸리 3병 세트': '복순도가 손막걸리 선물 세트', '한산소곡주 선물세트': '한산소곡주',
   '멜킨스포츠 어썸 미니 마사지건': '멜킨 어썸 미니', '오희': '오희 스파클링 막걸리', '롯데호텔 해온': '해온', '농협홍삼 한삼인': '한삼인', '린트 엑설런스 85% ~ 90%': '린트 엑설런스 85%', '비바니 유기농 카카오 99% 다크 초콜릿': '비바니 99%',
   '플레르 드 뽀': '딥티크 플레르 드 뽀', '제니퍼로페즈 글로우 바이 제이로 오 드 뚜왈렛': '글로우 바이 제이로', '조 말론 우드 세이지 & 씨 솔트': '조 말론 우드 세이지 앤 씨 솔트', '조말론 – 라임 바질 앤 맨다린': '조 말론 라임 바질 앤 만다린', '조 말론 런던 - 라임 바질 앤 만다린': '조 말론 라임 바질 앤 만다린',
-  '맥심 모카골드': '맥심 모카골드 마일드', '동서식품 - 맥심 카누 다크': '카누 다크 로스트', '이디야 비니스트 아메리카노': '이디야 비니스트 오리지널 아메리카노',
+  '맥심 모카골드': '맥심 모카골드 마일드', '동서식품 - 맥심 카누 다크': '카누 다크 로스트', '이디야 비니스트 아메리카노': '이디야 비니스트 오리지널 아메리카노', ...MORE_SAME,
 };
-export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t; return (SAME[u] ?? u).replace(/\s+[-–]\s+/g, ' '); };
+export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t, v = (SAME[u] ?? u).replace(/\s+[-–]\s+/g, ' '); return SAME[v] ?? v; };
 /** 이름 앞 두 글자로 같은 회사인지 어림한다 */
 const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
 
@@ -154,6 +199,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     const by = new Map<string, { slug: string; top: number; per: Record<string, number> }>();
     // 이름만 다른 같은 브랜드는 합친다. 한 답에 둘 다 나왔을 수 있어 AI마다 큰 쪽만 센다(부풀리지 않기).
     for (const b of d.brands) {
+      if (NOT_GOODS.has(clean(b.name))) continue;
       const sum = Object.values(b.by).reduce((a, v) => a + v, 0);
       const name = clean(b.name), x = by.get(name) ?? { slug: b.slug, top: 0, per: {} };
       if (sum > x.top) { x.top = sum; x.slug = b.slug; } // 링크는 가장 많이 나온 쪽으로
@@ -201,7 +247,7 @@ export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cel
 }
 /** 나누기에 쓰는 "AI 답이 모이는 정도"(0~18): 위 3개가 답에 나온 횟수의 합 ÷ 4 */
 /** 브랜드 이름만으로 검색하면 다른 물건이 섞이므로(경동나비엔 → 보일러) 품목 말을 붙인다. */
-const SHOP: Record<string, string> = { 'c-neck': '마사지기', 'c-calf': '마사지기', 'c-sleep': '토퍼', 'c-light': '안대', 'c-hot': '여름 이불', 'c-tea': '선물세트', 'c-herb': '허브차', 'c-coffee': '드립백', 'c-quilt': '구스 이불', 'c-chair': '의자', 'c-bag': '크로스백', 'c-skin': '크림', 'c-scent': '향수' };
+const SHOP: Record<string, string> = { 'c-neck': '마사지기', 'c-calf': '마사지기', 'c-sleep': '토퍼', 'c-light': '안대', 'c-hot': '여름 이불', 'c-tea': '선물세트', 'c-herb': '허브차', 'c-coffee': '드립백', 'c-quilt': '구스 이불', 'c-chair': '의자', 'c-bag': '크로스백', 'c-skin': '크림', 'c-scent': '향수', ...MORE_SHOP };
 export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
 
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */

@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/genrank/load';
 import { GIFTS } from '../lib/gift/gifts';
-import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueStrength, shopWord, ties, topLine, CLUE_GROUPS, type ClueView } from '../lib/gift/clues';
+import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueStrength, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
 import { giftImg } from '../lib/gift/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
@@ -90,9 +90,9 @@ const BUDGETS = [
       <fieldset class="step" data-step="2" hidden>
         <legend class="q" tabindex="-1"><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
         <p class="muted small">마음 쓰이는 순서로 3개에서 5개. 다시 누르면 빠져요.</p>
-        <nav class="tabs" aria-label="단서 묶음">{CLUE_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i}`} data-t={i}>{gr}<b></b></a>)}</nav>
-        {CLUE_GROUPS.map((gr, i) => (
-          <div class={`cg g${i}`} id={`cg${i}`} role="group" aria-label={gr}>
+        <nav class="tabs" aria-label="단서 묶음">{AUDS.flatMap((a) => GROUPS[a.key].map((gr, i) => <a href={`#cg${ALL_GROUPS.indexOf(gr)}`} class={`g${i}`} data-aud={a.key} data-t={ALL_GROUPS.indexOf(gr)} hidden={a.key !== 'parents'}>{gr}<b></b></a>))}</nav>
+        {ALL_GROUPS.map((gr, i) => (
+          <div class={`cg g${i % 4}`} id={`cg${i}`} role="group" aria-label={gr} data-aud={AUDS[Math.floor(i / 4)].key} hidden={i > 3}>
             <p class="cgt" aria-hidden="true">{gr}</p>
             <div class="picks">
               {clues.filter((c) => c.group === gr).map((c) => (
@@ -136,7 +136,7 @@ const BUDGETS = [
     </div>
   </section>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: CLUE_GROUPS, SPARE_CARD }}>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD }}>
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     // 예시 방(?demo=1): 서버에 묻지 않고 가상의 세 사람의 결과를 같은 화면으로 보여 준다
@@ -170,7 +170,8 @@ const BUDGETS = [
     const month = () => (info && info.day ? Number(info.day.slice(5, 7)) : 0);
     const occOf = () => (info ? OCCASIONS.find((o) => o.key === info.occ) : null);
     const swapped = (k) => !!(byKey[k] && byKey[k].tag);
-    const fitOf = (k) => { const s = SEASON[k]; return swapped(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 3 : 0; };
+    const fitsOcc = (k) => !!(info && info.occ && (OCC_FIT[info.occ] || []).includes(k));
+    const fitOf = (k) => { const s = SEASON[k]; return swapped(k) || fitsOcc(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 3 : 0; };
     const dayText = () => `${month()}월 ${Number(info.day.slice(8))}일`;
     function applyTime() {
       const o = occOf();
@@ -178,23 +179,23 @@ const BUDGETS = [
       $('when').hidden = !o;
       if (o) {
         const t = new Date(), left = info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
-        $('when').textContent = left === null ? `${o.name} 선물` : left > 0 ? `${o.name}(${dayText()})까지 ${left}일` : left === 0 ? `오늘이 ${o.name}이에요` : `${o.name}(${dayText()}) 선물`;
+        $('when').textContent = left === null ? `${o.name} 선물` : left > 0 ? `${o.name}(${dayText()})까지 ${left}일` : left === 0 ? `오늘이 ${josa(o.name, '이에요', '예요')}` : `${o.name}(${dayText()}) 선물`;
       }
-      document.querySelectorAll('.pick').forEach((b) => { b.querySelector('.now').textContent = fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) ? `${o.name}에 어울려요` : `${month()}월에 쓰기 좋아요`) : ''; });
+      document.querySelectorAll('.pick').forEach((b) => { b.querySelector('.now').textContent = fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) || fitsOcc(b.dataset.key) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : ''; });
     }
     // 결과 화면에 적는 때 이야기
     function timeText(k) {
       const o = occOf(), f = fitOf(k); if (!o || !f) return '';
-      return swapped(k) ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.` : f < 0 ? `${month()}월에 쓰기 좋은 선물이에요.` : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
+      return swapped(k) ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.` : fitsOcc(k) ? `${o.name} 선물로 특히 어울려서 조금 먼저 챙겼어요.` : f < 0 ? `${month()}월에 쓰기 좋은 선물이에요.` : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
     }
     const labelOf = (k) => (byKey[k] ? byKey[k].label : legacy[k] || k);
-    const gOf = (k) => `g${byKey[k] ? GROUPS.indexOf(byKey[k].group) : 0}`;
+    const gOf = (k) => `g${byKey[k] ? GROUPS.indexOf(byKey[k].group) % 4 : 0}`;
     const nim = (n) => (n.endsWith('님') ? n : `${n}님`);
     // 받침에 맞는 조사: josa('와인', '은', '는') → '와인은'
     const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
     const textOf = (k) => (byKey[k] ? byKey[k].text : legacy[k] || k);
     // "엄마 선물" → "엄마". 호칭이 아닌 제목("우리 선물" 등)이면 null
-    const whom = () => { const w = info.title.replace(/\s*선물$/, ''); return ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'].includes(w) ? w : null; };
+    const whom = () => { const w = info.title.replace(/\s*선물$/, ''); return AUDS.some((a) => a.who.includes(w)) ? w : null; };
     // "내 기록 링크"(#k=…&o=…)로 들어오면 저장하고 주소에서 지운다
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get('k')) localStorage.setItem(meKey, h.get('k'));
@@ -212,7 +213,10 @@ const BUDGETS = [
       applyTime();
       document.title = `${info.title.replace(/ 선물$/, '')} 선물방 | pickbox`;
       $('title').textContent = `${info.title.replace(/ 선물$/, '')} 선물방`;
-      $('whom').textContent = whom() || '부모님';
+      const a = AUDS.find((x) => x.key === (info.aud || 'parents'));
+      $('whom').textContent = whom() || a.short;
+      document.querySelectorAll('#join [data-aud]').forEach((x) => { x.hidden = x.dataset.aud !== a.key; });
+      $('nick').placeholder = a.key === 'parents' ? '예: 큰딸, 둘째 사위' : a.key === 'friend' ? '예: 민지, 옆자리 김대리' : '예: 큰이모, 막내 삼촌';
       const owner = localStorage.getItem(ownKey);
       const token = DEMO ? 'demo' : localStorage.getItem(meKey);
       me = null; let meErr = false;
@@ -513,7 +517,7 @@ const BUDGETS = [
         b.disabled = i < 0 && order.length >= 5;
       });
       $('tray').innerHTML = [0, 1, 2, 3, 4].map((i) => `<i class="${order[i] ? `${gOf(order[i])} on` : ''}">${order[i] ? i + 1 : ''}</i>`).join('');
-      document.querySelectorAll('.tabs a').forEach((a) => { const n = order.filter((k) => gOf(k) === `g${a.dataset.t}`).length; a.querySelector('b').textContent = n || ''; });
+      document.querySelectorAll('.tabs a').forEach((a) => { const n = order.filter((k) => GROUPS.indexOf(byKey[k]?.group) === Number(a.dataset.t)).length; a.querySelector('b').textContent = n || ''; });
       if (order.length >= 3 || !order.length) $('err').textContent = '';
       $('order').textContent = order.length ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}` : '';
     }
@@ -526,7 +530,7 @@ const BUDGETS = [
     // 묶음 탭: 누르면 그 묶음으로, 내리면 지금 보는 묶음에 표시
     const tabs = [...document.querySelectorAll('.tabs a')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     tabs.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const c = $(`cg${a.dataset.t}`); c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); c.querySelector('.pick:not(:disabled)')?.focus({ preventScroll: true }); }));
-    const spy = () => { if (step !== 2) return; let on = 0; tabs.forEach((_, i) => { if ($(`cg${i}`).getBoundingClientRect().top < 160) on = i; }); tabs.forEach((a, i) => { if (i === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
+    const spy = () => { if (step !== 2) return; let on = tabs.findIndex((t) => !t.hidden); tabs.forEach((t, i) => { if (!t.hidden && $(`cg${i}`).getBoundingClientRect().top < 160) on = i; }); tabs.forEach((a, i) => { if (i === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
     addEventListener('scroll', spy, { passive: true }); spy();
     $('nick').addEventListener('input', () => { $('err').textContent = ''; saveDraft(); });
     document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', saveDraft));

@@ -9,6 +9,131 @@
       "source": "/c/products-food-chocolate",
       "destination": "/c",
       "permanent": false
+    },
+    {
+      "source": "/c/products-baby-boardgames",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-baby-care",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-baby-clothing",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-baby-dolls",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-baby-educational-toys",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-baby-toys",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-beauty-bath",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-electronics-audio",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-electronics-ereaders",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-electronics-gaming",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-electronics-printers",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-electronics-speakers",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-fashion-accessories",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-fashion-jewelry",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-food-spirits",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-coffee-machines",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-cookware",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-decor",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-garden",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-lighting",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-paper",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-tableware",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-home-vacuums",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-office-desk",
+      "destination": "/c",
+      "permanent": false
+    },
+    {
+      "source": "/c/products-office-pens",
+      "destination": "/c",
+      "permanent": false
     }
   ]
 }

@@ -1,25 +1,25 @@
 ---
 import { weekRange } from '../lib/genrank/period';
 import Base from '../layouts/Base.astro';
+import WhoChips from '../components/gift/WhoChips.astro';
 import When from '../components/gift/When.astro';
 import { loadAll } from '../lib/genrank/load';
-import { buildClues, buildMixes, topLine, ties, CLUE_GROUPS } from '../lib/gift/clues';
+import { buildClues, buildMixes, topLine, ties, gi as gn, GROUPS, AUDS, audOf } from '../lib/gift/clues';
 import { giftImg } from '../lib/gift/icons';
 import { genrankEntityUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const loaded = loadAll();
 const all = loaded.map((x) => x.consensus);
-const clues = buildClues(loaded);
+const every = buildClues(loaded), clues = every.filter((c) => audOf(c.key) === 'parents');
 const period = weekRange(all[0].window.from_week, all[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
 const EX = ([['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] as const).map(([w, k]) => [w, clues.find((c) => c.key === k)!] as const);
-const gi = (c: { group: string }) => CLUE_GROUPS.indexOf(c.group as any);
+const gi = (c: { group: string }) => gn(c.group);
 const TRY = ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'].map((k) => clues.find((c) => c.key === k)!);
 const tryData = TRY.map((c) => ({ label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, img: giftImg(c.key, true) }));
 const hike = clues.find((c) => c.key === 'c-hike')!, warm = clues.find((c) => c.key === 'c-warm')!;
 const by = (k: string) => clues.find((c) => c.key === k)!;
 const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
-const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
 ---
 <Base title="부모님 선물, 여럿이 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <section class="hero" id="hero">
@@ -27,7 +27,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       <div class="say">
         <h1>요즘 엄마,<br />어떤 모습 보셨어요?</h1>
         <p class="triple"><i aria-hidden="true" set:html={giftImg('c-ginseng', true).repeat(3)} /><b>홍삼만 세 상자, 이번엔 없게</b></p>
-        <p class="lead">설, 생신, 어버이날 앞두고 각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.</p>
+        <p class="lead">설, 생신, 어버이날 앞두고 각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요. 집들이, 결혼, 돌 선물도 돼요.</p>
       </div>
       <div class="tchips" role="group" aria-label="요즘 본 모습을 눌러 보세요">
         {TRY.map((c, i) => <button type="button" class={`tc g${gi(c)}`} data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{c.text}</button>)}
@@ -44,13 +44,10 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   <form id="create" class="create">
     <fieldset>
       <legend>누구 선물인가요?</legend>
-      <div class="chips">
-        {RECIPIENTS.map((r, i) => (
-          <label class="chip"><input type="radio" name="who" value={r} checked={i === 0} /><span>{r}</span></label>
-        ))}
-      </div>
+      <WhoChips />
       <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 우리 선물" autocomplete="off" /></label>
-      <p class="muted small">엄마도 그 단톡방에 계세요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
+      <p class="muted small">단서는 위에서 고른 사람에 맞춰 나와요. 이름을 직접 써도 위에서 가장 가까운 사람을 골라 주세요.</p>
+      <p class="muted small">받을 사람도 그 단톡방에 있나요? 제목이 보이면 눈치채실 수 있으니 '우리 선물'처럼 써 주세요.</p>
     </fieldset>
     <When />
     <div class="two">
@@ -83,15 +80,15 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   <ol class="steps">
     <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고 링크를 단톡방에 보내요.</span></li>
     <li class="g1"><strong>눈치챈 것 누르기</strong><span>각자 본 모습을 3개에서 5개 눌러요. 누른 사람 이름은 끝까지 안 나와요.</span></li>
-    <li class="g2"><strong>한 번에 나누기</strong><span>누른 순서, 예산, 드리는 날, AI 답을 함께 보고 한 사람에 하나씩 나눠요. 살 이름도 꼽아 드려요.</span></li>
+    <li class="g2"><strong>한 번에 나누기</strong><span>누른 순서, 예산, 선물하는 날, AI 답을 함께 보고 한 사람에 하나씩 나눠요. 살 이름도 꼽아 드려요.</span></li>
   </ol>
 
-  <h2>단서 {clues.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
+  <h2>단서 {every.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
   <p class="muted">AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 매주 한 번씩 4주, 단서마다 24번 물은 GenRank.com 기록({period})이에요. 선물 이름을 누르면 AI마다 한 답을, 브랜드를 누르면 GenRank.com의 그 브랜드 페이지를 볼 수 있어요.</p>
-  {CLUE_GROUPS.map((gr, i) => (
-    <details class={`wall g${i}`}><summary><h3>{gr}</h3><span class="wn">{clues.filter((c) => c.group === gr).length}가지</span><i class="wt">{clues.filter((c) => c.group === gr).slice(0, 4).map((c) => <Fragment set:html={giftImg(c.key)} />)}</i></summary>
-      <ul class={`n${clues.filter((c) => c.group === gr).length}`}>
-        {clues.filter((c) => c.group === gr).map((c) => (
+  {AUDS.map((a) => { const walls = GROUPS[a.key].map((gr) => ({ gr, i: gn(gr), list: every.filter((c) => c.group === gr) })).map(({ gr, i, list }) => (
+    <details class={`wall g${i}`}><summary><h3>{gr}</h3><span class="wn">{list.length}가지</span><i class="wt">{list.slice(0, 4).map((c) => <Fragment set:html={giftImg(c.key)} />)}</i></summary>
+      <ul class={`n${list.length}`}>
+        {list.map((c) => (
           <li>
             <i class="gp" set:html={giftImg(c.key)} />
             <span class="ct">{c.text}</span>
@@ -101,7 +98,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
         ))}
       </ul>
     </details>
-  ))}
+  )); return a.key === 'parents' ? walls : <details class="wa"><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData }}>
@@ -122,15 +119,15 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
       e.preventDefault();
       const fd = new FormData(form);
       const who = (fd.get('custom') || '').toString().trim() || fd.get('who');
-      const { o, day, bad } = window.pbWhen.get();
+      const aud = form.querySelector('[name=who]:checked').dataset.aud, { o, day, bad } = window.pbWhen.get();
       if (bad) { document.getElementById('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; return; }
-      if (e.submitter && e.submitter.id === 'alone') { location.href = `/solo#${new URLSearchParams({ w: who, ...(o ? { o: o.key } : {}), ...(day ? { d: day } : {}) })}`; return; }
+      if (e.submitter && e.submitter.id === 'alone') { location.href = `/solo#${new URLSearchParams({ w: who, a: aud, ...(o ? { o: o.key } : {}), ...(day ? { d: day } : {}) })}`; return; }
       const btn = form.querySelector('button');
       btn.disabled = true; btn.textContent = '만드는 중…';
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pb_create_room`, {
           method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물`, p_occ: o ? o.key : null, p_day: day }),
+          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물`, p_occ: o ? o.key : null, p_day: day, p_aud: aud }),
         });
         if (!res.ok) throw new Error(String(res.status));
         const { room, owner } = await res.json();
@@ -190,6 +187,7 @@ const RECIPIENTS = ['엄마', '아빠', '부모님', '할머니', '할아버지'
   .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .steps span { color: var(--slate); font-size: 16px; }
   /* 선물 조각 벽: 묶음마다 옅은 천 위에 그림을 크게 이어 붙인다 */
   .triple { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; } .triple i { display: flex; } .triple .gi { width: 64px; height: 64px; margin-left: -26px; } .triple .gi:first-child { margin-left: 0; } .triple b { text-wrap: balance; word-break: keep-all; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.25; } .wall { margin: 10px 0 0; } .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); } .wall summary::after { color: inherit; } .wn { white-space: nowrap; } .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 23px; margin: 0; } .wt { display: flex; margin-left: auto; } .wt .gi { width: 56px; height: 56px; } .wall[open] .wt { visibility: hidden; } .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } @media (max-width: 480px) { .wall summary { gap: 8px; padding: 8px 12px; } .wt .gi { width: 40px; height: 40px; } .wt .gi:nth-child(n+4) { display: none; } }
+  .wa { margin: 14px 0 0; } .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
   .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); } .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
   @media (min-width: 721px) { .wall .n7 li:nth-child(n+5), .wall .n5 li { grid-column: span 4; } .wall .n5 li:nth-child(n+4) { grid-column: span 6; } }
   .gp { display: block; width: min(100%, 150px); aspect-ratio: 1; margin: 0 auto 8px; }

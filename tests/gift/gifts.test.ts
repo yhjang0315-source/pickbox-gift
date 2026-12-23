@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { hasGift } from '../../src/lib/gift/icons';
 import { describe, it, expect } from 'vitest';
 import { GIFTS, buildGifts, fitsBudget, priceLabel } from '../../src/lib/gift/gifts';
 import { loadAll } from '../../src/lib/genrank/load';
@@ -28,7 +28,7 @@ describe('gifts', () => {
   });
 });
 
-import { buildClues, buildMixes, buildVariants, clueStrength, CLUES, MIXES, CLUE_GROUPS, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
+import { buildClues, buildMixes, buildVariants, clueStrength, CLUES, MIXES, PARENT_CLUES, GROUPS, AUDS, audOf, gi, OCC_FIT, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
 import { readFileSync } from 'node:fs';
 import { TOUCH } from '../../src/lib/gift/touch';
 describe('clues', () => {
@@ -36,11 +36,12 @@ describe('clues', () => {
   it('단서마다 AI 두 곳 이상이 함께 답한 것이 2개 이상', () => {
     for (const c of clues) { expect(c.brands.length, c.key).toBeGreaterThanOrEqual(2); for (const b of c.brands) expect(b.n).toBeGreaterThanOrEqual(2); }
     expect(new Set(CLUES.map((c) => c.key)).size).toBe(CLUES.length);
-    for (const c of CLUES) expect(CLUE_GROUPS).toContain(c.group);
+    for (const c of CLUES) expect(GROUPS[audOf(c.key)]).toContain(c.group);
   });
-  it('모든 예산에서 맞는 단서가 3개 이상', () => {
-    for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][])
-      expect(CLUES.filter((c) => c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
+  it('받는 사람마다 모든 예산에서 맞는 단서가 3개 이상', () => {
+    // 50만 원 넘게는 아이 선물이 게임기뿐이라 더 싼 것도 맡는다
+    for (const a of AUDS) for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][]) if (a.key !== 'kid' || hi)
+      expect(CLUES.filter((c) => audOf(c.key) === a.key && c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
   });
   const later = readFileSync('supabase/migrations/0017_same_names.sql', 'utf8');
   it('DB 단서표(0012, 0017)가 clues.ts와 같다', () => {
@@ -48,19 +49,32 @@ describe('clues', () => {
     const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),(\d+),true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
     const fix = Object.fromEntries([...later.matchAll(/gifts set ai = (\d+) where key = '([a-z-]+)';/g)].map((m) => [m[2], Number(m[1])]));
     for (const r of db) r[4] = fix[r[0] as string] ?? r[4];
-    expect(db).toEqual(clues.map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
+    expect(db).toEqual(clues.filter((c) => audOf(c.key) === 'parents').map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
   });
   it('철과 때(0016)가 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0016_occasion.sql', 'utf8'), nums = (t: string) => (t ? t.split(',').map(Number) : []);
-    expect(Object.fromEntries([...sql.matchAll(/\('(c-[a-z]+)','\{([\d,]*)\}'::int\[\],'\{([\d,]*)\}'::int\[\]\)/g)].map((m) => [m[1], { on: nums(m[2]), off: nums(m[3]) }]))).toEqual(SEASON);
+    expect(Object.fromEntries([...sql.matchAll(/\('(c-[a-z]+)','\{([\d,]*)\}'::int\[\],'\{([\d,]*)\}'::int\[\]\)/g)].map((m) => [m[1], { on: nums(m[2]), off: nums(m[3]) }]))).toEqual(Object.fromEntries(Object.entries(SEASON).filter(([k]) => audOf(k) === 'parents')));
     expect([...sql.matchAll(/\('(c-[a-z]+)','(holiday|party)',(\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], Number(m[3]), Number(m[4]), Number(later.match(new RegExp(`ai = (\\d+) where key = '${m[1]}' and tag = '${m[2]}'`))?.[1] ?? m[5])]))
       .toEqual(buildVariants(loadAll()).map((v) => [v.key, v.tag, v.min, v.max, clueStrength(v)]));
     for (const v of buildVariants(loadAll())) expect(v.brands.length).toBeGreaterThanOrEqual(2);
-    for (const o of OCCASIONS) expect(sql).toContain(`'${o.key}'`);
     for (const s of Object.values(SEASON)) expect(s.on.filter((m) => s.off.includes(m))).toEqual([]);
   });
+  it('친구·아이 단서, 기념일(0018)이 clues.ts와 같다', () => {
+    const sql = readFileSync('supabase/migrations/0018_more_people.sql', 'utf8'), arr = (a?: number[]) => (a ?? []).join(',');
+    expect([...sql.matchAll(/\('([fk]-[a-z]+)',(\d+),(\d+),(\d+),(\d+),'(friend|kid)',(\d),'\{([\d,]*)\}','\{([\d,]*)\}'\)/g)].map((m) => m.slice(1)))
+      .toEqual(clues.map((c, i) => [c.key, String(c.min), String(c.max), String(i + 1), String(clueStrength(c)), audOf(c.key), String(gi(c.group)), arr(SEASON[c.key]?.on), arr(SEASON[c.key]?.off)]).filter((r) => r[5] !== 'parents'));
+    expect(sql.match(/occ in \(([^)]*)\)\);/)![1].replaceAll("'", '').split(',')).toEqual(OCCASIONS.map((o) => o.key));
+    expect([...sql.matchAll(/\('([a-z0-9]+)','([fk]-[a-z]+)'\)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(Object.entries(OCC_FIT).flatMap(([o, ks]) => ks.map((k) => `${o} ${k}`)));
+    for (const [o, ks] of Object.entries(OCC_FIT)) for (const k of ks) { expect(CLUES.some((c) => c.key === k), k).toBe(true); expect(OCCASIONS.find((x) => x.key === o)!.aud, `${o} ${k}`).toContain(audOf(k)); }
+    expect(sql.match(/r\.occ in \(([^)]*)\) then 'party'/)![1].replaceAll("'", '').split(',')).toEqual(OCCASIONS.filter((o) => o.tag === 'party').map((o) => o.key));
+  });
+  it('겹치기는 같은 사람의 단서끼리만', () => {
+    for (const m of MIXES) expect(new Set(m.pairs.flat().map(audOf)).size, m.key).toBe(1);
+    expect(PARENT_CLUES).toHaveLength(24);
+    for (const o of OCCASIONS) if (o.dates) expect(o.dates.at(-1)! > '2030').toBe(true);
+  });
   it('어느 달이든 철에 맞거나 안 타는 단서가 열 개 이상', () => {
-    for (let m = 1; m <= 12; m++) expect(CLUES.filter((c) => !SEASON[c.key]?.off.includes(m)).length).toBeGreaterThanOrEqual(10);
+    for (let m = 1; m <= 12; m++) for (const a of AUDS) expect(CLUES.filter((c) => audOf(c.key) === a.key && !SEASON[c.key]?.off.includes(m)).length).toBeGreaterThanOrEqual(10);
   });
   it('겹친 단서: 짝마다 단서가 있고, 같은 철에 한 짝이 두 답을 열지 않는다', () => {
     const keys = new Set(CLUES.map((c) => c.key));
@@ -79,6 +93,6 @@ describe('clues', () => {
   });
   it('단서와 겹치기마다 선물 그림 파일이 있다', () => {
     const need = [...CLUES.map((c) => c.key), ...MIXES.map((m) => m.pic ?? m.icon), 'v-spark', 'gift'];
-    expect(need.filter((k) => !existsSync(`public/gifts/${k}.webp`))).toEqual([]);
+    expect(need.filter((k) => !hasGift(k))).toEqual([]);
   });
 });

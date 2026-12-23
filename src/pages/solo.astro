@@ -1,37 +1,37 @@
 ---
 import Base from '../layouts/Base.astro';
+import WhoChips from '../components/gift/WhoChips.astro';
 import When from '../components/gift/When.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/genrank/load';
-import { ties, rivalLine, pickHtml, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, CLUE_GROUPS } from '../lib/gift/clues';
+import { ties, rivalLine, pickHtml, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueStrength, shopWord, ALL_GROUPS, AUDS, OCC_FIT } from '../lib/gift/clues';
 import { TOUCH, MIX_TIP } from '../lib/gift/touch';
 import { giftImg } from '../lib/gift/icons';
 import { SITE_NAME, SITE_URL } from '../site.config';
-const L = loadAll(), clues = buildClues(L), gi = (g: string) => CLUE_GROUPS.indexOf(g as any);
-const slim = (c: any) => ({ key: c.key, g: gi(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), duel: rivalLine(c), pick: pickHtml(c), pickRare: c.rare.length ? pickHtml(c, true) : '', rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
+const L = loadAll(), clues = buildClues(L), flat = (g: string) => ALL_GROUPS.indexOf(g as any);
+const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: ties(c), duel: rivalLine(c), pick: pickHtml(c), pickRare: c.rare.length ? pickHtml(c, true) : '', rare: c.rare, ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
   mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, why: m.why, tip: MIX_TIP[m.key], ask: m.ask, add: m.add, card: m.card, img: giftImg(m.pic ?? m.icon) })),
-  SEASON, COMMON, from: clues[0].from, to: clues[0].to,
+  SEASON, COMMON, OCC_FIT, AUDS, from: clues[0].from, to: clues[0].to,
 };
 const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['5~10만 원', 50000, 100000], ['10~20만 원', 100000, 200000], ['20만 원 이상', 200000, 0]] as const;
-const WHO = ['엄마', '아빠', '부모님', '할머니', '할아버지', '시부모님', '장인·장모님'];
-const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 부모님 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="혼자 고르는 부모님 선물, 두 모습을 겹쳐서" description="부모님에게서 본 모습 두 개를 겹치면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/solo.png">
+<Base title="혼자 고르는 선물, 두 모습을 겹쳐서" description="그 사람에게서 본 모습 두 개를 겹치면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/solo.png">
   <div id="room">
     <form id="solo" novalidate>
       <h1 tabindex="-1">본 모습 두 개를<br />겹쳐 보세요</h1>
       <p class="lead" id="lead">하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
       <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.</small></span></label>
       <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
-        <fieldset><legend>누구 선물인가요?</legend><div class="chips">{WHO.map((w, i) => <label class="chip"><input type="radio" name="who" value={w} checked={i === 0} /><span>{w}</span></label>)}</div></fieldset>
+        <fieldset><legend>누구 선물인가요?</legend><WhoChips /></fieldset>
         <When />
       </details>
-      <nav class="tabs" aria-label="단서 묶음">{CLUE_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i}`} data-t={i}>{gr}<b></b></a>)}</nav>
-      {CLUE_GROUPS.map((gr, i) => (
-        <div class={`cg g${i}`} id={`cg${i}`} role="group" aria-label={gr}>
+      <nav class="tabs" aria-label="단서 묶음">{ALL_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i % 4}`} data-aud={AUDS[Math.floor(i / 4)].key} data-t={i} hidden={i > 3}>{gr}<b></b></a>)}</nav>
+      {ALL_GROUPS.map((gr, i) => (
+        <div class={`cg g${i % 4}`} id={`cg${i}`} role="group" aria-label={gr} data-aud={AUDS[Math.floor(i / 4)].key} hidden={i > 3}>
           <p class="cgt" aria-hidden="true">{gr}</p>
           <div class="picks">{clues.filter((c) => c.group === gr).map((c) => (
             <button type="button" class="pick" data-key={c.key} aria-pressed="false"><span class="lbl"><span class="tx">{c.text}</span><small class="now"></small></span><span class="no" aria-hidden="true"></span></button>))}

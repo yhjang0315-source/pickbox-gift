@@ -13,6 +13,10 @@ export const TARGET_PARENTS = ['products-electronics', 'products-food', 'product
 export const EXTRA_KEYS = [
   'products-home-bedding', 'products-beauty-skincare', 'products-beauty-fragrance', 'products-fashion-bags',
   'products-fashion-watches', 'products-sports-camping', 'products-home-appliances-small', 'products-home-air',
+  // 친구·부부 선물과 아이 선물
+  'products-home-tableware', 'products-home-decor', 'products-home-lighting', 'products-home-cookware', 'products-home-coffee-machines', 'products-home-paper', 'products-home-vacuums', 'products-home-garden',
+  'products-beauty-bath', 'products-fashion-jewelry', 'products-fashion-accessories', 'products-office-pens', 'products-office-desk',
+  'products-baby-toys', 'products-baby-care', 'products-baby-dolls', 'products-baby-clothing', 'products-baby-boardgames', 'products-baby-educational-toys',
 ];
 
 export function selectTargets(cats: Category[]): Category[] {
