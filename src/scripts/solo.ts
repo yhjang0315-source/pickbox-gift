@@ -150,7 +150,7 @@ function candidates(): Cand[] {
               : vague(it)
                 ? 'AI 답이 갈려서 뒤로 갔어요'
                 : '',
-      cost: n + 1 - it.ai / 8 + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it),
+      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n / 100) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it),
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -205,7 +205,7 @@ function paint() {
   document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />겹쳐 보세요' : '본 모습을<br />눌러 보세요';
   $('lead').textContent = uncommon()
     ? '하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.'
-    : '무난한 게 제일 좋을 때도 있어요. 누른 모습마다 가장 많이 나온 답을 먼저 보여 드려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.';
+    : '무난한 게 제일 좋을 때도 있어요. 누른 것 가운데 AI 답이 가장 모인 선물부터 보여 드려요. 1개에서 5개까지 눌러 주세요.';
   $('swhint').textContent = uncommon()
     ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.'
     : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
