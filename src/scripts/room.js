@@ -796,7 +796,6 @@ $('share').addEventListener('click', async () => {
 const inviteLink = (t) => `${link}#i=${t}`;
 const refresh = () => ($('join').hidden ? load(false) : drawInvites()); // 고르는 중이면 고르던 칸은 그대로 둔다
 async function drawInvites() {
-  if (/같은 이름이 이미/.test($('invmsg').textContent) && !$('invname').value) $('invmsg').textContent = '';
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
   if (!list) {
     $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.';
