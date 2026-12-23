@@ -209,6 +209,10 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     }
     const list = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
       .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko'));
+    // 공동 1위면 더 많은 AI가 앞세운 이름을 먼저 둔다
+    const tied = list.filter((b) => b.hits === list[0]?.hits), per = (n: string, m: string) => by.get(n)!.per[m] ?? 0;
+    const lead = (n: string) => Object.keys(d.trials).filter((m) => tied.every((o) => o.name === n || per(n, m) > per(o.name, m))).length;
+    if (tied.length > 1) list.splice(0, tied.length, ...tied.map((b) => ({ b, k: lead(b.name) })).sort((x, y) => y.k - x.k).map((x) => x.b));
     const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.slice(0, 4);
     // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 더 자주 나온 이름과 같은 회사, 회사마다 두 번째 것은 뺀다.
     const few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set(list.filter((b) => b.hits > few).map((b) => maker(b.name)));

@@ -27,7 +27,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', na
     {p.rows.map(({ g, seen }) => (
       <li>
         <a class="gname" href={`/c/${g.key}`}><i set:html={giftImg(catGift(g.key))} />{seen.length > 0 && <span class="saw">{seen.map((c) => <span>“{c.text}”</span>)}</span>}<strong>{g.label}</strong></a>
-        <span class="tops">{g.top.length ? <>{g.top.map((b, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(b.slug)}>{b.name}</a></>)}</> : 'AI 절반 이상이 꼽은 브랜드가 없어요. 답이 갈리는 품목이에요.'}</span>
+        <span class="tops">{g.top.length ? <>{g.top.map((b, i) => <>{i > 0 && ' '}<span class="nw"><a href={genrankEntityUrl(b.slug)}>{b.name}</a>{i < g.top.length - 1 && ','}</span></>)}</> : 'AI 절반 이상이 꼽은 브랜드가 없어요. 답이 갈리는 품목이에요.'}</span>
         <span class="muted small">{priceLabel(g)}. <a href={genrankCategoryUrl(g.key)}>GenRank 순위</a></span>
       </li>
     ))}

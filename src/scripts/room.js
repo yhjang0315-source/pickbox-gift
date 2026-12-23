@@ -184,7 +184,7 @@ async function load(focus) {
     x.hidden = x.dataset.aud !== a.key;
   });
   // 출산·백일·돌 선물이면 큰 아이 묶음은 보이지 않는다
-  const tooOld = a.key === 'kid' ? { birth: [10, 11], d100: [10, 11], dol: [11] }[info.occ] || [] : [];
+  const tooOld = a.key === 'kid' ? { birth: [10, 11], d100: [10, 11], dol: [10, 11] }[info.occ] || [] : [];
   tooOld.forEach((i) => {
     $(`cg${i}`).hidden = true;
     document.querySelector(`.tabs a[data-t="${i}"]`).hidden = true;
@@ -381,7 +381,7 @@ function whyText(rank, n, cnt, lost) {
   if (rank === 0) return '내가 가장 먼저 누른 단서예요.';
   // 무엇이 누구에게 갔는지는 서로 비밀이라, 겹쳐서 빠졌다는 것까지만 말한다
   if (lost) return '내가 누른 단서예요. 더 먼저 누른 것도 있지만, 모두의 선물이 겹치지 않게 나누면서 이걸 맡았어요.';
-  if (lost === null) return '내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 이걸로 정했어요.'; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
+  if (lost === null) return `내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${free.length > 1 ? ` 내가 누른 것끼리 견주면 1위 이름이 24번 중 ${free.map((k) => `${esc(byKey[k].label)} ${byKey[k].brands[0].hits}번`).join(', ')} 나왔어요.` : ''}`; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
   const over = free.find((k) => mine.indexOf(k) < rank);
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   const by = {
@@ -444,7 +444,7 @@ async function sendFamImage() {
   const blob = await drawResult({
     head: `선물 ${o.mates.length}개, 안 겹쳐요`,
     sub: `${info.title}, 각자 하나씩 몰래 맡았어요`,
-    note: o.spare ? `처음 누른 대로 샀다면 ${o.spare}개가 겹칠 뻔했어요` : '',
+    note: [o.spare ? `처음 누른 대로 샀다면 ${o.spare}개가 겹칠 뻔` : '', o.effect ? `AI 답으로 바뀐 사람 ${o.effect}명` : ''].filter(Boolean).join(', '),
     rows: o.mates.map((m) => ({ name: m.nickname, state: m.bought ? '✓ 샀어요' : '준비 중' })),
     img: '/gifts/gift.webp',
     site: `pickbox · ${location.host}`,
@@ -562,7 +562,7 @@ async function showMine() {
           $('poolbox').innerHTML =
             `<div class="pool">${x.img}<p><strong>${nOf(o.pool.n)}이 눈치챈 ${esc(x.label)}, 이번엔 아무도 못 맡았어요</strong>“${esc(x.text)}”는 대략 ${won(x.min)}원부터라 예산에 맞는 사람이 없었어요. ${o.mates.length}명이 모으면 한 사람에 ${won(each)}원쯤부터예요. 이 단서를 누른 사람에게만 보여요.</p></div>`;
         }
-        if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
+        if (n > 1) $('votes').textContent = n === info.count ? '나 말고도 눈치챈 사람이 있어요 ' : `${info.count}명 중 ${n}명이 눈치챘어요 `;
         if (!n) {
           $('ctext').textContent = '';
           $('cardline').textContent = `“${SPARE_CARD}”`;

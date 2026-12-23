@@ -18,10 +18,12 @@ const who = () => custom || form.who.value;
 const audNow = () => form.querySelector<HTMLInputElement>('input[name=who]:checked')!.dataset.aud!;
 const audOf = (k: string) => (k[0] === 'f' ? 'friend' : k[0] === 'k' ? 'kid' : 'parents');
 /** 출산·백일·돌 선물이면 큰 아이 묶음은 보이지 않는다(방과 같은 규칙) */
-const TOO_OLD: Record<string, number[]> = { birth: [10, 11], d100: [10, 11], dol: [11] };
-/** 고른 사람의 단서표만 보인다. 묶음이 바뀌면 다른 표에서 누른 것은 버린다 */
+const TOO_OLD: Record<string, number[]> = { birth: [10, 11], d100: [10, 11], dol: [10, 11] };
+const kept: Record<string, string[]> = {};
+/** 고른 사람의 단서표만 보인다. 묶음이 바뀌면 다른 표에서 누른 것은 따로 둔다 */
 function table() {
   const a = audNow(), old = a === 'kid' ? TOO_OLD[when.get().o?.key ?? ''] ?? [] : [];
+  if (order.length && audOf(order[0]) !== a) { kept[audOf(order[0])] = order; order = kept[a] ?? []; } // 다른 묶음에 다녀와도 누른 것이 남는다
   order = order.filter((k) => audOf(k) === a && !old.includes(clue(k).gt));
   form.querySelectorAll<HTMLElement>('.tabs [data-aud], .cg[data-aud]').forEach((x) => { x.hidden = x.dataset.aud !== a || old.includes(Number(x.dataset.t ?? x.id.slice(2))); });
 }

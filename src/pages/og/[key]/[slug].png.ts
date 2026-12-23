@@ -10,5 +10,5 @@ export function getStaticPaths() {
 }
 export const GET: APIRoute = async ({ props }) => {
   const png = await renderVerdictPng(props.b, props.name, props.key);
-  return new Response(png, { headers: { 'Content-Type': 'image/png' } });
+  return new Response(png as BodyInit, { headers: { 'Content-Type': 'image/png' } });
 };

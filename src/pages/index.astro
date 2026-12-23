@@ -16,11 +16,11 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
 const by = (k: string) => every.find((c) => c.key === k)!;
 /** 첫 화면은 누구 선물인지에 따라 통째로 바뀐다: 제목, 눌러 볼 모습, 아래 예시 */
 const FACE = [
-  { aud: 'parents', tab: '부모님', h: ['요즘 엄마,', '어떤 모습 보셨어요?'], dup: ['c-ginseng', '홍삼만 세 상자, 이번엔 없게'], lead: '설, 생신, 어버이날 앞두고 각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.',
+  { aud: 'parents', tab: '부모님', h: ['엄마 선물,', '안 겹치게 나눠요'], dup: ['c-ginseng', '홍삼만 세 상자, 이번엔 없게'], lead: '설, 생신, 어버이날 앞두고 각자 눈치챈 걸 몰래 누르면, 부모님 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.',
     keys: ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'], ex: [['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] },
-  { aud: 'friend', tab: '친구·부부·동료', h: ['요즘 그 친구,', '어떤 모습 보셨어요?'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일 앞두고 각자 눈치챈 걸 몰래 누르면, 친구 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.',
+  { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일 앞두고 각자 눈치챈 걸 몰래 누르면, 친구 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요.',
     keys: ['f-plant', 'f-coffee', 'f-robot', 'f-glass', 'f-tumbler'], ex: [['민지', 'f-plant'], ['옆자리 김대리', 'f-coffee'], ['수현', 'f-glass']] },
-  { aud: 'kid', tab: '아이', h: ['요즘 그 아이,', '어떤 모습 보셨어요?'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날 앞두고 각자 눈치챈 걸 몰래 누르면, 아이 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요. 나이나 이름은 묻지 않아요.',
+  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날 앞두고 각자 눈치챈 걸 몰래 누르면, 아이 선물을 한 사람에 하나씩 겹치지 않게 나눠 드려요. 나이나 이름은 묻지 않아요.',
     keys: ['k-magnet', 'k-sound', 'k-all', 'k-wear', 'k-board'], ex: [['큰이모', 'k-sound'], ['막내 삼촌', 'k-clothes'], ['할머니', 'k-all']] },
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
@@ -221,7 +221,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).
   .wall .ct { display: block; font-size: 15px; line-height: 1.4; } .wall .cq { display: inline-block; font-family: var(--display); font-size: 23px; line-height: 1.3; color: var(--ink); } .wall .brands { display: block; font-size: 14px; line-height: 1.5; } .wall .brands a { color: inherit; }
   @media (max-width: 720px) {
     .hero { padding: 0 0 26px; } .hin { grid-template-columns: minmax(0, 1fr); } .say h1 { margin: 10px 0 6px; font-size: 37px; } .say .lead { font-size: 16px; }
-    .cloth { grid-column: 1; grid-row: auto; height: 292px; min-height: 0; } .gicon { width: 188px; height: 188px; margin: -100px 0 0 -94px; } .tout { margin: 0; text-align: center; } .tout strong { font-size: 34px; }
+    .cloth { grid-column: 1; grid-row: auto; height: 216px; min-height: 0; } .gicon { width: 150px; height: 150px; margin: -80px 0 0 -75px; } .tout { margin: 0; text-align: center; } .tout strong { font-size: 34px; }
     .tchips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px; scrollbar-width: none; } .tc { flex: none; } .cta { justify-self: stretch; text-align: center; margin: 16px 0 0; }
     .mixes { grid-template-columns: 1fr; gap: 24px; } .two { grid-template-columns: 1fr; } .two button { max-width: none !important; } .ctas { justify-content: center; } .ctas .cta { flex: 1 1 100%; } 
     .sr { grid-template-columns: 1fr; gap: 8px; } .sr em { padding-left: 16px; }

@@ -15,5 +15,5 @@ export const GET: APIRoute = async ({ props }) => {
   const { c, q, view } = props as any; // 단서와 이어진 질문은 페이지처럼 4주 기준으로
   const top = (view ? view.brands : commonBrands(q)).slice(0, 3).map((x: { name: string; n: number }) => ({ name: x.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), picked: x.n }));
   const png = await renderCategoryPng(view ? pick(view) : catGift(c.key), `“${q.text}”`, top, c.models.length, `${c.name} · AI 여섯 곳에 물었더니`, '답에 넣은 AI');
-  return new Response(png, { headers: { 'Content-Type': 'image/png' } });
+  return new Response(png as BodyInit, { headers: { 'Content-Type': 'image/png' } });
 };
