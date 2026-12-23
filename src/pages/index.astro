@@ -178,6 +178,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).
 </Base>
 
 <style is:global>
+  .endednote:not([hidden]) ~ .hero { margin-top: 16px; }
   .hero { background: var(--stage); margin: -40px calc(50% - 50vw) 0; padding: 20px 0 30px; }
   .hin { max-width: var(--measure); margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 12px; align-content: center; }
   .say, .tout, .tchips, .cta { grid-column: 1; }

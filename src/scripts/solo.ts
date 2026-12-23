@@ -42,9 +42,9 @@ const budget = () => { const r = form.querySelector<HTMLInputElement>('input[nam
 
 const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.key);
 function candidates(): Cand[] {
-  const { lo, hi } = budget(), over = (i: Item) => (hi && i.min >= hi ? 40 : i.max < lo ? 2 : 0), skip = uncommon();
+  const { lo, hi } = budget(), over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? 2 : 0), skip = uncommon();
   const vague = (i: Item) => (i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
-  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, why: season > 0 ? '철이 지나서 뒤로 갔어요' : skip && D.COMMON.includes(k) ? '흔한 선물이라 뒤로 갔어요' : it.max < lo ? '예산보다 가벼워요' : vague(it) ? 'AI 답이 갈려서 뒤로 갔어요' : '', cost: n + 1 - it.ai / 8 + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
+  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, why: season > 0 ? '철이 지나서 뒤로 갔어요' : skip && D.COMMON.includes(k) ? '흔한 선물이라 뒤로 갔어요' : it.max <= lo ? '예산보다 가벼워요' : vague(it) ? 'AI 답이 갈려서 뒤로 갔어요' : '', cost: n + 1 - it.ai / 8 + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
   // 예산 하한의 70%에도 못 미치는 겹친 답은 낱개 뒤로 보낸다
   const mixed = opened().map((it) => { const p = pairOf(it, order)!; return { it, from: [...p], over: over(it) === 40, season: it.on ? -0.75 : 0, cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) }; });
@@ -117,8 +117,8 @@ function result(focus = true) {
     out.innerHTML = '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="again">단서 다시 고르기</button>';
   } else {
     const { it, from } = cur, w = when.get(), { lo, hi } = budget(), mon = month(), rest = all.filter((c) => c !== cur), plan = later(from);
-    const over = cur.over ? ` ${all.every((c) => c.over) ? '누른 모습 중에는 예산에 맞는 후보가 없어요. 다른 분과 나눠 내거나 다른 모습을 더 눌러 보세요.' : '예산보다 비싼 편이에요.'}` : it.max < lo ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.' : '';
-    const time = it.tag ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.` : fitsOcc(it) ? `${w.o!.name} 선물로 특히 어울려요.` : cur.season < 0 && mon ? `${mon}월에 쓰기 좋은 선물이에요.` : cur.season > 0 ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.` : w.o ? `철을 타지 않아서 ${w.o.name}에 선물해도 그대로 좋아요.` : '';
+    const over = cur.over ? ` ${all.every((c) => c.over) ? '누른 모습 중에는 예산에 맞는 후보가 없어요. 다른 분과 나눠 내거나 다른 모습을 더 눌러 보세요.' : '예산보다 비싼 편이에요.'}` : it.max <= lo ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.' : '';
+    const time = it.tag ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.` : fitsOcc(it) ? `${w.o!.name} 선물로 특히 어울려요.` : cur.season < 0 && mon ? `${mon}월에 쓰기 좋은 선물이에요.` : cur.season > 0 ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.` : w.o && !D.SEASON[it.key] && !it.on ? `철을 타지 않아서 ${w.o.name}에 선물해도 그대로 좋아요.` : '';
     const plainOnly = uncommon() && D.COMMON.includes(it.key) && cur === all[0] ? (order.length > 1 ? ' 흔한 선물이지만, 함께 누른 다른 모습은 예산이나 때에 덜 맞아 이걸 먼저 보여 드려요.' : ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.') : '';
     // 겹친 답이 없으면 까닭과, 누른 것과 만나는 조각 하나를 알려 준다
     const near = uncommon() && from.length === 1 && !opened().length && order.length < 5 ? D.mixes.filter((m) => fits(m)).flatMap((m) => m.pairs!.map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) }))).filter((x) => x.have && x.add).sort((a, b) => order.indexOf(a.have!) - order.indexOf(b.have!))[0] : undefined;

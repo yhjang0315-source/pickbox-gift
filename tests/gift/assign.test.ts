@@ -92,6 +92,9 @@ describe('pb_assign을 실제로 실행', () => {
     await f.assign(); expect((await f.rows()).map((x) => x.pick)).not.toContain('f-robot');
     for (const t of f.tokens) { const o = await one('public.pb_mates($1, $2)', [f.id, t]); expect(o.pool).toEqual({ key: 'f-robot', n: 3 }); expect(o.lost).toBeNull(); }
     expect((await one('public.pb_mates($1, $2)', [f.id, f.owner])).pool).toBeNull();
+    // 누른 사람 가운데 한 명이라도 예산이 되면 "예산에 맞는 사람이 없었다"고 하지 않는다
+    const h = await room([['사위', ['c-hike', 'c-warm', 'c-coffee'], 50000, 100000], ['막내', ['c-hike', 'c-ginseng', 'c-neck'], 30000, 50000], ['큰딸', ['c-hike', 'c-ginseng', 'c-warm', 'c-quilt'], 100000, 200000]]);
+    await h.assign(); for (const t of h.tokens) expect((await one('public.pb_mates($1, $2)', [h.id, t])).pool?.key).not.toBe('c-hike');
     const one1 = await room([['혼자', ['c-tea', 'c-herb', 'c-wine'], 0, 50000]]); await expect(one1.assign()).rejects.toThrow('need two');
   });
   it('초대받은 사람만 들어오고, 초대장 하나로 한 사람만 들어온다', async () => {

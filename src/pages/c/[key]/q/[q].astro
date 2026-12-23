@@ -43,7 +43,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   )}
   {!view && near.length > 0 && (
     <section>
-      <h2>이런 모습을 보셨다면</h2>
+      <h2>{c.name}, 이런 모습으로도 고를 수 있어요</h2>
       <ul class="cpatch soft">{near.map((v) => <li class={`g${gi(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>“{v.text}”</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>)}</ul>
     </section>
   )}
