@@ -123,13 +123,15 @@ const NOT_NAMES = new Set(['아이허브', '쿠팡 곰곰', 'Lipton', '스타벅
 const SAME: Record<string, string> = {
   '머렐 모압3 GTX': '머렐 모압 3', '머렐 모압 3 미드 고어텍스': '머렐 모압 3', '휴플러스 2세대 Cordzero-750': '휴플러스 코드제로 750', '스파알 포터블 목 어깨 마사지기': '스파알 포터블 목어깨 마사지기',
   '쿠쿠 18L 오븐형 에어프라이어 CAFO-C1810EDG': '쿠쿠 18L 오븐형 에어프라이어', '쿠쿠 18L 오븐형': '쿠쿠 18L 오븐형 에어프라이어', '필립스 3000 시리즈 NA342/00 7.2L 에어프라이어': '필립스 NA342/00', '필립스 7.2L': '필립스 NA342/00',
-  'LG 퓨리케어 360˚ 공기청정기 Hit AS186HWWA': 'LG 퓨리케어 360° Hit', 'LG 휘센': 'LG전자', '위닉스 뽀송 제습기 제품군': '위닉스', '풀리오 목 어깨 마사지기 V3': '풀리오 목 어깨 두드림 마사지기 V3', '풀리오 목 어깨 두드림 마사지기 V3 선물세트 쇼핑백 M': '풀리오 목 어깨 두드림 마사지기 V3', '뽀송': '위닉스',
+  'LG 퓨리케어 360˚ 공기청정기 Hit AS186HWWA': 'LG 퓨리케어 360° Hit', 'LG 휘센': 'LG전자', '위닉스 뽀송 제습기 제품군': '위닉스', '위닉스 뽀송 제습기': '위닉스', '송월타올': '송월타월', '트리에 수면안대 프리미엄, 트리에 3D 수면 안대': '트리에 수면안대', '풀리오 목 어깨 마사지기 V3': '풀리오 목 어깨 두드림 마사지기 V3', '풀리오 목 어깨 두드림 마사지기 V3 선물세트 쇼핑백 M': '풀리오 목 어깨 두드림 마사지기 V3', '뽀송': '위닉스',
   '문배술 40도 특1호 세트': '문배술', '문배술 40도': '문배술', '문배술 세트': '문배술', '문배주': '문배술', '복순도가 손막걸리 3병 세트': '복순도가 손막걸리 선물 세트', '한산소곡주 선물세트': '한산소곡주',
   '멜킨스포츠 어썸 미니 마사지건': '멜킨 어썸 미니', '오희': '오희 스파클링 막걸리', '롯데호텔 해온': '해온', '농협홍삼 한삼인': '한삼인', '린트 엑설런스 85% ~ 90%': '린트 엑설런스 85%', '비바니 유기농 카카오 99% 다크 초콜릿': '비바니 99%',
   '플레르 드 뽀': '딥티크 플레르 드 뽀', '제니퍼로페즈 글로우 바이 제이로 오 드 뚜왈렛': '글로우 바이 제이로', '조 말론 우드 세이지 & 씨 솔트': '조 말론 우드 세이지 앤 씨 솔트', '조말론 – 라임 바질 앤 맨다린': '조 말론 라임 바질 앤 만다린', '조 말론 런던 - 라임 바질 앤 만다린': '조 말론 라임 바질 앤 만다린',
   '맥심 모카골드': '맥심 모카골드 마일드', '동서식품 - 맥심 카누 다크': '카누 다크 로스트', '이디야 비니스트 아메리카노': '이디야 비니스트 오리지널 아메리카노',
 };
-export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t; return SAME[u] ?? u; };
+export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t; return (SAME[u] ?? u).replace(/\s+[-–]\s+/g, ' '); };
+/** 이름 앞 두 글자로 같은 회사인지 어림한다 */
+const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
@@ -161,13 +163,14 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     const list = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
       .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko'));
     const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.slice(0, 4);
-    // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 1위와 같은 회사, 회사마다 두 번째 것은 뺀다.
-    const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase(), few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set([maker(brands[0].name)]);
+    // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 더 자주 나온 이름과 같은 회사, 회사마다 두 번째 것은 뺀다.
+    const few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set(list.filter((b) => b.hits > few).map((b) => maker(b.name)));
     const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits >= RARE_MIN && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
     // 견줘 볼 둘: 1위보다 다른 이름을 더 자주 답한 AI가 있으면, 그런 AI가 가장 많은 이름 하나를 고른다
     const topPer = by.get(brands[0].name)!.per, models = Object.keys(d.trials);
     const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) > (topPer[m] ?? 0)).map((m) => shortModelName(m, m));
-    const r = list.slice(1).map((b) => ({ b, fans: fansOf(b.name) })).filter((x) => x.fans.length).sort((x, y) => y.fans.length - x.fans.length || y.b.hits - x.b.hits)[0];
+    const r = list.slice(1).map((b) => ({ b, fans: fansOf(b.name) })).filter((x) => x.fans.length)  // 다른 회사 이름을 먼저 견준다
+      .sort((x, y) => Number(maker(x.b.name) === maker(brands[0].name)) - Number(maker(y.b.name) === maker(brands[0].name)) || y.fans.length - x.fans.length || y.b.hits - x.b.hits)[0];
     // 가장 최근 주에도 같은 이름을 답한 AI 수
     const ok = q.answers.filter((a) => a.status !== 'failed'), recent = ok.filter((a) => a.brands.some((x) => clean(x.name) === brands[0].name)).length;
     const duel: Duel = { recent, asked: ok.length, top: brands[0], steady: models.filter((m) => topPer[m] === d.trials[m]).length, ai: models.length, rival: r?.b, fans: r?.fans ?? [] };
@@ -183,10 +186,10 @@ export function duelHtml({ duel: x, tries }: ClueView): string {
 }
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
-export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
+export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
-  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)예요.</p></div>`; }
+  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
   const x = c.duel, why = `4주 동안 ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   const weak = x.top.hits < c.tries / 3 ? ' 답이 많이 갈려서 꼭 이 이름이 아니어도 괜찮아요.' : '';
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong>${nameLink(x.top)}</strong><p>${why}${weak} ${rivalLine(c)}</p></div>`;

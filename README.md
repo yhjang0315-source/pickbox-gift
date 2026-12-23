@@ -19,9 +19,11 @@
 
 ## 바로 실행하기 (키 없이)
 
-저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 선물방은 기본값으로 운영 중인 Supabase를 씁니다.
+저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 선물방은 기본값으로 운영 중인 Supabase를 쓰니, 시험 삼아 만든 방은 방장 메뉴에서 지워 주세요. 따로 시험하려면 아래처럼 내 Supabase를 연결합니다.
 
 ```bash
+git clone https://github.com/yhjang0315-source/ai-hapui.git
+cd ai-hapui
 npm ci
 npm test          # 단위 테스트, 메모리 Postgres로 실제 나누기, 빌드 검사(약 2분)
 npm run build     # dist/ 에 정적 사이트(약 750쪽: 선물 품목 16개, 브랜드, 질문별 페이지) 생성

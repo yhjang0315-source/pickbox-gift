@@ -35,10 +35,10 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline:
     <li class={`g${CLUE_GROUPS.indexOf(v.group)}`}><i set:html={giftImg(picOf(v))} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><span>이 질문에 <a href={`/c/${c.key}/q/${v.q}`}>{v.tries}번 중 {hits}번</a> 나온 이름이에요. 대략 {v.min / 10000}만~{v.max / 10000}만원.</span>{v.brands.filter((x) => x.slug !== b.slug).length > 0 && <span>견줘 볼 이름: {v.brands.filter((x) => x.slug !== b.slug).slice(0, 2).map((x, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(x.slug)}>{x.name}</a></>)}</span>}<a class="do" href={`/solo#k=${keysOf(v).join(',')}`}>이 모습으로 고르기</a></div></li>))}</ul>}
   {seen.length === 0 && near.length > 0 && <><h2>{c.name}, 이런 모습을 보셨다면</h2><ul class="cpatch soft">{near.map((v) => (
     <li class={`g${CLUE_GROUPS.indexOf(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>))}</ul></>}
+  <details class="all"><summary><h2>AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽은 이름, AI별 숫자 보기</h2></summary>
   {pickedNames.length === b.activeModels
     ? <p class="lead">AI {b.activeModels}곳이 모두 꼽았어요.</p>
     : <p class="lead">AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽았어요. 꼽은 AI: {pickedNames.join(', ')}<br />꼽지 않은 AI: {missed.join(', ')}</p>}
-  <details class="all"><summary><h2>AI별 숫자 보기</h2></summary>
   <div class="scroll"><table class="pk">
     <thead><tr><th scope="col">AI</th><th scope="col">꼽음</th><th scope="col">언급률</th><th scope="col">언급/답변</th><th scope="col">그 AI 안 순위</th></tr></thead>
     <tbody>{b.picks.map((p) => (
