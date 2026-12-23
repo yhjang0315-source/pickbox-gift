@@ -1,67 +1,43 @@
 // 선물방 화면. 방의 상태는 서버(supabase의 pb_* 함수)에만 있고, 여기서는 받아서 그리기만 한다.
 import { mountBojagi } from './bojagi';
 import { drawResult } from './room-image.js';
-const { SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS, AUDS, OCC_FIT, SPARE_CARD } = JSON.parse(
+const { SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS } = JSON.parse(
   document.getElementById('roomdata').textContent,
 );
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 예시 방(?demo=1): 서버에 묻지 않고 가상의 세 사람의 결과를 같은 화면으로 보여 준다
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
-const demo = {
-  room: {
-    title: '엄마 선물',
-    status: 'done',
-    count: 3,
-    expected: 3,
-    occ: 'seollal',
-    day: OCCASIONS[0].dates.find((d) => d >= new Date().toISOString().slice(0, 10)),
-  },
-  bought: false,
-  plain: 'c-hike',
-  sets: [
-    ['c-hike', 'c-warm', 'c-neck'],
-    ['c-neck', 'c-ginseng', 'c-coffee'],
-    ['c-neck', 'c-coffee', 'c-tea'],
-  ],
-  who: [
-    ['큰딸', 'c-warm'],
-    ['둘째 사위', 'c-neck'],
-    ['막내', 'c-coffee'],
-  ],
-};
+const demoOf = new URLSearchParams(location.search).get('aud');
+const demo = DEMOS.find((x) => x.aud === demoOf) || DEMOS[0]; // 실제 나누기 함수로 미리 나눠 둔 결과(tests/gift/demo.test.ts)
+let demoI = 0; // 지금 누구의 화면인지
 const demoRpc = (fn, body) => {
-  const n = {};
-  demo.sets.flat().forEach((k) => {
-    n[k] = (n[k] || 0) + 1;
-  });
-  if (fn === 'pb_room_info') return demo.room;
-  if (fn === 'pb_me')
-    return {
-      status: 'done',
-      nickname: '큰딸',
-      ranking: demo.sets[0],
-      pick: 'c-warm',
-      plain: demo.plain,
-      lo: 200000,
-      hi: 500000,
-      bought: demo.bought,
-    };
-  if (fn === 'pb_mates')
-    return {
-      mates: demo.who.map(([nickname], i) => ({ nickname, bought: i === 0 ? demo.bought : i === 1 })),
-      effect: 1,
-      spare: 1,
-      votes: n['c-warm'],
-      lost: false,
-      mine: Object.fromEntries(demo.sets[0].map((k) => [k, n[k]])),
-    };
+  const p = demo.people[demoI];
+  if (fn === 'pb_room_info') {
+    const dates = OCCASIONS.find((o) => o.key === demo.occ).dates || [];
+    return { title: demo.title, status: 'done', count: 3, expected: 3, aud: demo.aud, occ: demo.occ, day: dates.find((x) => x >= new Date().toISOString().slice(0, 10)) };
+  }
+  if (fn === 'pb_me') return { ...p.me };
+  if (fn === 'pb_mates') return { ...p.mates, mates: demo.people.map((x) => ({ nickname: x.me.nickname, bought: x.me.bought })) };
   if (fn === 'pb_set_bought') {
-    demo.bought = body.p_b;
+    p.me.bought = body.p_b;
     return true;
   }
   return null;
 };
+const drawDemo = () => {
+  $('demowho').innerHTML = demo.people.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${i === demoI}">${esc(p.me.nickname)}</button>`).join('');
+  $('demoother').innerHTML = DEMOS.filter((x) => x !== demo)
+    .map((x) => `<a href="/r?demo=1&aud=${x.aud}">${esc(x.title)} 예시</a>`)
+    .join(' ');
+};
+if (DEMO)
+  $('demowho').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    demoI = Number(b.dataset.i);
+    load().then(() => document.querySelector(`#demowho [data-i="${demoI}"]`).focus({ preventScroll: true }));
+  });
 const rpc = async (fn, body) => {
   if (DEMO) return demoRpc(fn, body);
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -196,6 +172,7 @@ async function load(focus) {
   let got = null; // 새로 읽는 동안에는 지난 기록을 그대로 둔다(잠깐 '안 고른 사람'으로 보이지 않게)
   let meErr = false;
   $('demobar').hidden = !DEMO;
+  if (DEMO) drawDemo();
   if (token) {
     try {
       got = await rpc('pb_me', { p_room: room, p_token: token });
@@ -244,6 +221,7 @@ async function load(focus) {
   $('ownrow').hidden = !$('ownernew').hidden; // 저장 안내가 떠 있으면 같은 버튼을 두 번 보이지 않는다
   $('assignwrap').hidden = !open || info.count < 2; // 나눌 수 있을 때만 보인다
   $('donewrap').hidden = open || !owner;
+  document.querySelector('#ownmore summary').textContent = open ? '방장 링크 복사, 방 파하기' : '방장 링크 복사';
   $('del').parentElement.hidden = !open; // 나눈 뒤에는 위의 '방 파하기' 하나만
   $('assign').disabled = info.count < 2;
   $('assignhint').innerHTML = open && info.count < 2 ? '두 사람 이상 고르면 여기에 “지금 나누기”가 나와요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.' : '';
@@ -398,7 +376,10 @@ function whyText(rank, n, cnt, lost) {
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   // 셋 이하인 방에서는 남이 무엇을 눌렀는지 짐작되는 말은 빼고, 내 예산에서 온 까닭만 짚는다
   const own = light(over) && !light(me.pick) ? ` 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이에요.` : '';
-  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${own}`;
+  const hit = (x) => `${esc(x.lead)}, 24번 중 ${x.brands[0].hits}번`;
+  // 내가 누른 두 단서끼리만 견주므로 남이 무엇을 눌렀는지는 드러나지 않는다
+  const clearer = !own && g.ai > byKey[over].ai && g.brands[0].hits > byKey[over].brands[0].hits ? ` 먼저 누른 ${q(over)}는 ${hit(byKey[over])}, 이쪽은 ${hit(g)}이라 AI 답도 이쪽이 더 또렷했어요.` : '';
+  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${own}${clearer}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (g.ai - byKey[over].ai) / 4,
@@ -412,7 +393,6 @@ function whyText(rank, n, cnt, lost) {
   if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 사람이 눈치채서 이걸로 정했어요.`;
   if (me.plain && me.plain === me.pick)
     return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 여럿이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
-  const hit = (x) => `${esc(x.lead)} 24번 중 ${x.brands[0].hits}번`;
   return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
 }
 // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
@@ -445,7 +425,7 @@ async function family() {
     nb = mates.filter((m) => m.bought).length;
   if ($('saved'))
     $('saved').innerHTML = spare
-      ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 첫 번째 단서대로 샀다면 ${mates.length > 3 ? `선물 ${spare}개가` : '선물이'} 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>`
+      ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 예산 안에서 첫 단서대로 샀다면 ${mates.length > 3 ? `선물 ${spare}개가` : '선물이'} 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>`
       : '';
   return `<h3>함께 준비한 사람들</h3>
     <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답을 각자 살 이름을 좁히는 데 썼어요.' : ''}</p>
@@ -459,7 +439,7 @@ async function sendFamImage() {
   const blob = await drawResult({
     head: `선물 ${o.mates.length}개, 안 겹쳐요`,
     sub: `${info.title}, 각자 하나씩 몰래 맡았어요`,
-    note: [o.spare ? `처음 누른 대로 샀다면 ${o.mates.length > 3 ? `${o.spare}개가 ` : ''}겹칠 뻔` : '', o.effect ? `AI 답으로 바뀐 사람 ${o.effect}명` : ''].filter(Boolean).join(', '),
+    note: [o.spare ? `첫 단서대로 샀다면 ${o.mates.length > 3 ? `${o.spare}개가 ` : ''}겹칠 뻔` : '', o.effect ? `AI 답으로 바뀐 사람 ${o.effect}명` : ''].filter(Boolean).join(', '),
     rows: o.mates.map((m) => ({ name: m.nickname, state: m.bought ? '✓ 샀어요' : '준비 중' })),
     img: '/gifts/gift.webp',
     site: `pickbox · ${location.host}`,

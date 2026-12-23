@@ -1,0 +1,401 @@
+[
+ {
+  "aud": "parents",
+  "occ": "seollal",
+  "title": "엄마 선물",
+  "people": [
+   {
+    "me": {
+     "nickname": "큰딸",
+     "ranking": [
+      "c-hike",
+      "c-warm",
+      "c-neck"
+     ],
+     "lo": 200000,
+     "hi": 500000,
+     "status": "done",
+     "pick": "c-warm",
+     "plain": "c-hike",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "큰딸",
+       "bought": false
+      },
+      {
+       "nickname": "둘째 사위",
+       "bought": false
+      },
+      {
+       "nickname": "막내",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "c-hike": 1,
+      "c-warm": 1,
+      "c-neck": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   },
+   {
+    "me": {
+     "nickname": "둘째 사위",
+     "ranking": [
+      "c-neck",
+      "c-ginseng",
+      "c-coffee"
+     ],
+     "lo": 100000,
+     "hi": 200000,
+     "status": "done",
+     "pick": "c-ginseng",
+     "plain": "c-ginseng",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "큰딸",
+       "bought": false
+      },
+      {
+       "nickname": "둘째 사위",
+       "bought": false
+      },
+      {
+       "nickname": "막내",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "c-neck": 1,
+      "c-ginseng": 1,
+      "c-coffee": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   },
+   {
+    "me": {
+     "nickname": "막내",
+     "ranking": [
+      "c-neck",
+      "c-coffee",
+      "c-tea"
+     ],
+     "lo": 50000,
+     "hi": 100000,
+     "status": "done",
+     "pick": "c-neck",
+     "plain": "c-neck",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "큰딸",
+       "bought": false
+      },
+      {
+       "nickname": "둘째 사위",
+       "bought": false
+      },
+      {
+       "nickname": "막내",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "c-neck": 1,
+      "c-coffee": 1,
+      "c-tea": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   }
+  ]
+ },
+ {
+  "aud": "friend",
+  "occ": "house",
+  "title": "친구 선물",
+  "people": [
+   {
+    "me": {
+     "nickname": "민지",
+     "ranking": [
+      "f-paper",
+      "f-decor",
+      "f-glass"
+     ],
+     "lo": 50000,
+     "hi": 100000,
+     "status": "done",
+     "pick": "f-glass",
+     "plain": "f-decor",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "민지",
+       "bought": false
+      },
+      {
+       "nickname": "수현",
+       "bought": false
+      },
+      {
+       "nickname": "지훈",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "f-paper": 1,
+      "f-decor": 1,
+      "f-glass": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   },
+   {
+    "me": {
+     "nickname": "수현",
+     "ranking": [
+      "f-paper",
+      "f-plant",
+      "f-pot"
+     ],
+     "lo": 50000,
+     "hi": 100000,
+     "status": "done",
+     "pick": "f-plant",
+     "plain": "f-plant",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "민지",
+       "bought": false
+      },
+      {
+       "nickname": "수현",
+       "bought": false
+      },
+      {
+       "nickname": "지훈",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "f-paper": 1,
+      "f-plant": 1,
+      "f-pot": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   },
+   {
+    "me": {
+     "nickname": "지훈",
+     "ranking": [
+      "f-whisky",
+      "f-pot",
+      "f-towel"
+     ],
+     "lo": 30000,
+     "hi": 50000,
+     "status": "done",
+     "pick": "f-towel",
+     "plain": "f-towel",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "민지",
+       "bought": false
+      },
+      {
+       "nickname": "수현",
+       "bought": false
+      },
+      {
+       "nickname": "지훈",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "f-whisky": 1,
+      "f-pot": 1,
+      "f-towel": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   }
+  ]
+ },
+ {
+  "aud": "kid",
+  "occ": "xmas",
+  "title": "조카 선물",
+  "people": [
+   {
+    "me": {
+     "nickname": "이모",
+     "ranking": [
+      "k-clothes",
+      "k-block",
+      "k-magnet"
+     ],
+     "lo": 30000,
+     "hi": 50000,
+     "status": "done",
+     "pick": "k-magnet",
+     "plain": "k-block",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "이모",
+       "bought": false
+      },
+      {
+       "nickname": "삼촌",
+       "bought": false
+      },
+      {
+       "nickname": "고모",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "k-clothes": 1,
+      "k-block": 1,
+      "k-magnet": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   },
+   {
+    "me": {
+     "nickname": "삼촌",
+     "ranking": [
+      "k-clothes",
+      "k-sound",
+      "k-all"
+     ],
+     "lo": 30000,
+     "hi": 50000,
+     "status": "done",
+     "pick": "k-sound",
+     "plain": "k-sound",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "이모",
+       "bought": false
+      },
+      {
+       "nickname": "삼촌",
+       "bought": false
+      },
+      {
+       "nickname": "고모",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "k-clothes": 1,
+      "k-sound": 1,
+      "k-all": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   },
+   {
+    "me": {
+     "nickname": "고모",
+     "ranking": [
+      "k-wear",
+      "k-clothes",
+      "k-doll"
+     ],
+     "lo": 100000,
+     "hi": 200000,
+     "status": "done",
+     "pick": "k-clothes",
+     "plain": "k-clothes",
+     "bought": false
+    },
+    "mates": {
+     "mates": [
+      {
+       "nickname": "이모",
+       "bought": false
+      },
+      {
+       "nickname": "삼촌",
+       "bought": false
+      },
+      {
+       "nickname": "고모",
+       "bought": false
+      }
+     ],
+     "effect": 1,
+     "spare": 1,
+     "votes": 1,
+     "mine": {
+      "k-wear": 1,
+      "k-clothes": 1,
+      "k-doll": 1
+     },
+     "lost": null,
+     "pool": null
+    }
+   }
+  ]
+ }
+]

@@ -219,7 +219,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits >= RARE_MIN && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
     // 견줘 볼 둘: 1위보다 다른 이름을 더 자주 답한 AI가 있으면, 그런 AI가 가장 많은 이름 하나를 고른다
     const topPer = by.get(brands[0].name)!.per, models = Object.keys(d.trials);
-    const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) > (topPer[m] ?? 0)).map((m) => shortModelName(m, m));
+    const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) >= (topPer[m] ?? 0) + 2).map((m) => shortModelName(m, m));
     const r = list.slice(1).map((b) => ({ b, fans: fansOf(b.name) })).filter((x) => x.fans.length)  // 다른 회사 이름을 먼저 견준다
       .sort((x, y) => Number(maker(x.b.name) === maker(brands[0].name)) - Number(maker(y.b.name) === maker(brands[0].name)) || y.fans.length - x.fans.length || y.b.hits - x.b.hits)[0];
     // 가장 최근 주에도 같은 이름을 답한 AI 수
@@ -232,7 +232,7 @@ const escHtml = (s: string) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<':
 export function duelHtml({ duel: x, tries }: ClueView): string {
   const link = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
   const weekly = x.steady ? `AI ${x.ai}곳 중 ${x.steady}곳이 4주 내내 답했어요` : '4주 내내 답한 AI는 없어요';
-  if (!x.rival) return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 더 자주 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
+  if (!x.rival) return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 두 번 이상 더 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
   return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 이 둘을 견줘 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 이쪽이 더 자주 나왔어요.</span></li></ul></div>`;
 }
 /** Do Hyeon 글꼴에는 한글 2,350자만 있다. 없는 글자(프릳츠의 "릳" 등)가 섞이면 이름 전체를 본문 글꼴로 */
@@ -240,7 +240,7 @@ const KS = new Set([...Array(25)].flatMap((_, r) => [...new TextDecoder('euc-kr'
 export const rareGlyph = (t: string) => ([...t].some((ch) => ch >= '가' && ch <= '힣' && !KS.has(ch)) ? ' class="pf"' : '');
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
-export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
+export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `다른 이름을 두 번 이상 더 답한 AI는 없었어요.`;
 /** 결과에서 권하는 이름. 답이 갈리면(1위가 3분의 1 이하) 회사가 다른 셋, 공동 1위면 그 이름들, 아니면 하나 */
 export function pickList(c: ClueView) {
   const top = ties(c), each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i);

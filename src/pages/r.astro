@@ -2,11 +2,14 @@
 import Base from '../layouts/Base.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/genrank/load';
+import { weekRange } from '../lib/genrank/period';
 import { GIFTS } from '../lib/gift/gifts';
 import { pickList, buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueStrength, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
 import { giftImg } from '../lib/gift/icons';
+import DEMOS from '../lib/gift/demo.json';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
+const win = loadAll()[0].consensus.window, period = weekRange(win.from_week, win.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 // 위쪽 목록에 이미 나온 이름은 덜 흔한 답에서 뺀다
 const fresh = (c: ClueView) => c.rare.filter((b) => !c.brands.some((x) => x.slug === b.slug));
@@ -22,7 +25,7 @@ const BUDGETS = [
   { label: '50만 원 이상', lo: 500000, hi: null },
 ];
 ---
-<Base title="선물방" description="함께 준비하는 사람끼리 선물이 겹치지 않게 각자 몰래 고르는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
+<Base title="선물방" period={period} description="함께 준비하는 사람끼리 선물이 겹치지 않게 각자 몰래 고르는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
   <div id="loading" class="muted">방을 여는 중…</div>
 
   <section id="gone" hidden>
@@ -41,7 +44,11 @@ const BUDGETS = [
     <h1 id="title" tabindex="-1"></h1>
     <p id="when" class="when" hidden></p>
     <p id="status" class="status" aria-live="polite"></p>
-    <p id="demobar" class="notice" hidden>꾸며 낸 세 사람의 예시예요. 지금 큰딸의 화면을 보고 있어요. AI 답과 횟수는 실제 GenRank.com 기록이에요. <a href="/">선물방 만들기</a></p>
+    <div id="demobar" class="notice" hidden>
+      <p><strong>세 사람의 화면을 바꿔 가며 보세요.</strong> 사람은 꾸며 냈지만, 나눈 결과와 AI 답은 실제예요. 진짜 방에서는 자기 화면만 보여요.</p>
+      <div id="demowho" class="demowho" role="group" aria-label="누구의 화면을 볼까요?"></div>
+      <p class="small demoo"><span id="demoother"></span> <a href="/">선물방 만들기</a></p>
+    </div>
 
     <!-- 방 만든 사람(방장): 처음 한 번 저장 안내, 나눈 뒤 알리기, 메뉴 -->
     <div id="ownernew" class="notice" hidden>
@@ -155,6 +162,6 @@ const BUDGETS = [
     </div>
   </section>
 
-  <script type="application/json" id="roomdata" set:html={JSON.stringify({ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD }).replace(/</g, '\\u003c')} />
+  <script type="application/json" id="roomdata" set:html={JSON.stringify({ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS }).replace(/</g, '\\u003c')} />
   <script>import '../scripts/room.js';</script>
 </Base>
