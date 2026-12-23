@@ -360,7 +360,7 @@ function askBlock(g) {
     ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
     ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section></details>
-    <div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드에 적는다면</strong><span id="cardline">“${esc(g.card)}”</span></div></div>`;
+    <div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드에 적는다면</strong><span id="cardline">“${esc(cardOf(g))}”</span></div></div>`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
@@ -385,7 +385,7 @@ function whyText(rank, n, cnt, lost) {
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   const by = {
     votes: n - (cnt[over] || 0),
-    ai: (g.ai - byKey[over].ai) / 8,
+    ai: (g.ai - byKey[over].ai) / 4,
     budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0),
     time: fitOf(over) - fitOf(me.pick),
   };
@@ -410,6 +410,11 @@ function myBars() {
       return `<li class="${k === me.pick ? 'on' : ''}"><span class="mb-l">${esc(x.label)}${k === me.pick ? ' <b>내 담당</b>' : ''}</span><span class="mb-b"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span><span class="mb-n">${esc(top.name)} ${x.tries}번 중 ${top.hits}번</span></li>`;
     })
     .join('')}</ol><p class="small muted">누른 순서대로예요. 막대가 길수록 AI 여섯 곳의 답이 한 이름으로 모였다는 뜻이고, 나눌 때 그만큼 앞세워요(<a href="/about">기준</a>).</p></div>`;
+}
+// 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
+function cardOf(g) {
+  if (!/새집|새 집|집들이/.test(g.card) || ['house', 'wed'].includes(info.occ)) return g.card;
+  return '매일 쓰는 거라 좋은 걸로 골랐어요.';
 }
 function plainText() {
   if (!me.plain || me.plain === me.pick) return ''; // 그대로면 '어떻게 나눴는지'에만 적는다
@@ -489,7 +494,7 @@ async function showMine() {
   if (me.status === 'open') {
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>나누기를 기다리는 중이에요</h2>
-      <p>방장이 나누면 받은 링크를 다시 눌러 확인해 주세요.</p>
+      <p>방장이 나누면 이 화면을 다시 열어 확인해 주세요. 초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
@@ -791,6 +796,7 @@ $('share').addEventListener('click', async () => {
 const inviteLink = (t) => `${link}#i=${t}`;
 const refresh = () => ($('join').hidden ? load(false) : drawInvites()); // 고르는 중이면 고르던 칸은 그대로 둔다
 async function drawInvites() {
+  if (/같은 이름이 이미/.test($('invmsg').textContent) && !$('invname').value) $('invmsg').textContent = '';
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
   if (!list) {
     $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.';
