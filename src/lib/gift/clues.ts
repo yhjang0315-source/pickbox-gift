@@ -246,7 +246,8 @@ export function pickHtml(c: ClueView, rare = false): string {
   if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong${rareGlyph(b.name)}>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
   const x = c.duel, why = `4주 동안 ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
-  if (x.top.hits < c.tries / 3 && c.brands.length > 1) return `<div class="pickone many"><span>AI 답이 갈려요. 이 중에서 골라 보세요</span><ul>${c.brands.slice(0, 3).map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
+  const each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i), three = (each.length > 1 ? each : c.brands).slice(0, 3); // 같은 회사는 하나만
+  if (x.top.hits < c.tries / 3 && c.brands.length > 1) return `<div class="pickone many"><span>AI 답이 갈려요. 이 중에서 골라 보세요</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}${ties(c).length > 1 ? ` 횟수로는 ${ties(c).filter((b) => b.name !== x.top.name).map((b) => b.name).join(', ')}도 똑같이 나와 공동 1위예요.` : ''}</p></div>`;
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */

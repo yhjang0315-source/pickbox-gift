@@ -274,6 +274,7 @@ async function load(focus) {
   } // 다 모였으면 나누기가 맨 앞
   else if (me && !editing && (info.waiting || info.count >= 2)) $('mine').after($('sharebox'), $('ownerbox')); // 초대를 보낸 뒤에는 내가 고른 것이 먼저
   else $('savemsg').after($('ownerbox'), $('sharebox'));
+  if (me) $('mine').after($('donewrap')); // 내 선물이 먼저, 알리기와 파하기는 그다음
   $('keepbox').hidden = DEMO || !(me || owner);
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
@@ -376,12 +377,15 @@ function whyText(rank, n, cnt, lost) {
     if (lost) return '내가 누른 단서는 겹치거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.';
     if (free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
     if (free.every((k) => fitOf(k) > 0)) return `내가 누른 단서는 ${month()}월에 철이 지나서, 다른 사람이 눈치챈 걸 맡았어요.`;
-    return '내가 누른 것보다 더 많은 사람이 눈치챈 단서라 이걸 맡았어요.';
+    if (lost === null) return '내가 누른 단서만으로는 겹치지 않게 나누기 어려워서, 예산과 AI 답을 함께 보고 다른 사람이 눈치챈 걸 맡았어요.';
+    if (n > Math.max(...free.map((k) => cnt[k] || 0))) return '내가 누른 것보다 더 많은 사람이 눈치챈 단서라 이걸 맡았어요.';
+    return '예산과 AI 답을 함께 보니, 내가 누른 것보다 다른 사람이 눈치챈 이 단서가 앞섰어요.';
   }
-  if (rank === 0) return '내가 가장 먼저 누른 단서예요.';
+  const turned = me.plain && me.plain !== me.pick;
+  if (rank === 0) return `내가 가장 먼저 누른 단서예요.${turned ? ' AI 답으로 다른 사람의 담당이 바뀌면서, 먼저 누른 이것이 나에게 돌아왔어요.' : ''}`;
   // 무엇이 누구에게 갔는지는 서로 비밀이라, 겹쳐서 빠졌다는 것까지만 말한다
   if (lost) return '내가 누른 단서예요. 더 먼저 누른 것도 있지만, 모두의 선물이 겹치지 않게 나누면서 이걸 맡았어요.';
-  if (lost === null) return `내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${free.length > 1 ? ` 내가 누른 것끼리 견주면 1위 이름이 24번 중 ${free.map((k) => `${esc(byKey[k].label)} ${byKey[k].brands[0].hits}번`).join(', ')} 나왔어요.` : ''}`; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
+  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${free.length > 1 ? ` 내가 누른 것끼리 견주면 1위 이름이 24번 중 ${free.map((k) => `${esc(byKey[k].label)} ${byKey[k].brands[0].hits}번`).join(', ')} 나왔어요.` : ''}`; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
   const over = free.find((k) => mine.indexOf(k) < rank);
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   const by = {
@@ -433,7 +437,7 @@ async function family() {
       ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 첫 번째 단서대로 샀다면 선물 ${spare}개가 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>`
       : '';
   return `<h3>함께 준비한 사람들</h3>
-    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답이 각자 살 이름을 정해 줬어요.' : ''}</p>
+    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답을 각자 살 이름을 좁히는 데 썼어요.' : ''}</p>
     <ul class="mates">${mates.map((m, i) => `<li class="g${i % 4}"><img src="/gifts/gift.webp" width="320" height="320" alt="" /><strong>${esc(m.nickname)}</strong><span>${m.bought ? '✓ 샀어요' : '아직 준비 중'}</span></li>`).join('')}</ul>
     <p class="small muted">산 사람 ${nb}/${mates.length}명.${nb === mates.length ? ' 모두 샀어요! 방장은 이제 방을 파해도 돼요.' : ''}</p>
     <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p>`;
