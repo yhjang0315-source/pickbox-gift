@@ -39,6 +39,11 @@ describe('pb_assign을 실제로 실행', () => {
     const [a, b] = await r.rows();
     expect(min(a.pick)).toBeLessThan(30000); expect(min(b.pick)).toBeLessThan(50000); expect(a.pick).not.toBe(b.pick);
   });
+  it('남은 단서가 있으면 한 방에서 아기 옷이 둘 나가지 않는다', async () => {
+    const r = await room([['엄마', ['k-wear', 'k-clothes', 'k-block'], 30000, 50000], ['이모', ['k-wear', 'k-clothes', 'k-block'], 30000, 50000], ['삼촌', ['k-wear', 'k-clothes', 'k-lotion'], 0, 30000]], 'dol', '2027-02-20', 'kid');
+    await r.assign();
+    expect((await r.rows()).filter((x) => ['k-wear', 'k-clothes', 'k-style'].includes(x.pick))).toHaveLength(1);
+  });
   it('AI 답이 또렷한 쪽으로 바뀐 사람만 바뀌었다고 센다', async () => {
     const r = await room([['큰딸', ['c-hike', 'c-warm', 'c-bag'], 100000, 200000], ['막내', ['c-tea', 'c-herb', 'c-light'], 0, 30000]]);
     await r.assign();
@@ -106,6 +111,7 @@ describe('pb_assign을 실제로 실행', () => {
     await expect(invite('민지', '00000000-0000-0000-0000-000000000000')).rejects.toThrow('not allowed');
     const a = (await invite('민지')).token, b = (await invite('수현')).token;
     await expect(invite('민지')).rejects.toThrow('name taken');
+    await expect(join('수 현', owner)).rejects.toThrow('name taken'); // 아직 안 온 사람의 이름은 비워 둔다
     expect(await open(a)).toEqual({ name: '민지', used: false });
     const me = (await join('민지', a)).token; expect(me).not.toBe(a); // 방장이 아는 초대장으로는 고른 것을 볼 수 없다
     expect(await one('public.pb_me($1, $2)', [id, a]) ?? null).toBeNull();

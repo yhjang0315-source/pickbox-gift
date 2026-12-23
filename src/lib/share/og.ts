@@ -78,10 +78,10 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
 
 export async function renderPickboxPng(): Promise<Uint8Array> {
   const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [
-    await quilt(['c-warm', 'c-coffee', 'c-neck', 'c-tea', 'gift', 'c-hike', 'c-damp', 'c-scent', 'c-wine'], [1, 0, 6, 7, 5, 1, 3, 4, 2], 3, 210),
+    await quilt(['c-warm', 'k-block', 'c-neck', 'f-plant', 'gift', 'c-hike', 'k-cuddle', 'c-scent', 'f-light'], [1, 0, 6, 7, 5, 1, 3, 4, 2], 3, 210),
     h('div', { display: 'flex', flexDirection: 'column', padding: '56px 0 46px 56px', width: 570 }, [
-      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 88, lineHeight: 1.12 }, [h('div', { display: 'flex' }, '요즘 엄마,'), h('div', { display: 'flex' }, '어떤 모습'), h('div', { display: 'flex' }, '보셨어요?')]),
-      h('div', { display: 'flex', fontSize: 30, lineHeight: 1.45, marginTop: 24, width: 470 }, '각자 눈치챈 걸 몰래 누르면 부모님 선물이 겹치지 않게 나눠져요'),
+      h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 88, lineHeight: 1.12 }, [h('div', { display: 'flex' }, '엄마, 친구,'), h('div', { display: 'flex' }, '아이 선물,'), h('div', { display: 'flex' }, '안 겹치게')]),
+      h('div', { display: 'flex', fontSize: 30, lineHeight: 1.45, marginTop: 24, width: 470 }, '각자 눈치챈 걸 몰래 누르면 선물이 겹치지 않게 나눠져요'),
       h('div', { display: 'flex', alignItems: 'baseline', gap: 24, marginTop: 'auto' }, [h('div', { display: 'flex', fontFamily: DO, fontSize: 40, color: COBALT }, SITE_NAME), h('div', { display: 'flex', fontSize: 23, color: SLATE }, 'AI 답변 데이터 출처: GenRank.com')]),
     ]),
   ]);

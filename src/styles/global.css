@@ -116,6 +116,6 @@ details.src ul { padding-left: 1.2em; } details.src li { margin: 4px 0; }
 /* 품목 그림이 있는 머리 */
 .top { background: var(--stage); margin: -40px calc(50% - 50vw) 26px; padding: 26px max(20px, calc(50vw - 460px)); display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center; } .top i { width: 200px; height: 200px; } .top h1, .top p { margin: 0; } .top h1 + p { margin-top: 10px; } .top .lead { color: var(--ink); }
 @media (max-width: 720px) { .top { grid-template-columns: 1fr; gap: 10px; } .top i { width: 150px; height: 150px; } }
-.all { border-top: 3px solid var(--ink); margin-top: 40px; } .all > summary { cursor: pointer; padding: 8px 0; } .all > summary h2 { display: inline-block; margin: 8px 0; }
+.all { border-top: 3px solid var(--ink); margin-top: 40px; } .all > summary { cursor: pointer; padding: 8px 0; } .all > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .all > summary h2 { margin: 8px 0; }
 td a, .small a, .tb { display: inline-block; min-height: 24px; line-height: 24px; max-width: 100%; } /* 손가락으로 누를 수 있는 높이 */
 .endednote { background: #fcefc9; padding: 14px 18px; margin: 16px 0 0; font-weight: 600; }

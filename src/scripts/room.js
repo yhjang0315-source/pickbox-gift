@@ -241,6 +241,7 @@ async function load(focus) {
   $('ownrow').hidden = !$('ownernew').hidden; // 저장 안내가 떠 있으면 같은 버튼을 두 번 보이지 않는다
   $('assignwrap').hidden = !open;
   $('donewrap').hidden = open || !owner;
+  $('del').parentElement.hidden = !open; // 나눈 뒤에는 위의 '방 파하기' 하나만
   $('assign').disabled = info.count < 2;
   $('assignhint').innerHTML = info.count < 2 ? '2명 이상 골라야 나눌 수 있어요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.' : '';
   if (owner && open) {
@@ -780,9 +781,11 @@ async function copyText(text, msg, target = 'sharemsg') {
     await navigator.clipboard.writeText(text);
     out.textContent = msg;
     out.className = 'muted small';
+    return true;
   } catch {
     showLink(text, out);
     out.textContent = '위 칸을 길게 눌러 복사해 주세요.';
+    return false;
   }
 }
 const shareText = () =>
@@ -836,8 +839,8 @@ $('invlist').addEventListener('click', async (e) => {
         if (err && err.name === 'AbortError') return;
       }
     }
-    copyText(`${text} ${url}`, `${name}님 초대장을 복사했어요. ${name}님과의 채팅에 붙여 넣어 주세요.`, 'invmsg');
-    mark();
+    const ok = await copyText(`${text} ${url}`, `${name}님 초대장을 복사했어요. ${name}님과의 채팅에 붙여 넣어 주세요.`, 'invmsg');
+    if (ok) mark(); // 복사도 못 했으면 보냈다고 적지 않는다
   } else if (confirm(`${name}님 초대를 거둘까요? 이미 골랐다면 고른 내용도 지워져요.`)) {
     await rpc('pb_uninvite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_invite: li.dataset.t }).catch(() => {
       $('invmsg').textContent = '거두지 못했어요. 잠시 뒤 다시 눌러 주세요.';
@@ -924,6 +927,14 @@ $('notify').addEventListener('click', async () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !editing && $('join').hidden) load(false);
 });
+// 기다리는 동안 15초마다 새로 고른 사람이 있는지, 다 나눴는지만 물어본다
+if (room && !DEMO)
+  setInterval(async () => {
+    if (document.hidden || editing || !info || info.status !== 'open' || !$('join').hidden || $('invname') === document.activeElement) return;
+    const now = await rpc('pb_room_info', { p_room: room }).catch(() => undefined);
+    if (now === undefined || editing || !$('join').hidden) return;
+    if (!now || now.status !== info.status || now.count !== info.count) load(false);
+  }, 15000);
 $('expected').addEventListener('change', async (e) => {
   const v = e.target.value ? Number(e.target.value) : null;
   await rpc('pb_set_expected', { p_room: room, p_owner: localStorage.getItem(ownKey), p_n: v }).catch(() => null);

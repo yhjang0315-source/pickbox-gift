@@ -54,7 +54,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
       <ul class="common">{common.map((x) => <li style={pct(x.n, q.answers.length)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">AI {x.n}곳</span></li>)}</ul>
     </section>
   )}
-  <h2>AI별 답변</h2>
+  {common.length > 0 && <h2>AI별 답변</h2>}
   {silent > 1 && <p>AI {q.answers.length}곳 중 {silent}곳은 브랜드를 말하지 않았어요. 이름보다 고르는 기준을 먼저 보는 게 나은 질문이에요.</p>}
   <QuestionTable q={q} heading={false} />
   </details>
