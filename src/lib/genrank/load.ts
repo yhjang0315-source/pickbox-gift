@@ -40,7 +40,7 @@ export function loadAll(dir = RAW_DIR): LoadedCategory[] {
     .filter((x) => x.consensus.brands.length > 0);
 }
 
-/** 선물 방 품목만(페이지 생성용). 품목 이름은 선물 방에서 쓰는 이름으로 맞춘다. */
+/** 선물방 품목만(페이지 생성용). 품목 이름은 선물방에서 쓰는 이름으로 맞춘다. */
 /** 품목 목록에는 없지만 겹친 선물의 질문 페이지는 있어야 하는 품목(초콜릿)까지 */
 export function loadQuestionCats(dir = RAW_DIR): (LoadedCategory & { only?: string[] })[] {
   const gifts = loadGiftCats(dir), has = new Set(gifts.map((x) => x.consensus.key)), all = loadAll(dir), extra = new Map<string, string[]>();

@@ -40,7 +40,7 @@ export const KO_NAME: Record<string, string> = {
 export const ALIAS: Record<string, string> = { '삼성': '삼성전자', 'KGC인삼공사 정관장': '정관장', 'Tempur-Pedic': '템퍼', 'Bacha Coffee': '바샤커피', 'Centellian24': '센텔리안24' };
 
 export interface GiftBrand { name: string; slug: string; picked: number }
-// 선물로 어울리지 않는 의료용 제품(연속혈당측정기)은 품목 페이지와 선물 방에서 뺀다(질문 페이지의 AI 답 원문에는 남는다).
+// 선물로 어울리지 않는 의료용 제품(연속혈당측정기)은 품목 페이지와 선물방에서 뺀다(질문 페이지의 AI 답 원문에는 남는다).
 export const GIFT_SKIP: Record<string, Set<string>> = { 'products-health-monitors': new Set(['Dexcom G7', '프리스타일 리브레 2', '케어센스 에어']) };
 
 export interface GiftView extends GiftDef { models: number; top: GiftBrand[]; hidden: GiftBrand[] }

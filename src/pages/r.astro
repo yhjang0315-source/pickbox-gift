@@ -7,7 +7,7 @@ import { buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, clueSt
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
 import { giftImg } from '../lib/gift/icons';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
-const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물 방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 // 위쪽 목록에 이미 나온 이름은 덜 흔한 답에서 뺀다
 const fresh = (c: ClueView) => c.rare.filter((b) => !c.brands.some((x) => x.slug === b.slug));
 const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueStrength(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, shop: shopWord(c), duel: pickHtml(c), rare: fresh(c), img: giftImg(c.key) }));
@@ -22,13 +22,13 @@ const BUDGETS = [
   { label: '50만 원 이상', lo: 500000, hi: null },
 ];
 ---
-<Base title="선물 방" description="가족끼리 선물이 겹치지 않게 각자 몰래 고르는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
+<Base title="선물방" description="함께 준비하는 사람끼리 선물이 겹치지 않게 각자 몰래 고르는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
   <div id="loading" class="muted">방을 여는 중…</div>
 
   <section id="gone" hidden>
     <h1>방을 찾을 수 없어요</h1>
     <p class="lead">링크가 잘렸거나, 보관 기간이 지나 지워졌거나, 만든 사람이 지운 방이에요.</p>
-    <p><a href="/" class="btn primary">새 선물 방 만들기</a></p>
+    <p><a href="/" class="btn primary">새 선물방 만들기</a></p>
   </section>
 
   <section id="neterr" hidden>
@@ -41,7 +41,7 @@ const BUDGETS = [
     <h1 id="title" tabindex="-1"></h1>
     <p id="when" class="when" hidden></p>
     <p id="status" class="status" aria-live="polite"></p>
-    <p id="demobar" class="notice" hidden>꾸며 낸 가족 세 명의 예시예요. 지금 큰딸의 화면을 보고 있어요. AI 답과 횟수는 실제 GenRank.com 기록이에요. <a href="/">우리 가족 방 만들기</a></p>
+    <p id="demobar" class="notice" hidden>꾸며 낸 세 사람의 예시예요. 지금 큰딸의 화면을 보고 있어요. AI 답과 횟수는 실제 GenRank.com 기록이에요. <a href="/">선물방 만들기</a></p>
 
     <!-- 방 만든 사람(방장): 처음 한 번 저장 안내, 나눈 뒤 알리기, 메뉴 -->
     <div id="ownernew" class="notice" hidden>
@@ -59,10 +59,10 @@ const BUDGETS = [
       <div class="row" id="ownrow"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
       <div id="assignwrap">
         <p id="who" class="who"></p>
-        <div class="row expect"><label for="expected">고를 가족 수</label>
+        <div class="row expect"><label for="expected">고를 사람 수</label>
           <select id="expected"><option value="">정하지 않음</option>{[2,3,4,5,6,7,8,9,10,11,12].map((n) => <option value={n}>{n}명</option>)}</select>
           <span class="muted small">정해 두면 "4명 중 3명 골랐어요"처럼 보여요.</span></div>
-        <p class="muted">가족이 다 골랐으면 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
+        <p class="muted">모두 골랐으면 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
         <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
         <p id="assignhint" class="muted small"></p>
       </div>
@@ -72,7 +72,7 @@ const BUDGETS = [
 
     <!-- 공유 -->
     <div id="sharebox" class="panel share" hidden>
-      <p><strong>아직 안 고른 가족에게 링크를 보내 주세요.</strong></p>
+      <p><strong>아직 안 고른 사람에게 링크를 보내 주세요.</strong></p>
       <div class="row"><button type="button" id="share" class="primary">단톡방에 보내기</button><button type="button" id="copy">링크 복사</button></div>
       <input id="linkbox" class="linkbox" readonly hidden aria-label="복사할 링크" />
       <p id="sharemsg" class="muted small" role="status"></p>
@@ -82,9 +82,9 @@ const BUDGETS = [
     <form id="join" class="panel" hidden novalidate>
       <ol class="prog" aria-label="진행 단계"><li data-p="1">이름</li><li data-p="2">단서</li><li data-p="3">예산</li></ol>
       <div class="step" data-step="1">
-        <label for="nick" class="q">가족이 알아볼 이름을 적어 주세요</label>
+        <label for="nick" class="q">서로 알아볼 이름을 적어 주세요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
-        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수, 첫 번째 단서가 겹친 수만 보여요). 다만 가족이 두세 명이면 짐작될 수 있어요.</p>
+        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 나누기 전에는 아무에게도 안 보이고, 나눈 뒤에도 누른 사람 이름은 안 나와요(모인 단서와 사람 수, 첫 번째 단서가 겹친 수만 보여요). 다만 방에 두세 명뿐이면 짐작될 수 있어요.</p>
       </div>
 
       <fieldset class="step" data-step="2" hidden>
@@ -107,7 +107,7 @@ const BUDGETS = [
 
       <fieldset class="step" data-step="3" hidden>
         <legend class="q" tabindex="-1">이번 선물에 얼마까지 쓸 수 있어요?</legend>
-        <p class="muted small">단서와 안 맞아도 괜찮아요. 누른 가족 모두에게 비싼 단서는 예산이 맞는 다른 가족에게 넘어갈 수 있어요.</p>
+        <p class="muted small">단서와 안 맞아도 괜찮아요. 누른 사람 모두에게 비싼 단서는 예산이 맞는 다른 사람에게 넘어갈 수 있어요.</p>
         <div class="chips">
           {BUDGETS.map((b, i) => (
             <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
@@ -139,7 +139,7 @@ const BUDGETS = [
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: CLUE_GROUPS, SPARE_CARD }}>
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    // 예시 방(?demo=1): 서버에 묻지 않고 가상 가족의 결과를 같은 화면으로 보여 준다
+    // 예시 방(?demo=1): 서버에 묻지 않고 가상의 세 사람의 결과를 같은 화면으로 보여 준다
     const DEMO = new URLSearchParams(location.search).get('demo') === '1';
     const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3, occ: 'seollal', day: OCCASIONS[0].dates.find((d) => d >= new Date().toISOString().slice(0, 10)) }, bought: false, plain: 'c-hike',
       sets: [['c-hike', 'c-warm', 'c-neck'], ['c-neck', 'c-ginseng', 'c-coffee'], ['c-neck', 'c-coffee', 'c-tea']],
@@ -210,8 +210,8 @@ const BUDGETS = [
       $('neterr').hidden = true;
       if (!info) { $('gone').hidden = false; $('room').hidden = true; return; }
       applyTime();
-      document.title = `${info.title} 방 | pickbox`;
-      $('title').textContent = `${info.title} 방`;
+      document.title = `${info.title.replace(/ 선물$/, '')} 선물방 | pickbox`;
+      $('title').textContent = `${info.title.replace(/ 선물$/, '')} 선물방`;
       $('whom').textContent = whom() || '부모님';
       const owner = localStorage.getItem(ownKey);
       const token = DEMO ? 'demo' : localStorage.getItem(meKey);
@@ -307,11 +307,11 @@ const BUDGETS = [
       const mine = me.ranking.filter((k) => byKey[k]), free = mine.filter((k) => !given.has(k) && !dear(k));
       const q = (k) => `“${esc(textOf(k))}”`;
       if (rank < 0) {
-        if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 가족이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
-        if (free.length && free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 가족이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
-        if (free.length && free.every((k) => fitOf(k) > 0)) return `내가 누른 단서는 ${month()}월에 철이 지나서, 다른 가족이 눈치챈 걸 맡았어요.`;
-        if (free.length) return '내가 누른 것보다 더 많은 가족이 눈치챈 단서라 이걸 맡았어요.';
-        return '내가 누른 단서는 다른 가족이 맡거나 예산과 안 맞아서, 다른 가족이 눈치챈 걸 맡았어요.';
+        if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
+        if (free.length && free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
+        if (free.length && free.every((k) => fitOf(k) > 0)) return `내가 누른 단서는 ${month()}월에 철이 지나서, 다른 사람이 눈치챈 걸 맡았어요.`;
+        if (free.length) return '내가 누른 것보다 더 많은 사람이 눈치챈 단서라 이걸 맡았어요.';
+        return '내가 누른 단서는 다른 사람이 맡거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.';
       }
       const over = free.find((k) => mine.indexOf(k) < rank);
       if (!over) {
@@ -325,8 +325,8 @@ const BUDGETS = [
       const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
       if (top === 'budget') return `내가 누른 단서예요. 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이라 이걸로 정했어요.`;
       if (top === 'time') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 ${occOf().name}${month() ? `(${month()}월)` : ''}에 더 잘 맞아서 이걸로 정했어요.`;
-      if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 가족이 눈치채서 이걸로 정했어요.`;
-      if (me.plain && me.plain === me.pick) return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 가족이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
+      if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 사람이 눈치채서 이걸로 정했어요.`;
+      if (me.plain && me.plain === me.pick) return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 여럿이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
       const hit = (x) => `${esc(x.lead)} 24번 중 ${x.brands[0].hits}번`;
       return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
     }
@@ -351,7 +351,7 @@ const BUDGETS = [
       // 여럿이 눈치챘는데 이번에 빠진 것은 함께 사는 길을 알려 준다. 남의 예산은 적지 않는다
       const miss = found.filter((f) => f.n > 1 && !given[f.key] && byKey[f.key] && byKey[f.key].min >= 50000).sort((a, b) => b.n - a.n)[0];
       const pool = miss ? `<p class="pool">${byKey[miss.key].img}<span><b>같이 사면 ${esc(labelOf(miss.key))}도 돼요.</b> ${nOf(miss.n)}이 “${esc(textOf(miss.key))}”를 눌렀는데 이번엔 빠졌어요. 대략 ${won(byKey[miss.key].min)}원부터라, ${rows.length}명이 나누면 한 사람에 ${won(Math.ceil(byKey[miss.key].min / rows.length / 1000) * 1000)}원쯤부터예요.</span></p>` : '';
-      return `<h3>우리 가족 나눈 결과</h3>${$('saved') ? '' : before}
+      return `<h3>함께 나눈 결과</h3>${$('saved') ? '' : before}
         <ul class="fam">${rows.map((r) => `<li class="${gOf(r.pick)}"><i class="fi">${byKey[r.pick] ? byKey[r.pick].img : ''}</i><span class="fn">${esc(r.nickname)}</span><strong>${esc(labelOf(r.pick))}</strong><span class="fb small">${r.bought ? '✓ 샀어요' : ''}</span><span class="fc small">${r.votes ? esc(textOf(r.pick)) : 'AI가 고른 여분'}</span>${byKey[r.pick] ? `<span class="fa small">AI 답 ${leadLinks(byKey[r.pick])}</span>` : ''}</li>`).join('')}</ul>${pool}${care}${eff ? effect : ''}
         <p class="small muted">산 사람 ${nb}/${rows.length}명. 산 물건이 겹치지 않게 서로 확인하는 용도예요.</p>
         <details class="fd"><summary>어떻게 나눴는지 보기</summary>${eff ? '' : effect}<p class="small muted">${rows.some((r) => r.votes) ? '각자 먼저 누른 것, 여러 명이 눈치챈 것, AI 답이 또렷한 것(<a href="/about">기준</a>)을 앞세워 나눴어요. ' : '예산에 맞는 단서가 없어 모두 AI가 고른 여분으로 채웠어요. '}</p></details>
@@ -360,9 +360,9 @@ const BUDGETS = [
         <p class="small muted">누가 눌렀는지는 나오지 않아요. 진한 조각은 이번에 선물로 챙기는 것, 옅은 조각은 다음 기회에 써먹기 좋은 단서예요.</p></details>
         <button type="button" class="primary" id="famimg">결과 그림으로 단톡방에 보내기</button>`;
     }
-    // 가족 결과를 그림(PNG)으로 만든다. 브라우저 안에서만 그리고 서버로 보내지 않는다.
+    // 나눈 결과를 그림(PNG)으로 만든다. 브라우저 안에서만 그리고 서버로 보내지 않는다.
     async function famImage(rows, found, dup, eff) {
-      const w = whom(), head = w ? `우리가 눈치챈 ${w}` : '우리가 눈치챈 것들', sub = `가족 ${rows.length}명이 몰래 모은 단서 ${found.length}개${dup && dup.length ? ` · ${labelOf(dup[0].key)} ${dup[0].n}개 겹칠 뻔 → 0개` : ''}`, chg = eff ? `AI 답을 보고 ${rows.length}명 중 ${eff}명의 선물이 바뀌었어요` : '';
+      const w = whom(), head = w ? `우리가 눈치챈 ${w}` : '우리가 눈치챈 것들', sub = `${rows.length}명이 몰래 모은 단서 ${found.length}개${dup && dup.length ? ` · ${labelOf(dup[0].key)} ${dup[0].n}개 겹칠 뻔 → 0개` : ''}`, chg = eff ? `AI 답을 보고 ${rows.length}명 중 ${eff}명의 선물이 바뀌었어요` : '';
       const says = (r) => (r.votes ? `“${textOf(r.pick)}”` : '단서가 모자라 AI가 고른 여분');
       const ai = (r) => { const g = byKey[r.pick], b = g && g.brands[0]; return b ? `AI 답 ${g.lead} (${g.tries}번 중 ${b.hits}번)` : ''; };
       const src = 'AI 답변 데이터: GenRank.com', site = `pickbox · ${location.host}`;
@@ -407,13 +407,13 @@ const BUDGETS = [
     }
     async function showMine() {
       $('join').hidden = true;
-      const box = $('mine'), wait = '<p class="muted small">가족 결과를 불러오는 중…</p>';
+      const box = $('mine'), wait = '<p class="muted small">나눈 결과를 불러오는 중…</p>';
       const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
       if (!me) {
         box.hidden = info.status === 'open';
         box.innerHTML = localStorage.getItem(ownKey)
-          ? `<h2>나누기가 끝났어요</h2><p>가족들은 단톡방 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p><div id="fam">${wait}</div>`
-          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 이미 참여했다면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열면 내 담당이 보여요.</p><div id="fam">${wait}</div><p><a href="/">새 선물 방 만들기</a></p>`;
+          ? `<h2>나누기가 끝났어요</h2><p>다른 분들은 단톡방 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p><div id="fam">${wait}</div>`
+          : `<h2>이미 나눈 방이에요</h2><p>새로 참여할 수 없어요. 이미 참여했다면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열면 내 담당이 보여요.</p><div id="fam">${wait}</div><p><a href="/">새 선물방 만들기</a></p>`;
         showFam();
         return;
       }
@@ -437,7 +437,7 @@ const BUDGETS = [
       const rank = me.ranking.indexOf(me.pick);
       const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
       const boughtBtn = `<button type="button" id="bought" class="bt" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기'}</button>`;
-      const money = (x) => x.max < me.lo ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.' : me.hi && x.min >= me.hi ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 가족과 나눠 내면 좋아요.' : me.hi && x.max > me.hi ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 아래 다른 답을 보세요.' : '';
+      const money = (x) => x.max < me.lo ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.' : me.hi && x.min >= me.hi ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.' : me.hi && x.max > me.hi ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 아래 다른 답을 보세요.' : '';
       box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당</p>
         <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
           <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
@@ -457,7 +457,7 @@ const BUDGETS = [
         if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
         if (!n) {
           $('ctext').textContent = ''; $('cardline').textContent = `“${SPARE_CARD}”`;
-          $('why').innerHTML = '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 가족 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
+          $('why').innerHTML = '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
         } else $('why').innerHTML = whyText(rank, n, cnt, given);
       }).catch(() => { $('why').textContent = ''; });
       showFam();
@@ -546,7 +546,7 @@ const BUDGETS = [
       } catch (err) {
         const m = err.message || '';
         if (/name taken/.test(m)) goStep(1);
-        $('err').textContent = /name taken/.test(m) ? '이 방에 같은 이름이 있어요. 가족이 구별할 수 있게 다른 이름을 적어 주세요.' : /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+        $('err').textContent = /name taken/.test(m) ? '이 방에 같은 이름이 있어요. 서로 구별할 수 있게 다른 이름을 적어 주세요.' : /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       } finally { $('go').disabled = false; }
     });
 
@@ -558,7 +558,7 @@ const BUDGETS = [
     }
     const shareText = () => `${info.title}${occOf() ? `(${occOf().name}${info.day ? ` ${dayText()}` : ''})` : ''}, 요즘 눈치챈 것만 몰래 눌러 줘요. 안 겹치게 나눠 준대요.`;
     $('share').addEventListener('click', async () => {
-      if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물 방', text: shareText(), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물방', text: shareText(), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       copyText(`${shareText()} ${link}`, '링크를 복사했어요. 단톡방에 붙여 넣어 주세요.');
     });
     $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));
@@ -579,7 +579,7 @@ const BUDGETS = [
     $('ownsave').addEventListener('click', () => saveOwner('savemsg'));
     $('notify').addEventListener('click', async () => {
       const text = `${info.title}, 다 나눴어요! 링크 눌러서 내 담당 확인하세요.`;
-      if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물 방', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물방', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       copyText(`${text} ${link}`, '알림 문구를 복사했어요. 단톡방에 붙여 넣어 주세요.', 'notifymsg');
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing && $('join').hidden) load(false); });
@@ -595,7 +595,7 @@ const BUDGETS = [
       catch { alert('나누지 못했어요. 잠시 뒤 다시 눌러 주세요.'); $('assign').disabled = false; }
     });
     $('del').addEventListener('click', async () => {
-      if (!confirm('방과 가족들이 고른 내용이 모두 지워져요. 지울까요?')) return;
+      if (!confirm('방과 모두가 고른 내용이 모두 지워져요. 지울까요?')) return;
       const ok = await rpc('pb_delete_room', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => false);
       if (ok) { localStorage.removeItem(ownKey); localStorage.removeItem(meKey); localStorage.removeItem(`pb_seen_${room}`); localStorage.removeItem(`pb_saved_${room}`); location.href = '/'; }
       else $('ownermsg').textContent = '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.';
