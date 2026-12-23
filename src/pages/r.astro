@@ -386,7 +386,7 @@ const BUDGETS = [
       // 한 사람이 조각 하나: 이어 붙이고 솔기를 박는다
       const pics = await Promise.all(rows.map((r) => { const g = byKey[r.pick]; if (!g || !g.img) return null; const m = new Image(); m.src = g.img.match(/src="([^"]+)"/)[1]; return m.decode().then(() => m, () => null); }));
       rows.forEach((r, i) => {
-        const y = top + i * row, [bg, fg] = tone[byKey[r.pick] ? GROUPS.indexOf(byKey[r.pick].group) : 0], L = 292; // 화면의 조각과 같은 색
+        const y = top + i * row, [bg, fg] = tone[Number(gOf(r.pick)[1])], L = 292; // 화면의 조각과 같은 색
         x.fillStyle = bg; x.fillRect(72, y, W - 144, row - 4);
         x.strokeStyle = fg; x.globalAlpha = 0.6; x.lineWidth = 2.5; x.setLineDash([11, 9]); x.strokeRect(84, y + 12, W - 168, row - 24); x.setLineDash([]); x.globalAlpha = 1;
         x.fillStyle = fg; if (pics[i]) x.drawImage(pics[i], 92, y + 14, 184, 184);
@@ -412,7 +412,7 @@ const BUDGETS = [
     async function showMine() {
       $('join').hidden = true;
       const box = $('mine'), wait = '<p class="muted small">나눈 결과를 불러오는 중…</p>';
-      const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', sendFamImage); } });
+      const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', () => sendFamImage().catch(() => { const b = $('famimg'); if (b) b.textContent = '그림을 못 만들었어요. 다시 눌러 주세요'; })); } });
       if (!me) {
         box.hidden = info.status === 'open';
         box.innerHTML = localStorage.getItem(ownKey)
@@ -475,7 +475,7 @@ const BUDGETS = [
         btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기';
         showFam();
       });
-      let boj = null; const hot = g ? GROUPS.indexOf(g.group) : 0;
+      let boj = null; const hot = g ? Number(gOf(g.key)[1]) : 0;
       const mount = () => { if ($('boj')) boj = window.pbBojagi($('boj'), { t: seen ? 1 : 0, hot }); };
       if (window.pbBojagi) mount(); else addEventListener('pb-bojagi', mount, { once: true });
       const reveal = async () => {
