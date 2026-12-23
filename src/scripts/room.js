@@ -857,8 +857,12 @@ $('invform').addEventListener('submit', async (e) => {
   const made = [],
     failed = [];
   for (const name of names) {
+    if (name.length > 12) {
+      failed.push(`${name}: 이름은 12자까지예요`);
+      continue;
+    }
     try {
-      await rpc('pb_invite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_name: name.slice(0, 12) });
+      await rpc('pb_invite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_name: name });
       made.push(name);
     } catch (err) {
       const m = err.message || '';

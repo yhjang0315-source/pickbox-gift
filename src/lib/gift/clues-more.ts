@@ -171,4 +171,4 @@ export const MORE_SAME: Record<string, string> = {
   '티젠 콤부차': '티젠', 'Grimm’s': '그림스', Ostheimer: '오스트하이머', HABA: '하바', 'LEGO building system': '레고', 'Zingo!': '징고', 'Outfoxed!': '아웃폭스드', 'ThinkFun Rush Hour': '러시아워', Qwirkle: '쿼클', 'New Hamster S coding robot': '햄스터 S 코딩로봇', 'Osmo Coding Starter Kit': '오스모 코딩 스타터 키트', '노르잇 투명독서대 PR01A': '노르잇 PR01A',
 };
 /** 살 수 있는 물건이 아닌 답(무료 프로그램)은 선물 후보에서 뺀다. 질문 페이지의 최근 주 원문에는 남는다 */
-export const NOT_GOODS = new Set(['엔트리', 'Scratch', 'Brazil Cerrado coffee bean', '브라질 세하도 원두', '브라질', '브라질 산토스', '인도네시아 만델링', '수마트라 만델링', '코디 시카 로션']); // 제품이 아닌 것(산지 이름 등)
+export const NOT_GOODS = new Set(['말랑하니 뒤집는 수유등', '말랑하니 뒤집으면 꺼지는 수유등', '엔트리', 'Scratch', 'Brazil Cerrado coffee bean', '브라질 세하도 원두', '브라질', '브라질 산토스', '인도네시아 만델링', '수마트라 만델링', '코디 시카 로션']); // 제품이 아닌 것(산지 이름 등)

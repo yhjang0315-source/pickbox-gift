@@ -17,10 +17,13 @@ let custom = ''; // 홈에서 직접 쓴 호칭
 const who = () => custom || form.who.value;
 const audNow = () => form.querySelector<HTMLInputElement>('input[name=who]:checked')!.dataset.aud!;
 const audOf = (k: string) => (k[0] === 'f' ? 'friend' : k[0] === 'k' ? 'kid' : 'parents');
+/** 출산·백일·돌 선물이면 큰 아이 묶음은 보이지 않는다(방과 같은 규칙) */
+const TOO_OLD: Record<string, number[]> = { birth: [10, 11], d100: [10, 11], dol: [11] };
 /** 고른 사람의 단서표만 보인다. 묶음이 바뀌면 다른 표에서 누른 것은 버린다 */
 function table() {
-  const a = audNow(); order = order.filter((k) => audOf(k) === a);
-  form.querySelectorAll<HTMLElement>('.tabs [data-aud], .cg[data-aud]').forEach((x) => { x.hidden = x.dataset.aud !== a; });
+  const a = audNow(), old = a === 'kid' ? TOO_OLD[when.get().o?.key ?? ''] ?? [] : [];
+  order = order.filter((k) => audOf(k) === a && !old.includes(clue(k).gt));
+  form.querySelectorAll<HTMLElement>('.tabs [data-aud], .cg[data-aud]').forEach((x) => { x.hidden = x.dataset.aud !== a || old.includes(Number(x.dataset.t ?? x.id.slice(2))); });
 }
 let lastEdit = ''; // 결과로 넘어오기 바로 전, 고르던 화면의 주소
 let order: string[] = [], gone: string[] = [], shown: string | null = null;
@@ -116,7 +119,7 @@ function result(focus = true) {
     const { it, from } = cur, w = when.get(), { lo, hi } = budget(), mon = month(), rest = all.filter((c) => c !== cur), plan = later(from);
     const over = cur.over ? ` ${all.every((c) => c.over) ? '누른 모습 중에는 예산에 맞는 후보가 없어요. 다른 분과 나눠 내거나 다른 모습을 더 눌러 보세요.' : '예산보다 비싼 편이에요.'}` : it.max < lo ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.' : '';
     const time = it.tag ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.` : fitsOcc(it) ? `${w.o!.name} 선물로 특히 어울려요.` : cur.season < 0 && mon ? `${mon}월에 쓰기 좋은 선물이에요.` : cur.season > 0 ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.` : w.o ? `철을 타지 않아서 ${w.o.name}에 선물해도 그대로 좋아요.` : '';
-    const plainOnly = uncommon() && D.COMMON.includes(it.key) && cur === all[0] ? ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.' : '';
+    const plainOnly = uncommon() && D.COMMON.includes(it.key) && cur === all[0] ? (order.length > 1 ? ' 흔한 선물이지만, 함께 누른 다른 모습은 예산이나 때에 덜 맞아 이걸 먼저 보여 드려요.' : ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.') : '';
     // 겹친 답이 없으면 까닭과, 누른 것과 만나는 조각 하나를 알려 준다
     const near = uncommon() && from.length === 1 && !opened().length && order.length < 5 ? D.mixes.filter((m) => fits(m)).flatMap((m) => m.pairs!.map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) }))).filter((x) => x.have && x.add).sort((a, b) => order.indexOf(a.have!) - order.indexOf(b.have!))[0] : undefined;
     const hint = near ? `<p class="near">${order.length > 1 ? '누른 모습끼리는 겹쳐서 열리는 답이 없었어요.' : '하나만 눌러서 겹친 답은 없어요.'} “${esc(clue(near.add!).text)}”도 보셨다면 ${esc(near.m.label)} 쪽이 열려요. <button type="button" id="near">그 모습도 봤어요</button></p>` : '';
@@ -177,7 +180,7 @@ function restore() {
 }
 $('open').addEventListener('click', (e) => { const k = (e.target as HTMLElement).dataset.add; if (!k) return; order.push(k); paint(); $('go').focus({ preventScroll: true }); });
 picks.forEach((b) => b.addEventListener('click', () => { const k = b.dataset.key!; order = order.includes(k) ? order.filter((x) => x !== k) : [...order, k]; $('err').textContent = ''; paint(); }));
-form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'who') { custom = ''; when.who(audNow(), who()); table(); } paint(); });
+form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'who') { custom = ''; when.who(audNow(), who()); } table(); paint(); });
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   if (!order.length) { $('err').textContent = '본 모습을 하나 이상 눌러 주세요.'; return; }
