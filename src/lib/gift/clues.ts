@@ -177,7 +177,7 @@ const SAME: Record<string, string> = {
 };
 export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t, v = (SAME[u] ?? u).replace(/\s+[-–]\s+/g, ' '); return SAME[v] ?? v; };
 /** 이름 앞 두 글자로 같은 회사인지 어림한다 */
-const maker = (n: string) => /^(산리오|시나모롤|마이멜로디|쿠로미|폼폼푸린|헬로키티|포차코)/.test(n) ? '산리' : n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
+const maker = (n: string) => /^(산리오|시나모롤|마이멜로디|쿠로미|폼폼푸린|헬로키티|포차코)/.test(n) ? '산리'  : /^아토오겔/.test(n) ? '아토오겔' : n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
@@ -247,11 +247,13 @@ export function pickList(c: ClueView) {
   if (top.length > 1 && top[0].hits > c.tries / 3) return top.slice(0, 3);
   return c.brands[0].hits <= c.tries / 3 ? (each.length > 1 ? each : c.brands).slice(0, 3) : c.brands.slice(0, 1);
 }
+/** 공동 1위면 셋까지, 아니면 하나 */
+export const topFew = (c: ClueView) => ties(c).slice(0, 3);
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
   if (rare) {
     const li = (b: ClueBrand, t: string) => `<li><small>${t}</small><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
-    return `<div class="pickone many"><span>덜 흔한 답과 가장 많이 나온 답이에요. 마음에 드는 쪽으로 골라요</span><ul>${li(c.rare[0], '덜 흔한 답')}${li(c.brands[0], '가장 많이 나온 답')}</ul></div>`;
+    return `<div class="pickone many"><span>덜 흔한 답과 가장 많이 나온 답이에요. 마음에 드는 쪽으로 골라요</span><ul>${li(c.rare[0], '덜 흔한 답')}${topFew(c).map((b, i, a) => li(b, a.length > 1 ? '공동 1위' : '가장 많이 나온 답')).join('')}</ul></div>`;
   }
   const x = c.duel, why = `4주 동안 나온 이름 ${c.named}가지 가운데 가장 많이, ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다

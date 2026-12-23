@@ -217,14 +217,17 @@ async function load(focus) {
     if (!info.waiting && info.count < 2) $('ownerfold').open = true;
   } // 아직 아무도 초대 안 했으면 초대 칸을 펼쳐 둔다
   $('ownerbox').hidden = !owner;
-  $('ownernew').hidden = !(owner && open && q.get('new') === '1' && !localStorage.getItem(`pb_saved_${room}`));
+  // 방을 막 만든 첫 화면에는 내 이름과 초대만 둔다. 방장 링크 저장은 초대했거나 내가 고른 뒤에 안내한다
+  const fresh = open && !me && !info.waiting && !info.count;
+  $('ownernew').hidden = !(owner && open && !fresh && q.get('new') === '1' && !localStorage.getItem(`pb_saved_${room}`));
   $('ownrow').hidden = !$('ownernew').hidden; // 저장 안내가 떠 있으면 같은 버튼을 두 번 보이지 않는다
   $('assignwrap').hidden = !open || info.count < 2; // 나눌 수 있을 때만 보인다
   $('donewrap').hidden = open || !owner;
   document.querySelector('#ownmore summary').textContent = open ? '방장 링크 복사, 방 파하기' : '방장 링크 복사';
   $('del').parentElement.hidden = !open; // 나눈 뒤에는 위의 '방 파하기' 하나만
   $('assign').disabled = info.count < 2;
-  $('assignhint').innerHTML = open && info.count < 2 ? '두 사람 이상 고르면 여기에 “지금 나누기”가 나와요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.' : '';
+  $('ownerbox').classList.toggle('quiet', fresh);
+  $('assignhint').innerHTML = open && !fresh && info.count < 2 ? '두 사람 이상 고르면 여기에 “지금 나누기”가 나와요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.' : '';
   if (owner && open) {
     $('who').textContent = info.count ? '고른 사람을 불러오는 중…' : '아직 고른 사람이 없어요.';
     $('expected').value = info.expected ?? '';
@@ -378,7 +381,7 @@ function whyText(rank, n, cnt, lost) {
   const own = light(over) && !light(me.pick) ? ` 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이에요.` : '';
   const hit = (x) => `${esc(x.lead)}, 24번 중 ${x.brands[0].hits}번`;
   // 내가 누른 두 단서끼리만 견주므로 남이 무엇을 눌렀는지는 드러나지 않는다
-  const clearer = !own && g.ai > byKey[over].ai && g.brands[0].hits > byKey[over].brands[0].hits ? ` 먼저 누른 ${q(over)}는 ${hit(byKey[over])}, 이쪽은 ${hit(g)}이라 AI 답도 이쪽이 더 또렷했어요.` : '';
+  const clearer = turned && !own && g.ai > byKey[over].ai && g.brands[0].hits > byKey[over].brands[0].hits ? ` 먼저 누른 ${q(over)}는 ${hit(byKey[over])}, 이쪽은 ${hit(g)}이라 AI 답도 이쪽이 더 또렷했어요.` : '';
   if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${own}${clearer}`;
   const by = {
     votes: n - (cnt[over] || 0),
@@ -400,12 +403,22 @@ function whyText(rank, n, cnt, lost) {
 function myBars() {
   const mine = me.ranking.filter((k) => byKey[k]);
   if (mine.length < 2) return '';
-  return `<details class="fd mybars" open><summary>내가 누른 단서, AI 답은 얼마나 모였나</summary><ol>${mine
+  return `<details class="fd mybars"><summary>내가 누른 단서, AI 답은 얼마나 모였나</summary><ol>${mine
     .map((k) => {
       const x = byKey[k], top = x.brands[0];
       return `<li class="${k === me.pick ? 'on' : ''}"><span class="mb-l">${esc(x.label)}${k === me.pick ? ' <b>내 담당</b>' : ''}</span><span class="mb-b"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span><span class="mb-n">${esc(top.name)} ${x.tries}번 중 ${top.hits}번</span></li>`;
     })
     .join('')}</ol><p class="small muted">누른 순서대로예요. 막대가 길수록 AI 여섯 곳의 답이 한 이름으로 모였다는 뜻이고, 나눌 때 그만큼 앞세워요(<a href="/about">기준</a>).</p></details>`;
+}
+// AI 답이 내 단서들에 한 일. 담당이 안 바뀐 방에서도 보이게 한다. 내가 누른 것끼리만 견주고, 남이 무엇을 맡았는지는 말하지 않는다
+function aiRole() {
+  const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k]);
+  if (!g || mine.length < 2 || !mine.includes(me.pick) || (me.plain && me.plain !== me.pick)) return '';
+  const hits = (k) => byKey[k].brands[0].hits, best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick), n = `${g.tries}번 중 ${hits(me.pick)}번`;
+  const t = best !== me.pick
+    ? `누른 것 중 AI 답이 가장 모인 건 ${esc(labelOf(best))}(${hits(best)}번)였어요. ${esc(josa(g.label, '은', '는'))} ${n}이라 ${g.picks.length > 1 ? `하나로 밀지 않고 후보 ${g.picks.length}개를 견줘 보여 드려요.` : '1위 이름을 먼저 권해요.'} ${esc(josa(labelOf(best), '은', '는'))} 다른 사람이 맡았을 수 있으니 바꿔 사지는 마세요.`
+    : `누른 ${mine.length}개 중 AI 답이 가장 모인 선물이에요. 1위 이름이 ${n} 나왔고, 다른 단서는 ${mine.filter((k) => k !== me.pick).map((k) => `${esc(labelOf(k))} ${hits(k)}번`).join(', ')}이에요.`;
+  return `<p class="plain role"><strong>AI 답이 한 일</strong> ${t}</p>`;
 }
 // 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
 function cardOf(g) {
@@ -538,7 +551,7 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}` : ''}
+    ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${aiRole()}` : ''}
     <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p></div>` : ''}
     <div id="saved"></div></div>
     ${
@@ -813,6 +826,11 @@ async function drawInvites() {
   const sent = JSON.parse(localStorage.getItem(sentKey) || '[]'),
     left = list.filter((v) => !v.done).length;
   if (info.status === 'open' && (left || info.count < 2)) $('status').textContent = left ? waitText(left) : '함께 준비할 사람을 초대해 주세요.';
+  if (list.length && info.status === 'open') {
+    $('ownerbox').classList.remove('quiet');
+    $('ownernew').hidden = q.get('new') !== '1' || !!localStorage.getItem(`pb_saved_${room}`);
+    $('ownrow').hidden = !$('ownernew').hidden;
+  }
   $('invlist').innerHTML = list
     .map(
       (v) =>

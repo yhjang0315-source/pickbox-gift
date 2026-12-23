@@ -6,6 +6,7 @@ import QuestionTable from '../../components/data/QuestionTable.astro';
 import Legend from '../../components/data/Legend.astro';
 import { loadQuestionCats, loadAll } from '../../lib/genrank/load';
 import { buildClues, buildMixes, topLine, clarity, CLUES, gi, oneOf } from '../../lib/gift/clues';
+import { brandSlugs } from '../../lib/gift/brand-pages';
 import { giftImg, catGift, mixPic } from '../../lib/gift/icons';
 import { BUCKET_TITLE, categoryLead, categoryDescription } from '../../lib/genrank/view';
 import { TOP_K, MIN_MENTIONS } from '../../lib/genrank/consensus';
@@ -14,9 +15,9 @@ import { genrankCategoryUrl, genrankEntityUrl } from '../../lib/genrank/links';
 
 export function getStaticPaths() {
   const clues = buildClues(loadAll()), mixes = buildMixes(loadAll());
-  return loadQuestionCats().map((x) => ({ params: { key: x.consensus.key }, props: { ...x, more: !!x.only, clues: clues.filter((c) => c.cat === x.consensus.key), mixes: mixes.filter((c) => c.cat === x.consensus.key) } }));
+  return loadQuestionCats().map((x) => ({ params: { key: x.consensus.key }, props: { ...x, clues: clues.filter((c) => c.cat === x.consensus.key), mixes: mixes.filter((c) => c.cat === x.consensus.key) } }));
 }
-const { consensus: c, questions, clues, mixes, more } = Astro.props;
+const { consensus: c, questions, clues, mixes } = Astro.props, has = brandSlugs(c.key);
 const said = (k: string) => CLUES.find((x) => x.key === k)!;
 const period = weekRange(c.window.from_week, c.window.to_week);
 const groups = (['all', 'most', 'few'] as const).map((k) => ({ k, brands: c.brands.filter((b) => b.bucket === k) }));
@@ -24,7 +25,7 @@ const description = categoryDescription(c);
 const jsonLd = {
   '@context': 'https://schema.org', '@type': 'ItemList', name: `${c.name} AI 합의 브랜드`,
   url: new URL(`/c/${c.key}`, SITE_URL).href,
-  itemListElement: c.brands.filter((b) => b.bucket !== 'none').map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: more ? genrankEntityUrl(b.slug) : new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href })),
+  itemListElement: c.brands.filter((b) => b.bucket !== 'none').map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: has.has(b.slug) ? new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href : genrankEntityUrl(b.slug) })),
 };
 ---
 <Base title={`${c.name}${c.name.includes('선물') ? '' : ' 선물'}, AI가 함께 꼽은 브랜드`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>
@@ -41,10 +42,10 @@ const jsonLd = {
   <Legend models={c.models} />
   {groups.map((g) => g.brands.length > 0 && (
     <details class="bk" open={g.k === 'all'}><summary><h3>{BUCKET_TITLE[g.k]} <span class="muted">{g.brands.length}개</span></h3></summary>
-      <BrandTable c={c} out={more} brands={g.brands.slice(0, 8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]}`} />
+      <BrandTable c={c} has={has} brands={g.brands.slice(0, 8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]}`} />
       {g.brands.length > 8 && (
         <details class="more"><summary>{g.brands.length - 8}개 더 보기</summary>
-          <BrandTable c={c} out={more} brands={g.brands.slice(8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]} (이어서)`} />
+          <BrandTable c={c} has={has} brands={g.brands.slice(8)} caption={`${c.name}, ${BUCKET_TITLE[g.k]} (이어서)`} />
         </details>
       )}
     </details>

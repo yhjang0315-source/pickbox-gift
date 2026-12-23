@@ -277,10 +277,12 @@ function later(used: string[]) {
   for (const o of days) {
     if (!left.length) break;
     const mon = Number(o.day!.slice(5, 7)),
+      // 철을 타는 선물은 제철이 아니면(온수매트를 추석에) 놓지 않는다
+      fit = (k: string) => { const s = seasonOf(dated(k, o), mon, o.key); return s === 0 && D.SEASON[k] ? 1 : s; },
       best = [...left].sort(
-        (a, b) => seasonOf(dated(a, o), mon, o.key) - seasonOf(dated(b, o), mon, o.key) || order.indexOf(a) - order.indexOf(b),
+        (a, b) => fit(a) - fit(b) || order.indexOf(a) - order.indexOf(b),
       )[0];
-    if (seasonOf(dated(best, o), mon, o.key) > 0) continue; // 철이 안 맞는 날에는 놓지 않는다
+    if (fit(best) > 0) continue; // 철이 안 맞는 날에는 놓지 않는다
     out.push({ o, it: dated(best, o) });
     left.splice(left.indexOf(best), 1);
   }
@@ -405,9 +407,10 @@ function result(focus = true) {
     const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`,
       most = `<h3>${it.top.length > 1 ? `공동 1위` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul><p class="small rv">${it.duel}</p>`,
       rareFirst = uncommon() && it.rare.length > 0,
-      names = rareFirst ? [it.rare[0].name, it.top[0].name] : it.picks,
+      names = rareFirst ? [it.rare[0].name, ...it.top.slice(0, 3).map((b) => b.name)] : it.picks,
       price = (n: string) => `<a class="${names.length > 1 ? 'pl' : ''}" href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener">${hi && it.min < hi ? '예산 안 가격' : '가격 보기'}</a>`;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
+      <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p></div>
       <div class="cols"><div>
@@ -455,6 +458,13 @@ function result(focus = true) {
       shown = null;
       history.replaceState(null, '', save(true));
       result();
+    });
+    $('budnow').addEventListener('change', (e) => {
+      form.querySelector<HTMLInputElement>(`input[name=budget][value="${(e.target as HTMLSelectElement).value}"]`)!.checked = true;
+      shown = null;
+      history.replaceState(null, '', save(true));
+      result();
+      $('budnow').focus({ preventScroll: true });
     });
     out.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
       b.addEventListener('click', () => {

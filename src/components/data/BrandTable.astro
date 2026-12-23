@@ -4,8 +4,8 @@ import { genrankEntityUrl } from '../../lib/genrank/links';
 import { shortModelName } from '../../lib/genrank/models';
 import { pct } from '../../lib/genrank/view';
 import Dots from './Dots.astro';
-interface Props { c: CategoryConsensus; brands: BrandVerdict[]; caption: string; /** 브랜드 페이지가 없는 품목이면 이름을 GenRank로 바로 잇는다 */ out?: boolean }
-const { c, brands, caption, out } = Astro.props;
+interface Props { c: CategoryConsensus; brands: BrandVerdict[]; caption: string; /** 브랜드 페이지가 있는 이름. 없으면 GenRank로 바로 잇는다 */ has: Set<string> }
+const { c, brands, caption, has } = Astro.props;
 ---
 <div class="scroll">
 <table class="ballot">
@@ -19,8 +19,8 @@ const { c, brands, caption, out } = Astro.props;
   {brands.map((b) => (
     <tr>
       <td class="brand">
-        <a href={out ? genrankEntityUrl(b.slug) : `/c/${c.key}/b/${encodeURIComponent(b.slug)}`}>{b.name}</a>
-        {!out && <a class="gr" href={genrankEntityUrl(b.slug)}>GenRank에서 보기</a>}
+        <a href={has.has(b.slug) ? `/c/${c.key}/b/${encodeURIComponent(b.slug)}` : genrankEntityUrl(b.slug)}>{b.name}</a>
+        {has.has(b.slug) && <a class="gr" href={genrankEntityUrl(b.slug)}>GenRank에서 보기</a>}
       </td>
       <td><Dots picks={b.picks} /> <span class="muted">{b.pickedCount}/{b.activeModels}</span>{b.pickedCount === 1 && <span class="badge">한 AI만</span>}</td>
       {b.picks.map((p) => <td class:list={["num", { on: p.picked }]}><span class="rate">{pct(p.rate)}</span><span class="raw">{p.mentions}/{p.trials}</span></td>)}
