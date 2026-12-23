@@ -2,8 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { computeConsensus, type CategoryConsensus } from './consensus';
 import { buildQuestionViews, type QuestionView } from './questions';
-import { CLUES, MIXES, VARIANTS } from '../gift/clues';
-import { GIFTS, KO_NAME, NOT_BRANDS, GIFT_SKIP } from '../gift/gifts';
+import { clean, CLUES, MIXES, VARIANTS } from '../gift/clues';
+import { NOT_GOODS } from '../gift/clues-more';
+import { GIFTS, MORE_GIFTS, KO_NAME, NOT_BRANDS, GIFT_SKIP, ONLY_CONSOLE } from '../gift/gifts';
 
 export const RAW_DIR = 'data/raw';
 export const SAMPLE_DIR = 'data/sample';
@@ -40,13 +41,17 @@ export function loadAll(dir = RAW_DIR): LoadedCategory[] {
     .filter((x) => x.consensus.brands.length > 0);
 }
 
-/** 선물방 품목만(페이지 생성용). 품목 이름은 선물방에서 쓰는 이름으로 맞춘다. */
-/** 품목 목록에는 없지만 겹친 선물의 질문 페이지는 있어야 하는 품목(초콜릿)까지 */
-export function loadQuestionCats(dir = RAW_DIR): (LoadedCategory & { only?: string[] })[] {
-  const gifts = loadGiftCats(dir), has = new Set(gifts.map((x) => x.consensus.key)), all = loadAll(dir), extra = new Map<string, string[]>();
-  for (const m of [...CLUES, ...VARIANTS, ...MIXES]) if (!has.has(m.cat)) extra.set(m.cat, [...(extra.get(m.cat) ?? []), m.q]);
-  return [...gifts, ...[...extra].map(([k, qs]) => { const x = all.find((y) => y.consensus.key === k)!; return { ...x, questions: x.questions.filter((q) => qs.includes(q.slug)), only: qs }; })];
+/** 친구·아이 쪽 품목. 질문은 단서와 이어진 것(only)만 페이지로 만든다 */
+export function loadMoreCats(dir = RAW_DIR): (LoadedCategory & { only: string[] })[] {
+  const all = loadAll(dir), defs = [...CLUES, ...VARIANTS, ...MIXES];
+  return MORE_GIFTS.map((g) => {
+    const x = all.find((y) => y.consensus.key === g.key), only = [...new Set(defs.filter((d) => d.cat === g.key).map((d) => d.q))];
+    if (!x) throw new Error(`gift category missing: ${g.key}`);
+    return { consensus: { ...x.consensus, name: g.label, brands: x.consensus.brands.filter((b) => !NOT_GOODS.has(b.name) && (g.key !== 'products-electronics-gaming' || ONLY_CONSOLE.test(b.name))).map((b) => ({ ...b, name: clean(b.name) })) }, questions: x.questions.filter((q) => only.includes(q.slug)), only };
+  });
 }
+export const loadQuestionCats = (dir = RAW_DIR): (LoadedCategory & { only?: string[] })[] => [...loadGiftCats(dir), ...loadMoreCats(dir)];
+/** 부모님 쪽 품목(페이지 생성용). 품목 이름은 선물방에서 쓰는 이름으로 맞춘다. */
 export function loadGiftCats(dir = RAW_DIR): LoadedCategory[] {
   const all = loadAll(dir);
   return GIFTS.flatMap((g) => {

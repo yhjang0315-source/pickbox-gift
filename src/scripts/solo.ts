@@ -40,9 +40,11 @@ const budget = () => { const r = form.querySelector<HTMLInputElement>('input[nam
 const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.key);
 function candidates(): Cand[] {
   const { lo, hi } = budget(), over = (i: Item) => (hi && i.min >= hi ? 40 : i.max < lo ? 2 : 0), skip = uncommon();
-  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, cost: n + 1 - it.ai / 8 + season + over(it) + (skip && D.COMMON.includes(k) ? 5 : 0) }; });
+  const vague = (i: Item) => (i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
+  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, cost: n + 1 - it.ai / 8 + season + over(it) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
-  const mixed = opened().map((it) => { const p = pairOf(it, order)!; return { it, from: [...p], over: over(it) === 40, season: it.on ? -0.75 : 0, cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo ? 4 : 1) }; });
+  // 예산 하한의 70%에도 못 미치는 겹친 답은 낱개 뒤로 보낸다
+  const mixed = opened().map((it) => { const p = pairOf(it, order)!; return { it, from: [...p], over: over(it) === 40, season: it.on ? -0.75 : 0, cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) }; });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
 }
 

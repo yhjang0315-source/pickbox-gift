@@ -5,8 +5,8 @@ import { loadGiftCats, loadAll } from '../../../../lib/genrank/load';
 import { genrankEntityUrl, genrankCategoryUrl } from '../../../../lib/genrank/links';
 import { shortModelName } from '../../../../lib/genrank/models';
 import { pct } from '../../../../lib/genrank/view';
-import { buildClues, buildVariants, buildMixes, cluesWith, CLUES, gi } from '../../../../lib/gift/clues';
-import { giftImg, catGift } from '../../../../lib/gift/icons';
+import { buildClues, buildVariants, buildMixes, cluesWith, rareGlyph, CLUES, gi } from '../../../../lib/gift/clues';
+import { giftImg, catGift, mixPic } from '../../../../lib/gift/icons';
 import { SITE_URL } from '../../../../site.config';
 
 export function getStaticPaths() {
@@ -17,7 +17,7 @@ export function getStaticPaths() {
 }
 const { c, b, seen, near } = Astro.props;
 const said = (k: string) => CLUES.find((x) => x.key === k)!;
-const keysOf = (v: any): string[] => v.pairs ? v.pairs[0] : [v.key], picOf = (v: any): string => v.pairs ? v.pic ?? v.icon : v.key;
+const keysOf = (v: any): string[] => v.pairs ? v.pairs[0] : [v.key], picOf = (v: any): string => v.pairs ? mixPic(v) : v.key;
 const sawText = (v: any) => keysOf(v).map((k) => `“${said(k).text}”`).join(' + ');
 const verdict = `${b.name}: AI ${b.activeModels}곳 중 ${b.pickedCount}곳이 꼽았어요`;
 const pickedNames = b.picks.filter((p) => p.picked).map((p) => shortModelName(p.modelId, p.name));
@@ -30,7 +30,7 @@ const description = `${c.name}, ${b.name}. 꼽은 AI: ${pickedNames.join(', ') |
 const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline: verdict, inLanguage: 'ko', url, datePublished: c.window.to_week, about: { '@type': 'Brand', name: b.name, sameAs: genrankEntityUrl(b.slug) }, isBasedOn: genrankEntityUrl(b.slug) };
 ---
 <Base title={verdict} description={description} period={period} jsonLd={jsonLd} ogImage={og}>
-  <div class="top"><i set:html={giftImg(seen[0] ? picOf(seen[0].c) : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1>{b.name}{seen.length > 0 ? ', 이런 모습을 보셨다면' : ''}</h1><p class="lead">{seen[0] ? `${sawText(seen[0].c)}, 이럴 때 어울리는 ${seen[0].c.label} 쪽 이름이에요.` : `${c.name} 선물로 AI가 꼽은 이름이에요.`}</p></div></div>
+  <div class="top"><i set:html={giftImg(seen[0] ? picOf(seen[0].c) : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1 style={rareGlyph(b.name) ? "font-family:inherit;font-weight:700" : undefined}>{b.name}{seen.length > 0 ? ', 이런 모습을 보셨다면' : ''}</h1><p class="lead">{seen[0] ? `${sawText(seen[0].c)}, 이럴 때 어울리는 ${seen[0].c.label} 쪽 이름이에요.` : `${c.name} 선물로 AI가 꼽은 이름이에요.`}</p></div></div>
   {seen.length > 0 && <ul class="cpatch">{seen.map(({ c: v, hits }) => (
     <li class={`g${gi(v.group)}`}><i set:html={giftImg(picOf(v))} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><span>이 질문에 <a href={`/c/${c.key}/q/${v.q}`}>{v.tries}번 중 {hits}번</a> 나온 이름이에요. 대략 {v.min / 10000}만~{v.max / 10000}만원.</span>{v.brands.filter((x) => x.slug !== b.slug).length > 0 && <span>견줘 볼 이름: {v.brands.filter((x) => x.slug !== b.slug).slice(0, 2).map((x, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(x.slug)}>{x.name}</a></>)}</span>}<a class="do" href={`/solo#k=${keysOf(v).join(',')}`}>이 모습으로 고르기</a></div></li>))}</ul>}
   {seen.length === 0 && near.length > 0 && <><h2>{c.name}, 이런 모습을 보셨다면</h2><ul class="cpatch soft">{near.map((v) => (

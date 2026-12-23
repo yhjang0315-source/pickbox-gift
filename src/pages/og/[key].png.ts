@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
-import { loadGiftCats } from '../../lib/genrank/load';
+import { loadQuestionCats } from '../../lib/genrank/load';
 import { renderCategoryPng } from '../../lib/share/og';
 import { catGift } from '../../lib/gift/icons';
 import { GIFTS, KO_NAME } from '../../lib/gift/gifts';
 
 export function getStaticPaths() {
-  return loadGiftCats().map(({ consensus: c }) => ({ params: { key: c.key }, props: { c } }));
+  return loadQuestionCats().map(({ consensus: c }) => ({ params: { key: c.key }, props: { c } }));
 }
 export const GET: APIRoute = async ({ props }) => {
   const c = props.c;

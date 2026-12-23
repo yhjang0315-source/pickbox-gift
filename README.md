@@ -10,8 +10,9 @@
 
 1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음).
 2. 함께 준비하는 사람은 `/r?id=<방>`에서 이름, 눈치챈 단서 3~5개, 예산을 넣습니다. 서버는 나누기 전까지 누가 무엇을 눌렀는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만). 나눈 뒤에도 단서는 이름 없이 사람 수만 나갑니다(`pb_clues`).
-3. 방장이 "지금 나누기"를 누르면 `pb_assign`(`0016_occasion.sql`, 단서표는 `0018_more_people.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 내가 누른 단서가 먼저, 여러 명이 눈치챈 단서와 AI 답이 또렷하게 모인 단서(`gifts.ai`: 위 3개가 24번 중 나온 횟수로 계산)는 더 먼저입니다. 누른 사람 모두에게 비싼 단서는 예산에 맞는 자기 단서가 없는 다른 사람에게 먼저 넘기고, 맞는 단서가 모자라면 AI 답이 가장 또렷한 단서로 채웁니다. 방을 만들 때 고른 날(`rooms.occ`, `rooms.day`)이 있으면 철이 지난 단서는 뒤로 미루고, 명절이나 잔치에는 `gift_variants`의 다른 질문으로 바꿉니다. 집들이에 휴지·수건처럼 그날에 어울리는 단서(`gift_occ`)는 조금 먼저입니다(`pb_room_gifts`). 방마다 받는 사람에 맞는 단서표 하나(`rooms.aud`)만 씁니다. 아이 선물은 나이를 묻지 않고, 하는 짓으로 묶은 단서에서 아무도 누르지 않은 묶음을 뒤로 미룹니다. 이어서 AI 점수만 뺀 같은 식으로 한 번 더 나눠 보고, 달라진 선물은 본인에게(`pb_me`의 `plain`), 달라진 사람 수는 모두에게(`pb_effect`) 보여 줍니다.
-4. 각자 "내 담당 열어 보기"로 맡은 단서, 이어진 질문, AI 두 곳 이상이 함께 답한 제품(GenRank 링크, 네이버 쇼핑 가격)을 봅니다.
+3. 방장이 "지금 나누기"를 누르면 `pb_assign`(`0016_occasion.sql`, 단서표는 `0018_more_people.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 내가 누른 단서가 먼저, 여러 명이 눈치챈 단서와 AI 답이 또렷하게 모인 단서(`gifts.ai`: 위 3개가 24번 중 나온 횟수로 계산)는 더 먼저입니다. 누른 사람 모두에게 비싼 단서는 예산에 맞는 자기 단서가 없는 다른 사람에게 먼저 넘기고, 맞는 단서가 모자라면 AI 답이 가장 또렷한 단서로 채웁니다. 방을 만들 때 고른 날(`rooms.occ`, `rooms.day`)이 있으면 철이 지난 단서는 뒤로 미루고, 명절이나 잔치에는 `gift_variants`의 다른 질문으로 바꿉니다. 집들이에 휴지·수건처럼 그날에 어울리는 단서(`gift_occ`)는 조금 먼저입니다(`pb_room_gifts`). 방마다 받는 사람에 맞는 단서표 하나(`rooms.aud`)만 씁니다. 아이 선물은 나이를 묻지 않고, 하는 짓으로 묶은 단서에서 아무도 누르지 않은 묶음을 뒤로 미룹니다. 이어서 AI 점수만 뺀 같은 식으로 한 번 더 나눠 보고, 달라진 선물은 본인에게(`pb_me`의 `plain`), 달라진 사람 수는 방 사람에게(`pb_mates`) 보여 줍니다.
+4. **맡은 선물은 본인만 봅니다.** 같은 방 사람과 방장에게는 이름과 "샀어요"만 보이고, 남의 선물을 돌려주는 서버 함수가 아예 없습니다(`0019_invites_secret.sql`의 `pb_mates`). 모두 확인하면 방장이 "방 파하기"로 바로 지웁니다.
+5. 각자 "내 담당 열어 보기"로 맡은 단서, 이어진 질문, AI 두 곳 이상이 함께 답한 제품(GenRank 링크, 네이버 쇼핑 가격)을 봅니다.
 
 **혼자 쓸 때(`/solo`)**: 서버 없이 화면 안에서만 돕니다. 여럿이면 사람에게 나누지만, 혼자면 내 단서끼리 겹칩니다. 정해 둔 짝(`clues.ts`의 `MIXES`)이 만나면 GenRank의 다른 질문이 열리고("차"와 "와인"이 만나면 수제 초콜릿), 가장 많이 나온 답 옆에 AI 두 곳 이상이 꼽았지만 24번 중 8번 이하로 나온 "덜 흔한 답"을 보여 줍니다. 무난한 선물이 나을 때를 위해 "흔하지 않은 선물로 찾기"를 끌 수 있고, 끄면 가장 많이 나온 답이 앞에 옵니다. 곁들일 것, 슬쩍 물어볼 말, 카드 한마디(`src/lib/gift/touch.ts`)는 사람이 쓴 문장입니다. 남은 단서는 다가오는 날에 철이 맞게 하나씩 놓고 달력 파일로 받을 수 있습니다. 고른 내용은 주소의 `#` 뒤에만 남습니다.
 
@@ -26,14 +27,14 @@ git clone https://github.com/yhjang0315-source/ai-hapui.git
 cd ai-hapui
 npm ci
 npm test          # 단위 테스트, 메모리 Postgres로 실제 나누기, 빌드 검사(약 2분)
-npm run build     # dist/ 에 정적 사이트(약 750쪽: 선물 품목 16개, 브랜드, 질문별 페이지) 생성
+npm run build     # dist/ 에 정적 사이트(약 830쪽: 선물 품목 42개, 브랜드, 질문별 페이지) 생성
 npm run preview   # http://localhost:4321
 ```
 
 ## 내 Supabase로 선물방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0018을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0019을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (선택) 만료된 방 정리: Database → Extensions에서 `pg_cron`을 켜고 `select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
@@ -53,7 +54,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 |---|---|
 | **화면** | `src/pages/` |
 | 홈(방 만들기) | `src/pages/index.astro` |
-| 선물방(고르기, 나누기, 결과) | `src/pages/r.astro`, `src/styles/room.css` |
+| 선물방(고르기, 나누기, 결과) | `src/pages/r.astro`(틀), `src/scripts/room.js`(움직임), `src/scripts/room-image.js`(결과 그림), `src/styles/room.css` |
 | 혼자 고르기 | `src/pages/solo.astro`, `src/scripts/solo.ts` |
 | 품목, 브랜드, 질문 페이지 | `src/pages/c/` |
 | 판정 방법, 이용약관, 개인정보처리방침 | `src/pages/about.astro`, `terms.astro`, `privacy.astro` |
@@ -80,7 +81,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 
 ## 라이선스와 글꼴
 
-- 친구·아이 쪽 선물 그림 36개(`public/gifts/f-*`, `k-*`): `scripts/images/sew-icons.mjs`로 직접 그렸습니다(외부 그림 없음).
+- 친구·아이 쪽 선물 그림(`public/gifts/f-*`, `k-*`, `fm-*`, `km-*`): `scripts/images/sew-icons.mjs`로 직접 그렸습니다(외부 그림 없음).
 - 부모님 쪽 선물 그림 38개(`public/gifts`): ChatGPT 이미지 생성으로 만든 원본 5장을 `scripts/images/cut-icons.py`와 같은 방식으로 잘랐습니다. 원본은 `gift-art`, `gift-art-2` 브랜치에 있습니다.
 
 - 코드: MIT (`LICENSE`).

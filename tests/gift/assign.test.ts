@@ -42,7 +42,7 @@ describe('pb_assign을 실제로 실행', () => {
     await r.assign();
     const rows = await r.rows();
     expect(rows[0]).toMatchObject({ pick: 'c-warm', plain: 'c-hike' });
-    expect(await one('public.pb_effect($1)', [r.id])).toBe(rows.filter((x) => x.pick !== x.plain).length);
+    expect((await one('public.pb_mates($1, $2)', [r.id, r.owner])).effect).toBe(rows.filter((x) => x.pick !== x.plain).length);
   });
   it('친구 집들이 방은 친구 단서로만, 아이 방의 여분은 누른 묶음에서 채운다', async () => {
     const f = await room(Array.from({ length: 5 }, (_, i) => [`친구${i}`, ['f-paper', 'f-towel', 'f-bowl'], 0, 50000] as Who), 'house', null, 'friend');
@@ -62,12 +62,42 @@ describe('pb_assign을 실제로 실행', () => {
     await expect(one('public.pb_assign($1, $2)', [r.id, r.tokens[0]])).rejects.toThrow('not allowed');
     await r.assign(); await expect(r.assign()).rejects.toThrow('not allowed');
   });
-  it('나누기 전에는 결과와 단서를 돌려주지 않고, 나눈 뒤 단서에는 이름이 없다', async () => {
+  it('나눈 뒤에도 남의 선물은 아무에게도(방장에게도) 돌려주지 않는다', async () => {
     const r = await room([['비밀이름', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000]]);
-    for (const f of ['pb_result', 'pb_clues']) expect((await one(`public.${f}($1)`, [r.id])) ?? []).toEqual([]);
+    const see = (t: string) => one('public.pb_mates($1, $2)', [r.id, t]);
+    expect(await see(r.tokens[0]) ?? null).toBeNull();
     expect(JSON.stringify(await one('public.pb_room_info($1)', [r.id]))).not.toContain('비밀이름');
     await r.assign();
-    const c = await one('public.pb_clues($1)', [r.id]);
-    expect(c.find((x: any) => x.key === 'c-tea').n).toBe(2); expect(JSON.stringify(c)).not.toContain('비밀이름');
+    const rows = await r.rows();
+    for (const [i, t] of [...r.tokens, r.owner].entries()) {
+      const o = await see(t), text = JSON.stringify({ ...o, mine: null });
+      expect(o.mates.map((x: any) => Object.keys(x).sort())).toEqual([['bought', 'nickname'], ['bought', 'nickname']]);
+      expect(text).not.toMatch(/"c-/); expect(o.spare).toBe(1);
+      if (i < 2) expect(Object.keys(o.mine).sort()).toEqual([...rows[i].ranking].sort());
+    }
+    const lost = await Promise.all(r.tokens.map(async (t) => (await see(t)).lost)); expect(lost.filter(Boolean)).toHaveLength(1);
+    expect(await see('00000000-0000-0000-0000-000000000000') ?? null).toBeNull();
+    for (const f of ['pb_result', 'pb_clues', 'pb_overlap']) await expect(one(`public.${f}($1)`, [r.id])).rejects.toThrow('does not exist');
+  });
+  it('초대받은 사람만 들어오고, 초대장 하나로 한 사람만 들어온다', async () => {
+    const { room: id, owner } = await one('public.pb_create_room($1, $2, $3, $4, $5)', ['친구 선물', null, null, 'friend', true]);
+    const keys = ['f-paper', 'f-towel', 'f-bowl'], join = (n: string, k: string | null) => one('public.pb_join($1, $2, $3, $4, $5, $6)', [id, n, keys, 0, 50000, k]);
+    const invite = (n: string, o = owner) => one('public.pb_invite($1, $2, $3)', [id, o, n]), open = (t: string) => one('public.pb_invite_open($1, $2)', [id, t]);
+    await expect(join('모르는 사람', null)).rejects.toThrow('not invited');
+    await expect(invite('민지', '00000000-0000-0000-0000-000000000000')).rejects.toThrow('not allowed');
+    const a = (await invite('민지')).token, b = (await invite('수현')).token;
+    await expect(invite('민지')).rejects.toThrow('name taken');
+    expect(await open(a)).toEqual({ name: '민지', used: false });
+    const me = (await join('민지', a)).token; expect(me).not.toBe(a); // 방장이 아는 초대장으로는 고른 것을 볼 수 없다
+    expect(await one('public.pb_me($1, $2)', [id, a]) ?? null).toBeNull();
+    await expect(join('다른 사람', a)).rejects.toThrow('not invited');
+    await join('나', owner);
+    expect((await one('public.pb_room_info($1)', [id]))).toMatchObject({ invite: true, waiting: 1, count: 2 });
+    expect((await one('public.pb_invites($1, $2)', [id, owner])).map((x: any) => [x.name, x.done])).toEqual([['민지', true], ['수현', false]]);
+    await one('public.pb_leave($1, $2)', [id, me]); expect((await open(a)).used).toBe(false); // 참여를 취소하면 같은 초대장으로 다시 들어온다
+    await join('민지', a);
+    expect(await one('public.pb_uninvite($1, $2, $3)', [id, owner, b])).toBe(true); expect(await open(b) ?? null).toBeNull();
+    expect(await one('public.pb_assign($1, $2)', [id, owner])).toBe(2);
+    expect(await one('public.pb_delete_room($1, $2)', [id, owner])).toBe(true); expect(await open(a) ?? null).toBeNull();
   });
 });

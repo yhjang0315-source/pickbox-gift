@@ -22,6 +22,21 @@ export const GIFTS: GiftDef[] = [
   { key: 'products-home-air', label: '공기청정기·온수매트', min: 100000, max: 600000 },
 ];
 
+/** 친구·부부·동료, 아이 쪽 품목. 브랜드마다 따로 페이지를 만들지는 않고 이름은 GenRank로 바로 잇는다 */
+export const MORE_GIFTS: (GiftDef & { aud: 'friend' | 'kid' })[] = [
+  ...([
+    ['home-paper', '휴지·미용티슈', 10000, 50000], ['home-lighting', '조명', 20000, 800000], ['home-decor', '집 꾸미는 소품', 20000, 400000], ['home-garden', '식물 키우기', 20000, 300000],
+    ['home-vacuums', '청소기', 100000, 1500000], ['home-tableware', '그릇·잔·텀블러', 20000, 300000], ['home-cookware', '냄비·프라이팬·칼', 30000, 500000], ['home-coffee-machines', '커피머신', 80000, 1200000],
+    ['food-spirits', '위스키', 30000, 400000], ['food-chocolate', '초콜릿', 10000, 80000], ['beauty-bath', '핸드크림·바디용품', 10000, 80000], ['electronics-audio', '이어폰·헤드폰', 50000, 400000],
+    ['electronics-speakers', '턴테이블·스피커', 50000, 500000], ['electronics-ereaders', '전자책 리더기', 100000, 300000], ['electronics-printers', '포토 프린터·프린터', 80000, 250000], ['office-pens', '펜·만년필', 10000, 200000],
+    ['fashion-jewelry', '주얼리', 50000, 1000000], ['fashion-accessories', '머플러·스카프', 30000, 700000],
+  ] as const).map(([k, label, min, max]) => ({ key: `products-${k}`, label, min, max, aud: 'friend' as const })),
+  ...([
+    ['baby-clothing', '아기 옷·아동복', 15000, 200000], ['baby-care', '아기 로션·목욕용품', 10000, 60000], ['baby-toys', '장난감', 10000, 250000], ['baby-dolls', '인형·피규어', 15000, 90000],
+    ['baby-educational-toys', '자석 블록·코딩 완구', 30000, 300000], ['baby-boardgames', '보드게임', 10000, 70000], ['electronics-gaming', '게임기', 200000, 800000], ['office-desk', '책상 용품', 10000, 60000],
+  ] as const).map(([k, label, min, max]) => ({ key: `products-${k}`, label, min, max, aud: 'kid' as const })),
+];
+
 // 브랜드가 아닌 잡음 행
 // 브랜드가 아닌 인증마크·기관 이름과, 같은 브랜드의 다른 표기는 화면에서 뺀다(GenRank 원본에는 그대로 있음)
 export const NOT_BRANDS = new Set(['USP Verified Mark', 'NSF 인증', 'NSF Certified for Sport', 'NSF International', '식품안전나라', '식품의약품안전처', 'KGC인삼공사 정관장', 'NSF (인증 기관)', 'ConsumerLab']);
@@ -43,11 +58,14 @@ export interface GiftBrand { name: string; slug: string; picked: number }
 // 선물로 어울리지 않는 의료용 제품(연속혈당측정기)은 품목 페이지와 선물방에서 뺀다(질문 페이지의 AI 답 원문에는 남는다).
 export const GIFT_SKIP: Record<string, Set<string>> = { 'products-health-monitors': new Set(['Dexcom G7', '프리스타일 리브레 2', '케어센스 에어']) };
 
+/** 게이밍 품목에서 선물로 볼 게임기만 남긴다(그래픽카드, CPU, 모니터는 뺀다) */
+export const ONLY_CONSOLE = /스위치|플레이스테이션|Xbox|Steam Deck|ROG Ally|Legion Go|Claw/;
+
 export interface GiftView extends GiftDef { models: number; top: GiftBrand[]; hidden: GiftBrand[] }
 
 /** AI 절반 이상이 꼽은 브랜드 3개(top), 1~2곳만 꼽은 브랜드 2개(hidden). */
-export function buildGifts(cats: CategoryConsensus[]): GiftView[] {
-  return GIFTS.map((g) => {
+export function buildGifts(cats: CategoryConsensus[], list: GiftDef[] = GIFTS): GiftView[] {
+  return list.map((g) => {
     const c = cats.find((x) => x.key === g.key);
     if (!c) throw new Error(`gift category missing: ${g.key}`);
     const n = c.models.length;

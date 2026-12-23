@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { execSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { loadGiftCats } from '../../src/lib/genrank/load';
+import { loadGiftCats, loadMoreCats } from '../../src/lib/genrank/load';
 import { genrankEntityUrl } from '../../src/lib/genrank/links';
 
 const all = loadGiftCats();
@@ -14,7 +14,13 @@ describe('built site', () => {
     expect(html('index.html')).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr"[^>]*>출처: GenRank\.com<\/a>/);
   });
   it('every category page exists', () => {
-    for (const c of all) expect(existsSync(`dist/c/${c.consensus.key}/index.html`)).toBe(true);
+    for (const c of [...all, ...loadMoreCats()]) {
+      expect(existsSync(`dist/c/${c.consensus.key}/index.html`)).toBe(true);
+      expect(html('c/index.html')).toContain(`href="/c/${c.consensus.key}"`);
+    }
+    // 끝에 /가 붙은 주소도 열려야 하고, 있는 품목을 다른 곳으로 돌려보내면 안 된다
+    const v = JSON.parse(readFileSync('vercel.json', 'utf8'));
+    expect(v.trailingSlash).toBe(false); expect(v.redirects.filter((r: { source: string }) => r.source.startsWith('/c/'))).toEqual([]);
   });
   it('category page has no scripts except JSON-LD', () => {
     const h = html(`c/${all[0].consensus.key}/index.html`);

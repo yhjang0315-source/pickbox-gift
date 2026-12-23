@@ -2,7 +2,7 @@
 // 실행: npm run fetch:clues  (GenRank API 키 필요)
 import { writeFileSync } from 'node:fs';
 import { createClient } from '../../src/lib/genrank/api';
-import { CLUES, MIXES, VARIANTS } from '../../src/lib/gift/clues';
+import { clean, CLUES, MIXES, VARIANTS } from '../../src/lib/gift/clues';
 
 interface Raw { question: { slug: string }; models: { model_id: string }[]; entities: { id: string; slug: string; name: string }[];
   cells_4w: { from_week: string; to_week: string; cells: { entity_id: string; model_id: string; trials: number; mentions: number }[] } }
@@ -21,7 +21,7 @@ for (const r of results) {
     const b = brands.get(e.id) ?? { slug: e.slug, name: e.name, by: {} };
     b.by[c.model_id] = c.mentions; brands.set(e.id, b);
   }
-  out[r.question.slug] = { from: r.cells_4w.from_week, to: r.cells_4w.to_week, trials, brands: [...brands.values()].filter((b) => Object.keys(b.by).length >= 2) };
+  out[r.question.slug] = { from: r.cells_4w.from_week, to: r.cells_4w.to_week, trials, named: new Set([...brands.values()].map((b) => clean(b.name))).size, brands: [...brands.values()].filter((b) => Object.keys(b.by).length >= 2) };
 }
 writeFileSync('data/clue_cells.json', JSON.stringify(out));
 console.log('done', Object.keys(out).length);

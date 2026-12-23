@@ -13,7 +13,7 @@ export type Aud = 'parents' | 'friend' | 'kid';
 export const audOf = (key: string): Aud => (key[0] === 'f' ? 'friend' : key[0] === 'k' ? 'kid' : 'parents');
 export const GROUPS = {
   parents: ['몸과 잠', '입맛', '집안일', '나들이와 취향'],
-  friend: ['새로 꾸린 집', '식탁과 주방', '함께 먹고 마실 때', '하루와 취향'],
+  friend: ['새로 꾸린 집', '식탁과 주방', '먹고 마실 때', '하루와 취향'],
   kid: ['누워 지내는 아기', '걷기 시작한 아이', '말이 늘어난 아이', '학교 다니는 아이'],
 } as const;
 export const AUDS: { key: Aud; name: string; short: string; who: string[]; one: string }[] = [
@@ -30,7 +30,7 @@ export interface ClueDef { key: string; group: ClueGroup; text: string; label: s
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
 export interface ClueBrand { name: string; slug: string; n: number; hits: number }
 export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; recent: number; asked: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
-export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
+export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; /** AI들이 댄 서로 다른 이름 수(같은 이름은 합쳐서) */ named: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
 
 export const PARENT_CLUES: ClueDef[] = [
   { key: 'c-neck', group: '몸과 잠', text: '목·어깨를 자주 주무르신다', label: '목·어깨 마사지기', cat: 'products-health-massage', q: 'health-massage-best-neck-shoulder', min: 50000, max: 200000 },
@@ -61,32 +61,33 @@ export const PARENT_CLUES: ClueDef[] = [
 export const CLUES: ClueDef[] = [...PARENT_CLUES, ...FRIEND_CLUES, ...KID_CLUES];
 
 /** 언제 드리는 선물인지. md는 해마다 같은 날(월-일), 해마다 바뀌는 날(음력 명절, 5월 셋째 월요일)은 dates 표, 둘 다 없으면 직접 고르는 날. aud는 누구에게 고를 수 있는지. */
-export interface Occasion { key: string; name: string; aud: Aud[]; tag?: VariantTag; md?: string; dates?: string[] }
+/** who: 친구 쪽에서 이 사람들에게만 보이는 날. 없으면 그 묶음 모두 */
+export interface Occasion { key: string; name: string; aud: Aud[]; who?: string[]; tag?: VariantTag; md?: string; dates?: string[] }
 export const OCCASIONS: Occasion[] = [
   { key: 'seollal', name: '설날', aud: ['parents', 'friend', 'kid'], tag: 'holiday', dates: ['2027-02-07', '2028-01-27', '2029-02-13', '2030-02-03'] },
-  { key: 'valentine', name: '밸런타인데이', aud: ['friend'], md: '02-14' },
-  { key: 'white', name: '화이트데이', aud: ['friend'], md: '03-14' },
+  { key: 'valentine', name: '밸런타인데이', aud: ['friend'], who: ['연인', '남편·아내', '친구'], md: '02-14' },
+  { key: 'white', name: '화이트데이', aud: ['friend'], who: ['연인', '남편·아내', '친구'], md: '03-14' },
   { key: 'child', name: '어린이날', aud: ['kid'], md: '05-05' },
   { key: 'parents', name: '어버이날', aud: ['parents'], md: '05-08' },
-  { key: 'teacher', name: '스승의날', aud: ['friend'], md: '05-15' },
-  { key: 'adult', name: '성년의날', aud: ['friend'], dates: ['2027-05-17', '2028-05-15', '2029-05-21', '2030-05-20'] },
-  { key: 'couple', name: '부부의날', aud: ['parents', 'friend'], md: '05-21' },
+  { key: 'teacher', name: '스승의날', aud: ['friend'], who: ['선생님'], md: '05-15' },
+  { key: 'adult', name: '성년의날', aud: ['friend'], who: ['친구', '연인', '형제자매'], dates: ['2027-05-17', '2028-05-15', '2029-05-21', '2030-05-20'] },
+  { key: 'couple', name: '부부의날', aud: ['parents', 'friend'], who: ['신혼부부', '남편·아내'], md: '05-21' },
   { key: 'chuseok', name: '추석', aud: ['parents', 'friend', 'kid'], tag: 'holiday', dates: ['2027-09-15', '2028-10-03', '2029-09-22', '2030-09-12'] },
-  { key: 'pepero', name: '빼빼로데이', aud: ['friend'], md: '11-11' },
+  { key: 'pepero', name: '빼빼로데이', aud: ['friend'], who: ['친구', '연인', '남편·아내', '직장 동료', '신혼부부', '형제자매'], md: '11-11' },
   { key: 'xmas', name: '크리스마스', aud: ['parents', 'friend', 'kid'], tag: 'party', md: '12-25' },
   { key: 'newyear', name: '새해', aud: ['parents', 'friend', 'kid'], md: '01-01' },
   { key: 'birthday', name: '생신', aud: ['parents'] },
   { key: 'jubilee', name: '환갑·칠순', aud: ['parents'], tag: 'party' },
   { key: 'retire', name: '은퇴·정년', aud: ['parents'] },
   { key: 'house', name: '집들이·이사', aud: ['friend', 'parents'] },
-  { key: 'wedding', name: '결혼', aud: ['friend'] },
+  { key: 'wedding', name: '결혼', aud: ['friend'], who: ['친구', '신혼부부', '형제자매', '직장 동료', '선생님'] },
   { key: 'bday', name: '생일', aud: ['friend', 'kid'] },
-  { key: 'anniv', name: '결혼기념일', aud: ['parents', 'friend'], tag: 'party' },
-  { key: 'love', name: '연인 기념일', aud: ['friend'] },
+  { key: 'anniv', name: '결혼기념일', aud: ['parents', 'friend'], who: ['신혼부부', '남편·아내', '형제자매'], tag: 'party' },
+  { key: 'love', name: '연인 기념일', aud: ['friend'], who: ['연인'] },
   { key: 'job', name: '취업·승진', aud: ['friend'] },
   { key: 'open', name: '개업', aud: ['friend'] },
   { key: 'leave', name: '퇴사·이직', aud: ['friend'] },
-  { key: 'exam', name: '시험·수능', aud: ['friend'] },
+  { key: 'exam', name: '시험·수능', aud: ['friend'], who: ['친구', '연인', '형제자매'] },
   { key: 'birth', name: '출산', aud: ['kid'] },
   { key: 'd100', name: '백일', aud: ['kid'] },
   { key: 'dol', name: '돌', aud: ['kid'] },
@@ -159,7 +160,7 @@ export const MIXES: MixDef[] = [
 /** 2023년 롯데멤버스 어버이날 설문에서 용돈 다음으로 많이 꼽힌 건강기능식품. 혼자 쓰기에서 흔한 선물을 뒤로 미룰 때 쓴다. */
 export const COMMON = ['c-ginseng', 'c-vitamin', ...MORE_COMMON];
 
-interface Cells { from: string; to: string; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
+interface Cells { from: string; to: string; named: number; trials: Record<string, number>; brands: { slug: string; name: string; by: Record<string, number> }[] }
 /** 덜 흔한 답에서 빼는 이름: 유통사와, 드물게 나왔어도 누구나 아는 이름(pickbox가 정함) */
 /** 덜 흔한 답도 24번 중 이만큼은 나와야 보여 준다 */
 export const RARE_MIN = 4;
@@ -220,7 +221,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     // 가장 최근 주에도 같은 이름을 답한 AI 수
     const ok = q.answers.filter((a) => a.status !== 'failed'), recent = ok.filter((a) => a.brands.some((x) => clean(x.name) === brands[0].name)).length;
     const duel: Duel = { recent, asked: ok.length, top: brands[0], steady: models.filter((m) => topPer[m] === d.trials[m]).length, ai: models.length, rival: r?.b, fans: r?.fans ?? [] };
-    return { ...c, question: q.text, tries, from: d.from, to: d.to, brands, rare, duel };
+    return { ...c, question: q.text, tries, named: d.named, from: d.from, to: d.to, brands, rare, duel };
 }
 const escHtml = (s: string) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]!);
 /** AI마다 자주 답한 이름이 다를 때 견줘 볼 둘. 방, 혼자 고르기, 질문 페이지가 같은 글을 쓴다 */
@@ -230,15 +231,19 @@ export function duelHtml({ duel: x, tries }: ClueView): string {
   if (!x.rival) return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 더 자주 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
   return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 이 둘을 견줘 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 이쪽이 더 자주 나왔어요.</span></li></ul></div>`;
 }
+/** Do Hyeon 글꼴에는 한글 2,350자만 있다. 없는 글자(프릳츠의 "릳" 등)가 섞이면 이름 전체를 본문 글꼴로 */
+const KS = new Set([...Array(25)].flatMap((_, r) => [...new TextDecoder('euc-kr').decode(Uint8Array.from({ length: 188 }, (_, i) => (i % 2 ? 0xa1 + (i >> 1) : 0xb0 + r)))]));
+export const rareGlyph = (t: string) => ([...t].some((ch) => ch >= '가' && ch <= '힣' && !KS.has(ch)) ? ' class="pf"' : '');
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
 export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
-  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
+  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong${rareGlyph(b.name)}>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
   const x = c.duel, why = `4주 동안 ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
-  const weak = x.top.hits < c.tries / 3 ? ' 답이 많이 갈려서 꼭 이 이름이 아니어도 괜찮아요.' : '';
-  return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong>${nameLink(x.top)}</strong><p>${why}${weak} ${rivalLine(c)}</p></div>`;
+  // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
+  if (x.top.hits < c.tries / 3 && c.brands.length > 1) return `<div class="pickone many"><span>AI 답이 갈려요. 이 중에서 골라 보세요</span><ul>${c.brands.slice(0, 3).map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
+  return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {

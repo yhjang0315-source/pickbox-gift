@@ -4,9 +4,9 @@ import { renderCategoryPng } from '../../../../lib/share/og';
 import { commonBrands } from '../../../../lib/genrank/questions';
 import { buildClues, buildVariants, buildMixes } from '../../../../lib/gift/clues';
 
-import { catGift } from '../../../../lib/gift/icons';
+import { catGift, mixPic } from '../../../../lib/gift/icons';
 
-const pick = (v: any): string => v.pic ?? (v.tag === 'party' ? 'v-spark' : v.icon ?? v.key);
+const pick = (v: any): string => v.pairs ? mixPic(v) : v.tag === 'party' ? 'v-spark' : v.key;
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)]; // 페이지와 같은 순서로 찾는다
   return loadQuestionCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));

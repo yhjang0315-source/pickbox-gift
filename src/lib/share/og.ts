@@ -1,3 +1,4 @@
+import { rareGlyph } from '../gift/clues';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync } from 'node:fs';
@@ -15,6 +16,8 @@ const fonts = [
 const DO = 'Do Hyeon, Pretendard';
 const INK = '#1b2048', SLATE = '#535a7b', COBALT = '#2f4da0', HOLLOW = '#aeb8cc';
 type El = { type: string; props: Record<string, unknown> };
+/** 제목 글꼴에 없는 글자가 섞인 이름은 통째로 본문 글꼴로 */
+const face = (t: string) => (rareGlyph(t) ? { fontFamily: 'Pretendard', fontWeight: 700 } : { fontFamily: DO });
 const h = (type: string, style: Record<string, unknown>, children?: unknown): El => ({ type, props: { style, children } });
 
 const art = new Map<string, Promise<string>>();
@@ -39,7 +42,7 @@ export async function renderVerdictPng(v: BrandVerdict, categoryName: string, ke
   const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', flexDirection: 'column', background: '#cfe5e4', fontFamily: 'Pretendard', color: INK, padding: '56px 72px 44px', boxSizing: 'border-box', wordBreak: 'keep-all' }, [
     await gift(key, 290, { position: 'absolute', right: 50, top: 26 }),
     h('div', { display: 'flex', fontSize: 30, color: SLATE }, categoryName),
-    h('div', { display: 'flex', fontFamily: DO, fontSize: v.name.length > 26 ? 46 : v.name.length > 14 ? 60 : 84, lineHeight: 1.2, marginTop: 10, width: 740 }, v.name),
+    h('div', { display: 'flex', ...face(v.name), fontSize: v.name.length > 26 ? 46 : v.name.length > 14 ? 60 : 84, lineHeight: 1.2, marginTop: 10, width: 740 }, v.name),
     h('div', { display: 'flex', fontSize: 34, marginTop: 12 }, `AI ${v.activeModels}곳 중 ${v.pickedCount}곳이 꼽았어요`),
     h('div', { display: 'flex', marginTop: 'auto', marginBottom: 32 }, cells),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: SLATE }, [h('div', { display: 'flex', fontWeight: 700, color: COBALT }, SITE_NAME), h('div', { display: 'flex' }, '데이터 출처: GenRank.com, 판정은 pickbox')]),
@@ -113,7 +116,7 @@ export async function renderCategoryPng(key: string, name: string, brands: { nam
   const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', flexDirection: 'column', background: BG, fontFamily: 'Pretendard', color: DARK, padding: '56px 72px 44px', boxSizing: 'border-box' }, [
     await gift(key, 290, { position: 'absolute', right: 50, top: 34 }),
     h('div', { display: 'flex', fontSize: 30, color: WARM }, kicker),
-    h('div', { display: 'flex', fontFamily: DO, fontSize: name.length > 18 ? 54 : name.length > 14 ? 62 : name.length > 9 ? 76 : 92, marginTop: 10, lineHeight: 1.2, width: 780, wordBreak: 'keep-all', textWrap: 'balance' }, name),
+    h('div', { display: 'flex', ...face(name), fontSize: name.length > 18 ? 54 : name.length > 14 ? 62 : name.length > 9 ? 76 : 92, marginTop: 10, lineHeight: 1.2, width: 780, wordBreak: 'keep-all', textWrap: 'balance' }, name),
     h('div', { display: 'flex', gap: 0, marginTop: 'auto', marginBottom: 36 }, brands.slice(0, 3).map(tag)),
     h('div', { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: WARM,  }, [
       h('div', { display: 'flex', fontWeight: 700, color: RED }, SITE_NAME), h('div', { display: 'flex' }, '데이터 출처: GenRank.com'),

@@ -7,13 +7,13 @@ import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/genrank/li
 import { SITE_URL } from '../../../../site.config';
 import { commonBrands } from '../../../../lib/genrank/questions';
 import { buildClues, buildVariants, buildMixes, topLine, duelHtml, CLUES, gi, oneOf } from '../../../../lib/gift/clues';
-import { giftImg, catGift } from '../../../../lib/gift/icons';
+import { giftImg, mixPic, catGift } from '../../../../lib/gift/icons';
 
 export function getStaticPaths() {
   const L = loadAll(), clues = [...buildClues(L), ...buildVariants(L), ...buildMixes(L)];
-  return loadQuestionCats().flatMap(({ consensus: c, questions, only }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, near: clues.filter((x) => x.cat === c.key && !('pairs' in x) && !('tag' in x)).slice(0, 3), listed: !only, view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
+  return loadQuestionCats().flatMap(({ consensus: c, questions }) => questions.map((q) => ({ params: { key: c.key, q: q.slug }, props: { c, q, near: clues.filter((x) => x.cat === c.key && !('pairs' in x) && !('tag' in x)).slice(0, 3), view: clues.find((x) => x.cat === c.key && x.q === q.slug) } })));
 }
-const { c, q, view, listed, near } = Astro.props;
+const { c, q, view, near } = Astro.props;
 const mix = view && 'pairs' in view ? (view as any) : null, said = (k: string) => CLUES.find((x) => x.key === k)!;
 const period = weekRange(c.window.from_week, c.window.to_week);
 // 위 목록과 같은 이름이면 GenRank 주소도 같게 한다
@@ -27,7 +27,7 @@ const description = view
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: 'ko', name: q.text, description, url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href, isBasedOn: genrankCategoryUrl(c.key) };
 ---
 <Base title={`${q.text} | AI 답변 모음`} description={description} period={view ? period : `${c.window.to_week} 시작 주`} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
-  <div class="top"><i set:html={giftImg(mix ? mix.pic ?? mix.icon : view ? view.key : /텐트|침낭|타프|버너/.test(q.text) ? 'c-chair' : catGift(c.key), true)} /><div><p class="muted">{listed ? <a href={`/c/${c.key}`}>{c.name}</a> : c.name}</p><h1>“{q.text}”</h1></div></div>
+  <div class="top"><i set:html={giftImg(mix ? mixPic(mix) : view ? view.key : /텐트|침낭|타프|버너/.test(q.text) ? 'c-chair' : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1>“{q.text}”</h1></div></div>
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>(질문 원문과 회차별 답변) · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
   {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${gi(said(k).group)}`}><i set:html={giftImg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}

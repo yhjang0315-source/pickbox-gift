@@ -35,8 +35,8 @@ import { OCCASIONS } from '../../lib/gift/clues';
   window.pbWhen = {
     get() { const o = occ[form.occ.value] || null, day = o ? o.day || form.day.value || null : null; return { o, day, bad: !!day && (day < today || day > inYear) }; },
     set(key, day) { const r = box.querySelector(`input[value="${key || ''}"]`); if (r) r.checked = true; if (day && occ[key] && !occ[key].day) form.day.value = day; occRow(); },
-    /** 누구 선물인지에 맞는 날만 보인다 */
-    who(a, name) { aud = a; person = name; const d = document.querySelector(`details[data-who=${a}]`); if (d) d.open = true; for (const o of Object.values(occ)) { const r = box.querySelector(`input[value=${o.key}]`), ok = o.aud.includes(a); r.closest('.chip').hidden = !ok; if (!ok && r.checked) box.querySelector('input[value=""]').checked = true; } occRow(); },
+    /** 누구 선물인지에 맞는 날만 보인다. 이름을 직접 쓴 사람이면(name 없음) 묶음의 날을 모두 보인다 */
+    who(a, name) { aud = a; person = name; const d = document.querySelector(`details[data-who=${a}]`); if (d) d.open = true; for (const o of Object.values(occ)) { const r = box.querySelector(`input[value=${o.key}]`), ok = o.aud.includes(a) && (a !== 'friend' || !name || !o.who || o.who.includes(name)); r.closest('.chip').hidden = !ok; if (!ok && r.checked) box.querySelector('input[value=""]').checked = true; } occRow(); },
     today, all: occ,
   };
 </script>
