@@ -168,7 +168,7 @@ function candidates(): Cand[] {
       from: [...p],
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
-      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (p.every((k) => chore(k)) ? 14 : 0),
+      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (p.some((k) => chore(k)) ? 14 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -361,7 +361,7 @@ function result(focus = true) {
           : cur.season > 0
             ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.`
             : w.o && !D.SEASON[it.key] && !it.on && !from.some((k) => D.SEASON[k])
-              ? from.every((k) => chore(k))
+              ? from.some((k) => chore(k))
                 ? `${w.o.name} 선물로는 살림에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
                 : '철을 타지 않는 선물이에요.'
               : mon && D.SEASON[it.key]
