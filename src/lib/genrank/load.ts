@@ -47,7 +47,7 @@ export function loadMoreCats(dir = RAW_DIR): (LoadedCategory & { only: string[] 
   return MORE_GIFTS.map((g) => {
     const x = all.find((y) => y.consensus.key === g.key), only = [...new Set(defs.filter((d) => d.cat === g.key).map((d) => d.q))];
     if (!x) throw new Error(`gift category missing: ${g.key}`);
-    return { consensus: { ...x.consensus, name: g.label, brands: x.consensus.brands.filter((b) => !NOT_GOODS.has(b.name) && (g.key !== 'products-electronics-gaming' || ONLY_CONSOLE.test(b.name))).map((b) => ({ ...b, name: clean(b.name) })) }, questions: x.questions.filter((q) => only.includes(q.slug)), only };
+    return { consensus: { ...x.consensus, name: g.label, brands: x.consensus.brands.filter((b) => !NOT_GOODS.has(clean(b.name)) && (g.key !== 'products-electronics-gaming' || ONLY_CONSOLE.test(b.name))).map((b) => ({ ...b, name: clean(b.name) })) }, questions: x.questions.filter((q) => only.includes(q.slug)), only };
   });
 }
 export const loadQuestionCats = (dir = RAW_DIR): (LoadedCategory & { only?: string[] })[] => [...loadGiftCats(dir), ...loadMoreCats(dir)];
@@ -56,6 +56,6 @@ export function loadGiftCats(dir = RAW_DIR): LoadedCategory[] {
   const all = loadAll(dir);
   return GIFTS.flatMap((g) => {
     const x = all.find((y) => y.consensus.key === g.key);
-    return x ? [{ ...x, consensus: { ...x.consensus, name: g.label } }] : [];
+    return x ? [{ ...x, consensus: { ...x.consensus, name: g.label, brands: x.consensus.brands.filter((b) => !NOT_GOODS.has(clean(b.name))) } }] : [];
   });
 }

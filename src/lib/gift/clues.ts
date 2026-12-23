@@ -177,7 +177,7 @@ const SAME: Record<string, string> = {
 };
 export const clean = (name: string) => { const n = KO_NAME[name] ?? name, t = n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || n, u = ALIAS[t] ?? t, v = (SAME[u] ?? u).replace(/\s+[-–]\s+/g, ' '); return SAME[v] ?? v; };
 /** 이름 앞 두 글자로 같은 회사인지 어림한다 */
-const maker = (n: string) => n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
+const maker = (n: string) => /^(산리오|시나모롤|마이멜로디|쿠로미|폼폼푸린|헬로키티|포차코)/.test(n) ? '산리' : n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
@@ -243,12 +243,13 @@ const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntit
 export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `이보다 다른 이름을 더 자주 답한 AI는 없었어요.`;
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
-  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong${rareGlyph(b.name)}>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳만 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
+  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong${rareGlyph(b.name)}>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳이 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
   const x = c.duel, why = `4주 동안 ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
-  const each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i), three = (each.length > 1 ? each : c.brands).slice(0, 3); // 같은 회사는 하나만
-  if (x.top.hits < c.tries / 3 && c.brands.length > 1) return `<div class="pickone many"><span>AI 답이 갈려요. 이 중에서 골라 보세요</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
-  return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}${ties(c).length > 1 ? ` 횟수로는 ${ties(c).filter((b) => b.name !== x.top.name).map((b) => b.name).join(', ')}도 똑같이 나와 공동 1위예요.` : ''}</p></div>`;
+  const each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i), top = ties(c), three = (top.length > 1 && x.top.hits > c.tries / 3 ? top : each.length > 1 ? each : c.brands).slice(0, 3); // 같은 회사는 하나만
+  // 공동 1위도 하나를 밀지 않는다
+  if ((x.top.hits <= c.tries / 3 || top.length > 1) && c.brands.length > 1) return `<div class="pickone many"><span>${x.top.hits > c.tries / 3 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
+  return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {
@@ -261,7 +262,7 @@ const SHOP: Record<string, string> = { 'c-neck': '마사지기', 'c-calf': '마�
 export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
 
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */
-export const clarity = (c: ClueView) => { const h = c.brands[0].hits / c.tries; return h >= 3 / 4 ? 'AI 답이 아주 또렷해요' : h >= 1 / 2 ? 'AI 답이 또렷한 편이에요' : h < 1 / 3 ? 'AI 답이 갈려요' : 'AI 답이 어느 정도 모여요'; };
+export const clarity = (c: ClueView) => { const h = c.brands[0].hits / c.tries; return h >= 3 / 4 ? 'AI 답이 아주 또렷해요' : h >= 1 / 2 ? 'AI 답이 또렷한 편이에요' : h <= 1 / 3 ? 'AI 답이 갈려요' : 'AI 답이 어느 정도 모여요'; };
 /** 가장 많이 나온 이름. 횟수가 같으면 1위라고 하지 않고 모두 함께 적는다 */
 export const ties = (c: ClueView) => c.brands.filter((b) => b.hits === c.brands[0].hits);
 export const topLine = (c: ClueView) => { const t = ties(c); return t.length > 1 ? `공동 1위 ${t.map((b) => b.name).join(', ')}` : `1위 ${t[0].name}`; };

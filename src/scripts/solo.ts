@@ -4,7 +4,7 @@ interface Brand {
   name: string;
   slug: string;
   n: number;
-  hits: number;
+  hits: number; pf?: 1;
 }
 interface Item {
   key: string;
@@ -249,7 +249,7 @@ const shopUrl = (name: string, it: Item) => {
   return `https://search.shopping.naver.com/search/all?${p}`;
 };
 const row = (it: Item, b: Brand) =>
-  `<li><span class="bn">${esc(b.name)}</span><span class="bc">${it.tries}번 중 ${b.hits}번, AI ${b.n}곳</span><span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기'}</a></span></li>`;
+  `<li><span class="bn"${b.pf ? ' style="font-family:inherit"' : ''}>${esc(b.name)}</span><span class="bc">${it.tries}번 중 ${b.hits}번, AI ${b.n}곳</span><span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기'}</a></span></li>`;
 
 /** 남은 단서를 다가오는 날에 하나씩 놓는다. 철이 맞는 것부터 */
 const LOVE = ['valentine', 'white', 'couple', 'pepero'];
@@ -400,7 +400,7 @@ function result(focus = true) {
     const flips = it.rare.length > 0 || candidates()[0]?.it.key !== it.key;
     box.checked = !box.checked;
     const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`,
-      most = `<h3>${it.top.length > 1 ? `공동 1위, 답이 갈려요` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul><p class="small rv">${it.duel}</p>`,
+      most = `<h3>${it.top.length > 1 ? `공동 1위` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul><p class="small rv">${it.duel}</p>`,
       rareFirst = uncommon() && it.rare.length > 0;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>

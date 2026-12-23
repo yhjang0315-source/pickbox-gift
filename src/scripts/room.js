@@ -359,7 +359,7 @@ const list = (g, bs, cls) =>
 function askBlock(g) {
   return `<details class="fd askd"><summary>AI 여섯 곳의 답 모두 보기</summary><section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
     ${list(g, g.brands.slice(0, g.nt), 'first')}
-    ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나왔어요. AI마다 답이 갈리니 마음에 드는 걸로 골라도 괜찮아요.</p>` : ''}
+    ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나와 공동 1위예요. 마음에 드는 걸로 골라요.</p>` : ''}
     ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
     ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section></details>
@@ -386,9 +386,11 @@ function whyText(rank, n, cnt, lost) {
   if (rank === 0) return `내가 가장 먼저 누른 단서예요.${turned ? ' AI 답으로 다른 사람의 담당이 바뀌면서, 먼저 누른 이것이 나에게 돌아왔어요.' : ''}`;
   // 무엇이 누구에게 갔는지는 서로 비밀이라, 겹쳐서 빠졌다는 것까지만 말한다
   if (lost) return '내가 누른 단서예요. 더 먼저 누른 것도 있지만, 모두의 선물이 겹치지 않게 나누면서 이걸 맡았어요.';
-  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${free.length > 1 ? ` 내가 누른 것끼리 견주면 1위 이름이 24번 중 ${free.map((k) => `${esc(byKey[k].label)} ${byKey[k].brands[0].hits}번`).join(', ')} 나왔어요.` : ''}`; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
   const over = free.find((k) => mine.indexOf(k) < rank);
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
+  // 셋 이하인 방에서는 남이 무엇을 눌렀는지 짐작되는 말은 빼고, 내 예산과 철에서 온 까닭만 짚는다
+  const own = light(over) && !light(me.pick) ? ` 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이에요.` : fitOf(over) > fitOf(me.pick) ? ` 먼저 누른 ${q(over)}보다 이날에 더 잘 맞아요.` : '';
+  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${own}${free.length > 1 ? ` 내가 누른 것끼리 견주면 1위 이름이 24번 중 ${free.map((k) => `${esc(byKey[k].label)} ${byKey[k].brands[0].hits}번`).join(', ')} 나왔어요.` : ''}`; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (g.ai - byKey[over].ai) / 4,
@@ -500,7 +502,7 @@ async function showMine() {
   if (me.status === 'open') {
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>나누기를 기다리는 중이에요</h2>
-      <p>방장이 나누면 이 화면을 다시 열어 확인해 주세요. 초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.</p>
+      <p>${localStorage.getItem(ownKey) ? '모두 고르면 아래 방장 메뉴에서 나눠 주세요.' : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '' : '초대장은 한 번만 쓸 수 있으니, '}다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
