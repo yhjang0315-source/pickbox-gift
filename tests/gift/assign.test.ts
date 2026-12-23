@@ -8,7 +8,9 @@ import { CLUES } from '../../src/lib/gift/clues';
 type Who = [name: string, ranking: string[], lo: number, hi: number | null];
 let db: PGlite;
 const one = async (sql: string, args: unknown[] = []) => (await db.query<{ r: any }>(`select ${sql} as r`, args)).rows[0].r;
+// 시험은 모두 한 주소에서 오는 것으로 세어져 한 시간 한도에 닿으므로, 방을 만들 때마다 센 것을 비운다
 async function room(who: Who[], occ: string | null = null, day: string | null = null, aud = 'parents') {
+  await db.exec('delete from public.hits');
   const { room: id, owner } = await one('public.pb_create_room($1, $2, $3, $4)', ['시험 선물', occ, day, aud]);
   const tokens: string[] = [];
   for (const [n, k, lo, hi] of who) tokens.push((await one('public.pb_join($1, $2, $3, $4, $5)', [id, n, k, lo, hi])).token);
@@ -76,14 +78,24 @@ describe('pb_assign을 실제로 실행', () => {
       if (i < 2) expect(Object.keys(o.mine).sort()).toEqual([...rows[i].ranking].sort());
     }
     for (const t of r.tokens) expect((await see(t)).lost).toBeNull(); // 둘뿐이면 까닭이 곧 상대 선물이라 말하지 않는다
-    const three = await room([['가', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000], ['다', ['c-tea', 'c-wine', 'c-herb'], 0, 50000]]);
+    const three = await room([['가', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000], ['다', ['c-tea', 'c-wine', 'c-herb'], 0, 50000], ['라', ['c-tea', 'c-wine', 'c-coffee'], 0, 50000]]);
     await three.assign();
     const lost = await Promise.all(three.tokens.map(async (t) => (await one('public.pb_mates($1, $2)', [three.id, t])).lost)); expect(lost.filter(Boolean).length).toBeGreaterThan(0); expect(lost).not.toContain(null);
     expect(await see('00000000-0000-0000-0000-000000000000') ?? null).toBeNull();
     for (const f of ['pb_result', 'pb_clues', 'pb_overlap']) await expect(one(`public.${f}($1)`, [r.id])).rejects.toThrow('does not exist');
   });
+  it('닮은 선물은 함께 나가지 않고, 비싸서 빠진 단서는 누른 사람에게만 알린다', async () => {
+    const k = await room([['이모', ['k-cuddle', 'k-clothes', 'k-doll'], 20000, 100000], ['삼촌', ['k-cuddle', 'k-doll', 'k-lamp'], 20000, 100000], ['고모', ['k-clothes', 'k-sound', 'k-cuddle'], 20000, 100000]], null, null, 'kid');
+    await k.assign(); const p = (await k.rows()).map((x) => x.pick);
+    expect(p.filter((x) => x === 'k-cuddle' || x === 'k-doll')).toHaveLength(1);
+    const f = await room([['가', ['f-robot', 'f-paper', 'f-towel'], 30000, 50000], ['나', ['f-robot', 'f-coffee', 'f-hand'], 50000, 100000], ['다', ['f-robot', 'f-towel', 'f-bowl'], 0, 30000]], null, null, 'friend');
+    await f.assign(); expect((await f.rows()).map((x) => x.pick)).not.toContain('f-robot');
+    for (const t of f.tokens) { const o = await one('public.pb_mates($1, $2)', [f.id, t]); expect(o.pool).toEqual({ key: 'f-robot', n: 3 }); expect(o.lost).toBeNull(); }
+    expect((await one('public.pb_mates($1, $2)', [f.id, f.owner])).pool).toBeNull();
+    const one1 = await room([['혼자', ['c-tea', 'c-herb', 'c-wine'], 0, 50000]]); await expect(one1.assign()).rejects.toThrow('need two');
+  });
   it('초대받은 사람만 들어오고, 초대장 하나로 한 사람만 들어온다', async () => {
-    await db.exec('delete from public.hits'); // 시험은 모두 한 주소에서 오는 것으로 세어져 한 시간 한도에 닿는다
+    await db.exec('delete from public.hits');
     const { room: id, owner } = await one('public.pb_create_room($1, $2, $3, $4, $5)', ['친구 선물', null, null, 'friend', true]);
     const keys = ['f-paper', 'f-towel', 'f-bowl'], join = (n: string, k: string | null) => one('public.pb_join($1, $2, $3, $4, $5, $6)', [id, n, keys, 0, 50000, k]);
     const invite = (n: string, o = owner) => one('public.pb_invite($1, $2, $3)', [id, o, n]), open = (t: string) => one('public.pb_invite_open($1, $2)', [id, t]);

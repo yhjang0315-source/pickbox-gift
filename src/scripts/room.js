@@ -1,31 +1,84 @@
 // 선물방 화면. 방의 상태는 서버(supabase의 pb_* 함수)에만 있고, 여기서는 받아서 그리기만 한다.
 import { mountBojagi } from './bojagi';
 import { drawResult } from './room-image.js';
-const { SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS, AUDS, OCC_FIT, SPARE_CARD } = JSON.parse(document.getElementById('roomdata').textContent);
+const { SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS, AUDS, OCC_FIT, SPARE_CARD } = JSON.parse(
+  document.getElementById('roomdata').textContent,
+);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 예시 방(?demo=1): 서버에 묻지 않고 가상의 세 사람의 결과를 같은 화면으로 보여 준다
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
-const demo = { room: { title: '엄마 선물', status: 'done', count: 3, expected: 3, occ: 'seollal', day: OCCASIONS[0].dates.find((d) => d >= new Date().toISOString().slice(0, 10)) }, bought: false, plain: 'c-hike',
-  sets: [['c-hike', 'c-warm', 'c-neck'], ['c-neck', 'c-ginseng', 'c-coffee'], ['c-neck', 'c-coffee', 'c-tea']],
-  who: [['큰딸', 'c-warm'], ['둘째 사위', 'c-neck'], ['막내', 'c-coffee']] };
+const demo = {
+  room: {
+    title: '엄마 선물',
+    status: 'done',
+    count: 3,
+    expected: 3,
+    occ: 'seollal',
+    day: OCCASIONS[0].dates.find((d) => d >= new Date().toISOString().slice(0, 10)),
+  },
+  bought: false,
+  plain: 'c-hike',
+  sets: [
+    ['c-hike', 'c-warm', 'c-neck'],
+    ['c-neck', 'c-ginseng', 'c-coffee'],
+    ['c-neck', 'c-coffee', 'c-tea'],
+  ],
+  who: [
+    ['큰딸', 'c-warm'],
+    ['둘째 사위', 'c-neck'],
+    ['막내', 'c-coffee'],
+  ],
+};
 const demoRpc = (fn, body) => {
-  const n = {}; demo.sets.flat().forEach((k) => { n[k] = (n[k] || 0) + 1; });
+  const n = {};
+  demo.sets.flat().forEach((k) => {
+    n[k] = (n[k] || 0) + 1;
+  });
   if (fn === 'pb_room_info') return demo.room;
-  if (fn === 'pb_me') return { status: 'done', nickname: '큰딸', ranking: demo.sets[0], pick: 'c-warm', plain: demo.plain, lo: 200000, hi: 500000, bought: demo.bought };
-  if (fn === 'pb_mates') return { mates: demo.who.map(([nickname], i) => ({ nickname, bought: i === 0 ? demo.bought : i === 1 })), effect: 1, spare: 1, votes: n['c-warm'], lost: false, mine: Object.fromEntries(demo.sets[0].map((k) => [k, n[k]])) };
-  if (fn === 'pb_set_bought') { demo.bought = body.p_b; return true; }
+  if (fn === 'pb_me')
+    return {
+      status: 'done',
+      nickname: '큰딸',
+      ranking: demo.sets[0],
+      pick: 'c-warm',
+      plain: demo.plain,
+      lo: 200000,
+      hi: 500000,
+      bought: demo.bought,
+    };
+  if (fn === 'pb_mates')
+    return {
+      mates: demo.who.map(([nickname], i) => ({ nickname, bought: i === 0 ? demo.bought : i === 1 })),
+      effect: 1,
+      spare: 1,
+      votes: n['c-warm'],
+      lost: false,
+      mine: Object.fromEntries(demo.sets[0].map((k) => [k, n[k]])),
+    };
+  if (fn === 'pb_set_bought') {
+    demo.bought = body.p_b;
+    return true;
+  }
   return null;
 };
 const rpc = async (fn, body) => {
   if (DEMO) return demoRpc(fn, body);
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(fn === 'pb_assign' ? 20000 : 8000) : undefined });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(fn === 'pb_assign' ? 20000 : 8000) : undefined,
+  });
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 };
 const q = new URLSearchParams(location.search);
 const room = DEMO ? 'demo' : (q.get('id') || '').replace(/[^0-9a-f]/g, '');
-const meKey = `pb_me_${room}`, ownKey = `pb_owner_${room}`, invKey = `pb_inv_${room}`;
+const meKey = `pb_me_${room}`,
+  ownKey = `pb_owner_${room}`,
+  invKey = `pb_inv_${room}`,
+  sentKey = `pb_sent_${room}`;
 const link = `${location.origin}/r?id=${room}`;
 const byKey = Object.fromEntries(clues.map((g) => [g.key, g]));
 // 언제 드리는지에 맞춰 단서 표를 바꾼다(서버의 pb_room_gifts와 같은 규칙)
@@ -33,72 +86,155 @@ const month = () => (info && info.day ? Number(info.day.slice(5, 7)) : 0);
 const occOf = () => (info ? OCCASIONS.find((o) => o.key === info.occ) : null);
 const swapped = (k) => !!(byKey[k] && byKey[k].tag);
 const fitsOcc = (k) => !!(info && info.occ && (OCC_FIT[info.occ] || []).includes(k));
-const fitOf = (k) => { const s = SEASON[k]; return swapped(k) || fitsOcc(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 3 : 0; };
+const fitOf = (k) => {
+  const s = SEASON[k];
+  return swapped(k) || fitsOcc(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 3 : 0;
+};
 const dayText = () => `${month()}월 ${Number(info.day.slice(8))}일`;
 function applyTime() {
   const o = occOf();
-  if (o && o.tag) variants.filter((v) => v.tag === o.tag).forEach((v) => { byKey[v.key] = v; });
+  if (o && o.tag)
+    variants
+      .filter((v) => v.tag === o.tag)
+      .forEach((v) => {
+        byKey[v.key] = v;
+      });
   $('when').hidden = !o;
   if (o) {
-    const t = new Date(), left = info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
-    $('when').textContent = left === null ? `${o.name} 선물` : left > 0 ? `${o.name}(${dayText()})까지 ${left}일` : left === 0 ? `오늘이 ${josa(o.name, '이에요', '예요')}` : `${o.name}(${dayText()}) 선물`;
+    const t = new Date(),
+      left = info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
+    $('when').textContent =
+      left === null
+        ? `${o.name} 선물`
+        : left > 0
+          ? `${o.name}(${dayText()})까지 ${left}일`
+          : left === 0
+            ? `오늘이 ${josa(o.name, '이에요', '예요')}`
+            : `${o.name}(${dayText()}) 선물`;
   }
-  document.querySelectorAll('.pick').forEach((b) => { b.querySelector('.now').textContent = fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) || fitsOcc(b.dataset.key) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : ''; });
+  document.querySelectorAll('.pick').forEach((b) => {
+    b.querySelector('.now').textContent =
+      fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) || fitsOcc(b.dataset.key) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : '';
+  });
 }
 // 결과 화면에 적는 때 이야기
 function timeText(k) {
-  const o = occOf(), f = fitOf(k); if (!o || !f) return '';
-  return swapped(k) ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.` : fitsOcc(k) ? `${o.name} 선물로 특히 어울려서 조금 먼저 챙겼어요.` : f < 0 ? `${month()}월에 쓰기 좋은 선물이에요.` : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
+  const o = occOf(),
+    f = fitOf(k);
+  if (!o || !f) return '';
+  return swapped(k)
+    ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.`
+    : fitsOcc(k)
+      ? `${o.name} 선물로 특히 어울려서 조금 먼저 챙겼어요.`
+      : f < 0
+        ? `${month()}월에 쓰기 좋은 선물이에요.`
+        : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
 }
 const labelOf = (k) => (byKey[k] ? byKey[k].label : legacy[k] || k);
 const gOf = (k) => `g${byKey[k] ? GROUPS.indexOf(byKey[k].group) % 4 : 0}`;
 const nim = (n) => (n.endsWith('님') ? n : `${n}님`);
 // 받침에 맞는 조사: josa('와인', '은', '는') → '와인은'
-const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+const josa = (w, a, b) => {
+  const c = w.charCodeAt(w.length - 1) - 0xac00;
+  return w + (c >= 0 && c < 11172 && c % 28 ? a : b);
+};
 const textOf = (k) => (byKey[k] ? byKey[k].text : legacy[k] || k);
 // "엄마 선물" → "엄마". 호칭이 아닌 제목("우리 선물" 등)이면 null
-const whom = () => { const w = info.title.replace(/\s*선물$/, ''); return AUDS.some((a) => a.who.includes(w)) ? w : null; };
+const whom = () => {
+  const w = info.title.replace(/\s*선물$/, '');
+  return AUDS.some((a) => a.who.includes(w)) ? w : null;
+};
 // "내 기록 링크"(#k=…&o=…)로 들어오면 저장하고 주소에서 지운다
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.get('k')) localStorage.setItem(meKey, h.get('k'));
 if (/^[0-9a-f-]{36}$/.test(h.get('i') || '')) localStorage.setItem(invKey, h.get('i'));
 if (h.get('o')) localStorage.setItem(ownKey, h.get('o'));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-let info = null, me = null, order = [], editing = false;
+let info = null,
+  me = null,
+  order = [],
+  editing = false;
 
 async function load(focus) {
   let netErr = false;
-  info = room ? await rpc('pb_room_info', { p_room: room }).catch(() => { netErr = true; return null; }) : null;
+  info = room
+    ? await rpc('pb_room_info', { p_room: room }).catch(() => {
+        netErr = true;
+        return null;
+      })
+    : null;
   if (netErr || !info) $('loading').hidden = true;
-  if (netErr) { $('neterr').hidden = false; $('room').hidden = true; return; }
+  if (netErr) {
+    $('neterr').hidden = false;
+    $('room').hidden = true;
+    return;
+  }
   $('neterr').hidden = true;
-  if (!info) { $('gone').hidden = false; $('room').hidden = true; return; }
+  if (!info) {
+    $('gone').hidden = false;
+    $('room').hidden = true;
+    return;
+  }
   applyTime();
   document.title = `${info.title.replace(/ 선물$/, '')} 선물방 | pickbox`;
   $('title').textContent = `${info.title.replace(/ 선물$/, '')} 선물방`;
   const a = AUDS.find((x) => x.key === (info.aud || 'parents'));
   $('whom').textContent = whom() || a.short;
-  document.querySelectorAll('#join [data-aud]').forEach((x) => { x.hidden = x.dataset.aud !== a.key; });
+  document.querySelectorAll('#join [data-aud]').forEach((x) => {
+    x.hidden = x.dataset.aud !== a.key;
+  });
+  // 출산·백일·돌 선물이면 큰 아이 묶음은 보이지 않는다
+  const tooOld = a.key === 'kid' ? { birth: [10, 11], d100: [10, 11], dol: [11] }[info.occ] || [] : [];
+  tooOld.forEach((i) => {
+    $(`cg${i}`).hidden = true;
+    document.querySelector(`.tabs a[data-t="${i}"]`).hidden = true;
+  });
   $('nick').placeholder = a.key === 'parents' ? '예: 큰딸, 둘째 사위' : a.key === 'friend' ? '예: 민지, 옆자리 김대리' : '예: 큰이모, 막내 삼촌';
   const owner = localStorage.getItem(ownKey);
   const token = DEMO ? 'demo' : localStorage.getItem(meKey);
-  me = null; let meErr = false;
+  me = null;
+  let meErr = false;
   $('demobar').hidden = !DEMO;
   if (token) {
-    try { me = await rpc('pb_me', { p_room: room, p_token: token }); if (!me) localStorage.removeItem(meKey); }
-    catch { meErr = true; }
+    try {
+      me = await rpc('pb_me', { p_room: room, p_token: token });
+      if (!me) localStorage.removeItem(meKey);
+    } catch {
+      meErr = true;
+    }
   }
-  if (meErr) { $('neterr').hidden = false; $('room').hidden = true; return; } // 이미 고른 사람에게 빈 고르기 칸을 보이지 않는다
+  if (meErr) {
+    $('neterr').hidden = false;
+    $('room').hidden = true;
+    return;
+  } // 이미 고른 사람에게 빈 고르기 칸을 보이지 않는다
   $('loading').hidden = true;
   const open = info.status === 'open';
   const all = info.invite ? info.count >= 2 && !info.waiting : info.expected && info.count >= info.expected; // 다 모였는지
   $('status').textContent = open
-    ? (info.invite ? (info.waiting ? `${info.count}명이 골랐고, 초대한 ${info.waiting}명을 기다려요.` : all ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? '이제 나눠도 돼요.' : '방장이 나누면 돼요.'}` : owner ? '함께 준비할 사람을 초대해 주세요.' : '방장이 사람들을 초대하는 중이에요.') : info.expected ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}` : (info.count ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.` : '아직 아무도 안 골랐어요.'))
+    ? info.invite
+      ? info.waiting
+        ? `${info.count}명이 골랐고, 초대한 ${info.waiting}명을 기다려요.`
+        : all
+          ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? '이제 나눠도 돼요.' : '방장이 나누면 돼요.'}`
+          : owner
+            ? '함께 준비할 사람을 초대해 주세요.'
+            : '방장이 사람들을 초대하는 중이에요.'
+      : info.expected
+        ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}`
+        : info.count
+          ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.`
+          : '아직 아무도 안 골랐어요.'
     : `나누기 끝! ${info.count}명에게 겹치지 않게 나눴어요.`;
   // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
   $('sharebox').hidden = !(open && (owner || (me && !editing && !info.invite)));
-  $('invbox').hidden = !info.invite; $('linkshare').hidden = !!info.invite; $('expectrow').hidden = !!info.invite;
-  if (owner && info.invite) { drawInvites(); if (!info.waiting && info.count < 2) $('ownerfold').open = true; } // 아직 아무도 초대 안 했으면 초대 칸을 펼쳐 둔다
+  $('invbox').hidden = !info.invite;
+  $('linkshare').hidden = !!info.invite;
+  $('expectrow').hidden = !!info.invite;
+  if (owner && info.invite) {
+    drawInvites();
+    if (!info.waiting && info.count < 2) $('ownerfold').open = true;
+  } // 아직 아무도 초대 안 했으면 초대 칸을 펼쳐 둔다
   $('ownerbox').hidden = !owner;
   $('ownernew').hidden = !(owner && open && q.get('new') === '1' && !localStorage.getItem(`pb_saved_${room}`));
   $('ownrow').hidden = !$('ownernew').hidden; // 저장 안내가 떠 있으면 같은 버튼을 두 번 보이지 않는다
@@ -110,9 +246,13 @@ async function load(focus) {
     $('who').textContent = info.count ? '고른 사람을 불러오는 중…' : '아직 고른 사람이 없어요.';
     $('expected').value = info.expected ?? '';
     // 고르기 칸이 늦게 뜨지 않게 이름은 기다리지 않고 나중에 채운다
-    rpc('pb_owner_info', { p_room: room, p_owner: owner }).then((names) => {
-      $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
-    }).catch(() => { $('who').textContent = '고른 사람을 못 불러왔어요. 새로고침해 주세요.'; });
+    rpc('pb_owner_info', { p_room: room, p_owner: owner })
+      .then((names) => {
+        $('who').textContent = names && names.length ? `고른 사람: ${names.join(', ')} (${names.length}명)` : '아직 고른 사람이 없어요.';
+      })
+      .catch(() => {
+        $('who').textContent = '고른 사람을 못 불러왔어요. 새로고침해 주세요.';
+      });
   }
   // 고르는 중이면 공유 상자를 폼 아래로
   // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
@@ -120,41 +260,76 @@ async function load(focus) {
   $('ownerfold').hidden = !fold;
   if (!fold) $('demobar').after($('ownernew'), $('savemsg'));
   if (!owner) $('room').appendChild($('sharebox'));
-  else if (!open) $('mine').after($('ownerbox')); // 나눈 뒤에는 내 선물이 먼저
-  else if (fold) { $('demobar').after($('join'), $('ownerfold')); $('ownerfold').append($('ownernew'), $('savemsg'), $('sharebox'), $('ownerbox')); } // 방장도 고르기가 맨 앞
-  else if (all) { $('status').after($('ownerbox')); $('sharebox').hidden = !info.invite; $('ownerbox').after($('sharebox')); } // 다 모였으면 나누기가 맨 앞
+  else if (!open)
+    $('mine').after($('ownerbox')); // 나눈 뒤에는 내 선물이 먼저
+  else if (fold) {
+    $('demobar').after($('join'), $('ownerfold'));
+    $('ownerfold').append($('ownernew'), $('savemsg'), $('sharebox'), $('ownerbox'));
+  } // 방장도 고르기가 맨 앞
+  else if (all) {
+    $('status').after($('ownerbox'));
+    $('sharebox').hidden = !info.invite;
+    $('ownerbox').after($('sharebox'));
+  } // 다 모였으면 나누기가 맨 앞
   else $('savemsg').after($('ownerbox'), $('sharebox'));
   $('keepbox').hidden = DEMO || !(me || owner);
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
-  const inv = open && info.invite && !me && !owner && localStorage.getItem(invKey) ? await rpc('pb_invite_open', { p_room: room, p_invite: localStorage.getItem(invKey) }).catch(() => null) : null;
+  const inv =
+    open && info.invite && !me && !owner && localStorage.getItem(invKey)
+      ? await rpc('pb_invite_open', { p_room: room, p_invite: localStorage.getItem(invKey) }).catch(() => null)
+      : null;
   const shut = open && info.invite && !me && !owner && (!inv || inv.used);
   $('uninvited').hidden = !shut;
-  if (shut) { $('usedinv').hidden = !inv; $('noinv').hidden = !!inv; $('join').hidden = true; $('mine').hidden = true; return; }
+  if (shut) {
+    $('usedinv').hidden = !inv;
+    $('noinv').hidden = !!inv;
+    $('join').hidden = true;
+    $('mine').hidden = true;
+    return;
+  }
   if (inv && !$('nick').value) $('nick').value = inv.name;
-  if (open && (!me || editing)) showForm(); else showMine();
+  if (open && (!me || editing)) showForm();
+  else showMine();
   if (focus) $('title').focus();
 }
 
 function showForm() {
-  $('join').hidden = false; $('mine').hidden = true;
+  $('join').hidden = false;
+  $('mine').hidden = true;
   if (me && editing) {
-    $('nick').value = me.nickname; order = me.ranking.filter((k) => byKey[k]);
+    $('nick').value = me.nickname;
+    order = me.ranking.filter((k) => byKey[k]);
     const i = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => Number(r.dataset.lo) === me.lo);
     if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
     $('cancel').hidden = false;
   } else if (!order.length) loadDraft();
-  refreshPicks(); goStep(1, false);
+  refreshPicks();
+  goStep(1, false);
 }
 // 한 화면에 질문 하나씩
 let step = 1;
 function goStep(n, focus = true) {
-  step = n; $('err').textContent = '';
-  document.querySelectorAll('#join [data-step]').forEach((x) => { x.hidden = Number(x.dataset.step) !== n; });
-  document.querySelectorAll('.prog li').forEach((x) => { const p = Number(x.dataset.p); x.className = p < n ? 'did' : p === n ? 'now' : ''; if (p === n) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); });
-  $('bar').classList.toggle('still', n === 1); $('back').hidden = n === 1; $('tray').hidden = n !== 2; $('order').hidden = n !== 2;
+  step = n;
+  $('err').textContent = '';
+  document.querySelectorAll('#join [data-step]').forEach((x) => {
+    x.hidden = Number(x.dataset.step) !== n;
+  });
+  document.querySelectorAll('.prog li').forEach((x) => {
+    const p = Number(x.dataset.p);
+    x.className = p < n ? 'did' : p === n ? 'now' : '';
+    if (p === n) x.setAttribute('aria-current', 'step');
+    else x.removeAttribute('aria-current');
+  });
+  $('bar').classList.toggle('still', n === 1);
+  $('back').hidden = n === 1;
+  $('tray').hidden = n !== 2;
+  $('order').hidden = n !== 2;
   $('go').textContent = n < 3 ? '다음' : editing ? '고친 내용 저장' : '다 골랐어요';
-  if (focus) { $('join').scrollIntoView({ block: 'start' }); (n === 1 ? $('nick') : document.querySelector(`#join [data-step="${n}"] legend`)).focus({ preventScroll: true }); }
+  if (focus) {
+    $('join').scrollIntoView({ block: 'start' });
+    (n === 1 ? $('nick') : document.querySelector(`#join [data-step="${n}"] legend`)).focus({ preventScroll: true });
+  }
 }
 
 // 네이버 쇼핑 검색을 내 예산 상한까지로 열어 준다(하한을 걸면 싼 제품이 통째로 빠져 빈 화면이 나온다)
@@ -164,10 +339,19 @@ function shopUrl(name, word) {
   if (me && me.hi) p.set('maxPrice', me.hi);
   return `https://search.shopping.naver.com/search/all?${p}`;
 }
-function won(v) { return v >= 10000 ? `${v / 10000}만` : `${v}`; }
+function won(v) {
+  return v >= 10000 ? `${v / 10000}만` : `${v}`;
+}
 const nOf = (n) => ['', '한 명', '두 명', '세 명', '네 명', '다섯 명', '여섯 명'][n] || `${n}명`;
-const list = (g, bs, cls) => `<ul class="blist ${cls}">${bs.map((b) => `<li><span class="bn">${esc(b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
-      <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${shopUrl(b.name, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a></span></li>`).join('')}</ul>`;
+const list = (g, bs, cls) =>
+  `<ul class="blist ${cls}">${bs
+    .map(
+      (
+        b,
+      ) => `<li><span class="bn">${esc(b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
+      <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${shopUrl(b.name, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a></span></li>`,
+    )
+    .join('')}</ul>`;
 function askBlock(g) {
   return `<details class="fd askd"><summary>AI 여섯 곳의 답 모두 보기</summary><section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
     ${list(g, g.brands.slice(0, g.nt), 'first')}
@@ -179,8 +363,11 @@ function askBlock(g) {
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
-  const g = byKey[me.pick], dear = (k) => me.hi && byKey[k].min >= me.hi, light = (k) => byKey[k].max < me.lo;
-  const mine = me.ranking.filter((k) => byKey[k]), free = mine.filter((k) => !dear(k));
+  const g = byKey[me.pick],
+    dear = (k) => me.hi && byKey[k].min >= me.hi,
+    light = (k) => byKey[k].max < me.lo;
+  const mine = me.ranking.filter((k) => byKey[k]),
+    free = mine.filter((k) => !dear(k));
   const q = (k) => `“${esc(textOf(k))}”`;
   if (rank < 0) {
     if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
@@ -195,12 +382,19 @@ function whyText(rank, n, cnt, lost) {
   if (lost === null) return '내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 이걸로 정했어요.'; // 둘뿐인 방에서는 까닭을 말하면 상대 선물이 드러난다
   const over = free.find((k) => mine.indexOf(k) < rank);
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
-  const by = { votes: n - (cnt[over] || 0), ai: (g.ai - byKey[over].ai) / 8, budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0), time: fitOf(over) - fitOf(me.pick) };
+  const by = {
+    votes: n - (cnt[over] || 0),
+    ai: (g.ai - byKey[over].ai) / 8,
+    budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0),
+    time: fitOf(over) - fitOf(me.pick),
+  };
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
   if (top === 'budget') return `내가 누른 단서예요. 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이라 이걸로 정했어요.`;
-  if (top === 'time') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 ${occOf().name}${month() ? `(${month()}월)` : ''}에 더 잘 맞아서 이걸로 정했어요.`;
+  if (top === 'time')
+    return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 ${occOf().name}${month() ? `(${month()}월)` : ''}에 더 잘 맞아서 이걸로 정했어요.`;
   if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 사람이 눈치채서 이걸로 정했어요.`;
-  if (me.plain && me.plain === me.pick) return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 여럿이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
+  if (me.plain && me.plain === me.pick)
+    return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 여럿이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
   const hit = (x) => `${esc(x.lead)} 24번 중 ${x.brands[0].hits}번`;
   return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
 }
@@ -214,8 +408,12 @@ const getMates = () => rpc('pb_mates', { p_room: room, p_token: DEMO ? 'demo' : 
 async function family() {
   const o = await getMates();
   if (!o || !o.mates) return '';
-  const { mates, effect, spare } = o, nb = mates.filter((m) => m.bought).length;
-  if ($('saved')) $('saved').innerHTML = spare ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 첫 번째 단서대로 샀다면 선물 ${spare}개가 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>` : '';
+  const { mates, effect, spare } = o,
+    nb = mates.filter((m) => m.bought).length;
+  if ($('saved'))
+    $('saved').innerHTML = spare
+      ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 첫 번째 단서대로 샀다면 선물 ${spare}개가 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>`
+      : '';
   return `<h3>함께 준비한 사람들</h3>
     <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : effect === 0 ? ' 이번 방은 누른 순서와 예산만으로 누가 맡을지 갈렸고, AI 답은 각자 살 이름을 정하는 데 썼어요.' : ''}</p>
     <ul class="mates">${mates.map((m, i) => `<li class="g${i % 4}"><img src="/gifts/gift.webp" width="320" height="320" alt="" /><strong>${esc(m.nickname)}</strong><span>${m.bought ? '✓ 샀어요' : '아직 준비 중'}</span></li>`).join('')}</ul>
@@ -226,20 +424,47 @@ async function sendFamImage() {
   const o = await getMates();
   if (!o || !o.mates) return;
   const blob = await drawResult({
-    head: `선물 ${o.mates.length}개, 안 겹쳐요`, sub: `${info.title}, 각자 하나씩 몰래 맡았어요`, note: o.spare ? `처음 누른 대로 샀다면 ${o.spare}개가 겹칠 뻔했어요` : '',
-    rows: o.mates.map((m) => ({ name: m.nickname, state: m.bought ? '✓ 샀어요' : '준비 중' })), img: '/gifts/gift.webp', site: `pickbox · ${location.host}`,
+    head: `선물 ${o.mates.length}개, 안 겹쳐요`,
+    sub: `${info.title}, 각자 하나씩 몰래 맡았어요`,
+    note: o.spare ? `처음 누른 대로 샀다면 ${o.spare}개가 겹칠 뻔했어요` : '',
+    rows: o.mates.map((m) => ({ name: m.nickname, state: m.bought ? '✓ 샀어요' : '준비 중' })),
+    img: '/gifts/gift.webp',
+    site: `pickbox · ${location.host}`,
   });
   const file = new File([blob], 'pickbox-result.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: `${info.title}, 안 겹치게 다 나눴어요. 각자 자기 것만 확인하세요.` }); return; } catch { return; }
+    try {
+      await navigator.share({ files: [file], text: `${info.title}, 안 겹치게 다 나눴어요. 각자 자기 것만 확인하세요.` });
+      return;
+    } catch {
+      return;
+    }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pickbox-result.png'; a.click();
-  const btn = $('famimg'); if (btn) { btn.textContent = '그림을 저장했어요. 다시 저장하기'; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pickbox-result.png';
+  a.click();
+  const btn = $('famimg');
+  if (btn) {
+    btn.textContent = '그림을 저장했어요. 다시 저장하기';
+  }
 }
 async function showMine() {
   $('join').hidden = true;
-  const box = $('mine'), wait = '<p class="muted small">나눈 결과를 불러오는 중…</p>';
-  const showFam = () => family().then((h) => { if ($('fam')) { $('fam').innerHTML = h; $('famimg')?.addEventListener('click', () => sendFamImage().catch(() => { const b = $('famimg'); if (b) b.textContent = '그림을 못 만들었어요. 다시 눌러 주세요'; })); } });
+  const box = $('mine'),
+    wait = '<p class="muted small">나눈 결과를 불러오는 중…</p>';
+  const showFam = () =>
+    family().then((h) => {
+      if ($('fam')) {
+        $('fam').innerHTML = h;
+        $('famimg')?.addEventListener('click', () =>
+          sendFamImage().catch(() => {
+            const b = $('famimg');
+            if (b) b.textContent = '그림을 못 만들었어요. 다시 눌러 주세요';
+          }),
+        );
+      }
+    });
   if (!me) {
     box.hidden = info.status === 'open';
     box.innerHTML = localStorage.getItem(ownKey)
@@ -255,20 +480,39 @@ async function showMine() {
       <p>방장이 나누면 받은 링크를 다시 눌러 확인해 주세요.</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
-    $('edit').addEventListener('click', () => { editing = true; showForm(); goStep(1); });
+    $('edit').addEventListener('click', () => {
+      editing = true;
+      showForm();
+      goStep(1);
+    });
     $('leave').addEventListener('click', async () => {
       if (!confirm('참여를 취소할까요? 누른 단서가 지워져요.')) return;
-      try { await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) }); }
-      catch { alert('취소하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-      localStorage.removeItem(meKey); editing = false; order = []; load(true);
+      try {
+        await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) });
+      } catch {
+        alert('취소하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+        return;
+      }
+      localStorage.removeItem(meKey);
+      editing = false;
+      order = [];
+      load(true);
     });
     return;
   }
   const g = byKey[me.pick];
   const rank = me.ranking.indexOf(me.pick);
-  const seenKey = `pb_seen_${room}`, seen = DEMO || localStorage.getItem(seenKey);
+  const seenKey = `pb_seen_${room}`,
+    seen = DEMO || localStorage.getItem(seenKey);
   const boughtBtn = `<button type="button" id="bought" class="bt" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기'}</button>`;
-  const money = (x) => x.max <= me.lo ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.' : me.hi && x.min >= me.hi ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.' : me.hi && x.max > me.hi ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 아래 다른 답을 보세요.' : '';
+  const money = (x) =>
+    x.max <= me.lo
+      ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.'
+      : me.hi && x.min >= me.hi
+        ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.'
+        : me.hi && x.max > me.hi
+          ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 아래 다른 답을 보세요.'
+          : '';
   box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
     <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
@@ -276,43 +520,79 @@ async function showMine() {
     <div id="detail" ${seen ? '' : 'hidden'}>
     <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy"><a href="${shopUrl(g.brands[0].name, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a>${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p></div>` : ''}
     <div id="saved"></div></div>
-    ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
-    ${askBlock(g)}<div id="fam">${wait}</div>` : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`}
+    ${
+      g
+        ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
+    ${askBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
+    }
     ${g ? '' : boughtBtn}
     <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></details></div>`;
-  if (g) getMates().then((o) => {
-    if (!o || !o.mates) { $('why').textContent = ''; return; } // 못 불러왔으면 이유를 지어내지 않는다
-    $('why').className = 'ok';
-    const n = o.votes;
-    if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
-    if (!n) {
-      $('ctext').textContent = ''; $('cardline').textContent = `“${SPARE_CARD}”`;
-      $('why').innerHTML = '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
-    } else $('why').innerHTML = whyText(rank, n, o.mine, o.lost);
-  }).catch(() => { $('why').textContent = ''; });
+  if (g)
+    getMates()
+      .then((o) => {
+        if (!o || !o.mates) {
+          $('why').textContent = '';
+          return;
+        } // 못 불러왔으면 이유를 지어내지 않는다
+        $('why').className = 'ok';
+        const n = o.votes;
+        if (o.pool && byKey[o.pool.key]) {
+          const x = byKey[o.pool.key],
+            each = Math.ceil(x.min / o.mates.length / 1000) * 1000;
+          $('poolbox').innerHTML =
+            `<div class="pool">${x.img}<p><strong>${nOf(o.pool.n)}이 눈치챈 ${esc(x.label)}, 이번엔 아무도 못 맡았어요</strong>“${esc(x.text)}”는 대략 ${won(x.min)}원부터라 예산에 맞는 사람이 없었어요. ${o.mates.length}명이 모으면 한 사람에 ${won(each)}원쯤부터예요. 이 단서를 누른 사람에게만 보여요.</p></div>`;
+        }
+        if (n > 1) $('votes').textContent = `${info.count}명 중 ${n}명이 눈치챘어요 `;
+        if (!n) {
+          $('ctext').textContent = '';
+          $('cardline').textContent = `“${SPARE_CARD}”`;
+          $('why').innerHTML =
+            '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
+        } else $('why').innerHTML = whyText(rank, n, o.mine, o.lost);
+      })
+      .catch(() => {
+        $('why').textContent = '';
+      });
   showFam();
   $('bought').addEventListener('click', async (e) => {
     const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
     const on = btn.getAttribute('aria-pressed') !== 'true';
-    const was = btn.textContent; btn.disabled = true; btn.textContent = '저장 중…';
+    const was = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '저장 중…';
     const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
     btn.disabled = false;
-    if (!ok) { btn.textContent = was; alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-    btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기';
+    if (!ok) {
+      btn.textContent = was;
+      alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      return;
+    }
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기';
     showFam();
   });
-  let boj = null; const hot = g ? Number(gOf(g.key)[1]) : 0;
+  let boj = null;
+  const hot = g ? Number(gOf(g.key)[1]) : 0;
   if ($('boj')) boj = mountBojagi($('boj'), { t: seen ? 1 : 0, hot });
-  
+
   const reveal = async () => {
     if ($('reveal').disabled) return;
-    localStorage.setItem(seenKey, '1'); $('reveal').disabled = true;
+    localStorage.setItem(seenKey, '1');
+    $('reveal').disabled = true;
     $('gift').classList.remove('wrapped');
     if (boj) await boj.open(1700); // 매듭이 풀리는 동안은 이름을 가려 둔다
-    $('reveal').hidden = true; $('tag').hidden = false; $('tag').classList.add('opening'); $('detail').hidden = false;
-    $('tag').setAttribute('tabindex', '-1'); $('tag').focus({ preventScroll: true });
+    $('reveal').hidden = true;
+    $('tag').hidden = false;
+    $('tag').classList.add('opening');
+    $('detail').hidden = false;
+    $('tag').setAttribute('tabindex', '-1');
+    $('tag').focus({ preventScroll: true });
   };
-  if (!seen) { $('reveal').addEventListener('click', reveal); $('boj').addEventListener('click', reveal); }
+  if (!seen) {
+    $('reveal').addEventListener('click', reveal);
+    $('boj').addEventListener('click', reveal);
+  }
 }
 
 function budget() {
@@ -324,14 +604,18 @@ const draftKey = `pb_draft_${room}`;
 function saveDraft() {
   if (editing) return;
   const b = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => r.checked);
-  try { sessionStorage.setItem(draftKey, JSON.stringify({ nick: $('nick').value, order, b })); } catch {}
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({ nick: $('nick').value, order, b }));
+  } catch {}
 }
 function loadDraft() {
   try {
     const d = JSON.parse(sessionStorage.getItem(draftKey));
     if (!d) return;
-    $('nick').value = d.nick; order = d.order.filter((k) => byKey[k]).slice(0, 5);
-    const b = document.querySelectorAll('input[name=budget]')[d.b]; if (b) b.checked = true;
+    $('nick').value = d.nick;
+    order = d.order.filter((k) => byKey[k]).slice(0, 5);
+    const b = document.querySelectorAll('input[name=budget]')[d.b];
+    if (b) b.checked = true;
   } catch {}
 }
 function refreshPicks() {
@@ -343,52 +627,149 @@ function refreshPicks() {
     b.disabled = i < 0 && order.length >= 5;
   });
   $('tray').innerHTML = [0, 1, 2, 3, 4].map((i) => `<i class="${order[i] ? `${gOf(order[i])} on` : ''}">${order[i] ? i + 1 : ''}</i>`).join('');
-  document.querySelectorAll('.tabs a').forEach((a) => { const n = order.filter((k) => GROUPS.indexOf(byKey[k]?.group) === Number(a.dataset.t)).length; a.querySelector('b').textContent = n || ''; });
+  document.querySelectorAll('.tabs a').forEach((a) => {
+    const n = order.filter((k) => GROUPS.indexOf(byKey[k]?.group) === Number(a.dataset.t)).length;
+    a.querySelector('b').textContent = n || '';
+  });
   if (order.length >= 3 || !order.length) $('err').textContent = '';
-  $('order').textContent = order.length ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}` : '';
+  $('order').textContent = order.length
+    ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
+    : '';
 }
-document.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
-  const k = b.dataset.key, i = order.indexOf(k);
-  if (i >= 0) order.splice(i, 1); else order.push(k);
-  refreshPicks(); saveDraft();
-}));
+document.querySelectorAll('.pick').forEach((b) =>
+  b.addEventListener('click', () => {
+    const k = b.dataset.key,
+      i = order.indexOf(k);
+    if (i >= 0) order.splice(i, 1);
+    else order.push(k);
+    refreshPicks();
+    saveDraft();
+  }),
+);
 $('back').addEventListener('click', () => goStep(step - 1));
 // 묶음 탭: 누르면 그 묶음으로, 내리면 지금 보는 묶음에 표시
-const tabs = [...document.querySelectorAll('.tabs a')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-tabs.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const c = $(`cg${a.dataset.t}`); c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); c.querySelector('.pick:not(:disabled)')?.focus({ preventScroll: true }); }));
-const spy = () => { if (step !== 2) return; let on = tabs.findIndex((t) => !t.hidden); tabs.forEach((t, i) => { if (!t.hidden && $(`cg${i}`).getBoundingClientRect().top < 160) on = i; }); tabs.forEach((a, i) => { if (i === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
-addEventListener('scroll', spy, { passive: true }); spy();
-$('nick').addEventListener('input', () => { $('err').textContent = ''; saveDraft(); });
+const tabs = [...document.querySelectorAll('.tabs a')],
+  calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+tabs.forEach((a) =>
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const c = $(`cg${a.dataset.t}`);
+    c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    c.querySelector('.pick:not(:disabled)')?.focus({ preventScroll: true });
+  }),
+);
+const spy = () => {
+  if (step !== 2) return;
+  let on = tabs.findIndex((t) => !t.hidden);
+  tabs.forEach((t, i) => {
+    if (!t.hidden && $(`cg${i}`).getBoundingClientRect().top < 160) on = i;
+  });
+  tabs.forEach((a, i) => {
+    if (i === on) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  });
+};
+addEventListener('scroll', spy, { passive: true });
+spy();
+$('nick').addEventListener('input', () => {
+  $('err').textContent = '';
+  saveDraft();
+});
 document.querySelectorAll('input[name=budget]').forEach((r) => r.addEventListener('change', saveDraft));
 $('join').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nick = $('nick').value.trim();
-  if (!nick) { if (step !== 1) goStep(1); $('err').textContent = '이름을 넣어 주세요.'; $('nick').focus(); return; }
-  if (step === 1) { goStep(2); return; }
-  if (order.length < 3) { if (step !== 2) goStep(2); $('err').textContent = '단서를 3개 이상 눌러 주세요.'; return; }
-  if (step === 2) { goStep(3); return; }
+  if (!nick) {
+    if (step !== 1) goStep(1);
+    $('err').textContent = '이름을 넣어 주세요.';
+    $('nick').focus();
+    return;
+  }
+  if (step === 1) {
+    goStep(2);
+    return;
+  }
+  if (order.length < 3) {
+    if (step !== 2) goStep(2);
+    $('err').textContent = '단서를 3개 이상 눌러 주세요.';
+    return;
+  }
+  if (step === 2) {
+    goStep(3);
+    return;
+  }
   const [lo, hi] = budget();
-  $('err').textContent = ''; $('go').disabled = true; const goText = $('go').textContent; $('go').textContent = '저장 중…';
+  $('err').textContent = '';
+  $('go').disabled = true;
+  const goText = $('go').textContent;
+  $('go').textContent = '저장 중…';
   try {
-    if (me && editing) await rpc('pb_update', { p_room: room, p_token: localStorage.getItem(meKey), p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi });
-    else { const r = await rpc('pb_join', { p_room: room, p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi, p_key: localStorage.getItem(ownKey) || localStorage.getItem(invKey) }); localStorage.setItem(meKey, r.token); sessionStorage.removeItem(draftKey); }
-    editing = false; $('cancel').hidden = true; await load(true);
+    if (me && editing)
+      await rpc('pb_update', { p_room: room, p_token: localStorage.getItem(meKey), p_nickname: nick, p_ranking: order, p_lo: lo, p_hi: hi });
+    else {
+      const r = await rpc('pb_join', {
+        p_room: room,
+        p_nickname: nick,
+        p_ranking: order,
+        p_lo: lo,
+        p_hi: hi,
+        p_key: localStorage.getItem(ownKey) || localStorage.getItem(invKey),
+      });
+      localStorage.setItem(meKey, r.token);
+      sessionStorage.removeItem(draftKey);
+    }
+    editing = false;
+    $('cancel').hidden = true;
+    await load(true);
   } catch (err) {
     const m = err.message || '';
     if (/name taken/.test(m)) goStep(1);
-    $('err').textContent = /name taken/.test(m) ? '이 방에 같은 이름이 있어요. 서로 구별할 수 있게 다른 이름을 적어 주세요.' : /room full/.test(m) ? '이 방은 12명이 다 찼어요.' : /not invited/.test(m) ? '초대가 거둬졌거나 이미 쓴 초대장이에요. 방장에게 새 초대장을 부탁해 주세요.' : /room closed/.test(m) ? '방장이 이미 나눴어요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
-  } finally { $('go').disabled = false; if ($('go').textContent === '저장 중…') $('go').textContent = goText; }
+    $('err').textContent = /name taken/.test(m)
+      ? '이 방에 같은 이름이 있어요. 서로 구별할 수 있게 다른 이름을 적어 주세요.'
+      : /room full/.test(m)
+        ? '이 방은 12명이 다 찼어요.'
+        : /not invited/.test(m)
+          ? '초대가 거둬졌거나 이미 쓴 초대장이에요. 방장에게 새 초대장을 부탁해 주세요.'
+          : /room closed/.test(m)
+            ? '방장이 이미 나눴어요.'
+            : /too many/.test(m)
+              ? '잠시 뒤 다시 시도해 주세요.'
+              : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  } finally {
+    $('go').disabled = false;
+    if ($('go').textContent === '저장 중…') $('go').textContent = goText;
+  }
 });
 
-function showLink(text, near) { const box = $('linkbox'); near.before(box); box.hidden = false; box.value = text; box.select(); }
+function showLink(text, near) {
+  const box = $('linkbox');
+  near.before(box);
+  box.hidden = false;
+  box.value = text;
+  box.select();
+}
 async function copyText(text, msg, target = 'sharemsg') {
   const out = $(target);
-  try { await navigator.clipboard.writeText(text); out.textContent = msg; out.className = 'muted small'; }
-  catch { showLink(text, out); out.textContent = '위 칸을 길게 눌러 복사해 주세요.'; }
+  try {
+    await navigator.clipboard.writeText(text);
+    out.textContent = msg;
+    out.className = 'muted small';
+  } catch {
+    showLink(text, out);
+    out.textContent = '위 칸을 길게 눌러 복사해 주세요.';
+  }
 }
-const shareText = () => `${info.title}${occOf() ? `(${occOf().name}${info.day ? ` ${dayText()}` : ''})` : ''}, 요즘 눈치챈 것만 몰래 눌러 줘요. 안 겹치게 나눠 준대요.`;
+const shareText = () =>
+  `${info.title}${occOf() ? `(${occOf().name}${info.day ? ` ${dayText()}` : ''})` : ''}, 요즘 눈치챈 것만 몰래 눌러 줘요. 안 겹치게 나눠 준대요.`;
 $('share').addEventListener('click', async () => {
-  if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물방', text: shareText(), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'pickbox 선물방', text: shareText(), url: link });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
   copyText(`${shareText()} ${link}`, '초대 문구를 복사했어요. 초대할 사람과의 채팅에 붙여 넣어 주세요.');
 });
 // 초대장: 이름마다 링크가 따로 있고, 한 사람이 쓰면 끝난다
@@ -396,28 +777,82 @@ const inviteLink = (t) => `${link}#i=${t}`;
 const refresh = () => ($('join').hidden ? load(false) : drawInvites()); // 고르는 중이면 고르던 칸은 그대로 둔다
 async function drawInvites() {
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
-  if (!list) { $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.'; return; }
-  $('invlist').innerHTML = list.map((v) => `<li data-t="${v.token}"><strong>${esc(v.name)}</strong><span>${v.done ? '✓ 골랐어요' : '기다리는 중'}</span>${v.done ? '' : '<button type="button" class="send">초대장 보내기</button>'}<button type="button" class="linkish off">${v.done ? '내보내기' : '초대 거두기'}</button></li>`).join('');
+  if (!list) {
+    $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.';
+    return;
+  }
+  const sent = JSON.parse(localStorage.getItem(sentKey) || '[]');
+  $('invlist').innerHTML = list
+    .map(
+      (v) =>
+        `<li data-t="${v.token}"><strong>${esc(v.name)}</strong><span>${v.done ? '✓ 골랐어요' : sent.includes(v.token) ? '보냈어요, 기다리는 중' : '아직 안 보냈어요'}</span>${v.done ? '' : `<button type="button" class="send">${sent.includes(v.token) ? '다시 보내기' : '초대장 보내기'}</button>`}<button type="button" class="linkish off">${v.done ? '내보내기' : '초대 거두기'}</button></li>`,
+    )
+    .join('');
 }
 $('invlist').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'), li = e.target.closest('li'); if (!b) return;
+  const b = e.target.closest('button'),
+    li = e.target.closest('li');
+  if (!b) return;
   const name = li.querySelector('strong').textContent;
   if (b.classList.contains('send')) {
-    const text = `${name}님을 초대해요. ${shareText()}`, url = inviteLink(li.dataset.t);
-    if (navigator.share) { try { await navigator.share({ title: 'pickbox 초대장', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+    const text = `${name}님을 초대해요. ${shareText()}`,
+      url = inviteLink(li.dataset.t);
+    const mark = () => {
+      localStorage.setItem(sentKey, JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(sentKey) || '[]'), li.dataset.t])]));
+      drawInvites();
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'pickbox 초대장', text, url });
+        mark();
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
     copyText(`${text} ${url}`, `${name}님 초대장을 복사했어요. ${name}님과의 채팅에 붙여 넣어 주세요.`, 'invmsg');
+    mark();
   } else if (confirm(`${name}님 초대를 거둘까요? 이미 골랐다면 고른 내용도 지워져요.`)) {
-    await rpc('pb_uninvite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_invite: li.dataset.t }).catch(() => { $('invmsg').textContent = '거두지 못했어요. 잠시 뒤 다시 눌러 주세요.'; });
+    await rpc('pb_uninvite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_invite: li.dataset.t }).catch(() => {
+      $('invmsg').textContent = '거두지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    });
     refresh();
   }
 });
 $('invform').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const name = $('invname').value.trim(); if (!name) { $('invname').focus(); return; }
-  try {
-    await rpc('pb_invite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_name: name });
-    $('invname').value = ''; $('invmsg').textContent = `${name}님 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.`; await refresh(); $('invname').focus();
-  } catch (err) { const m = err.message || ''; $('invmsg').textContent = /name taken/.test(m) ? '같은 이름이 이미 있어요. 다르게 적어 주세요.' : /room full/.test(m) ? '한 방에 나까지 12명까지예요.' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요.' : '초대장을 못 만들었어요. 잠시 뒤 다시 눌러 주세요.'; }
+  // 쉼표로 이어 적으면 여러 장을 한 번에 만든다
+  const names = [
+    ...new Set(
+      $('invname')
+        .value.split(/[,，、\n]/)
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  ];
+  if (!names.length) {
+    $('invname').focus();
+    return;
+  }
+  const made = [],
+    failed = [];
+  for (const name of names) {
+    try {
+      await rpc('pb_invite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_name: name.slice(0, 12) });
+      made.push(name);
+    } catch (err) {
+      const m = err.message || '';
+      failed.push(
+        `${name}: ${/name taken/.test(m) ? '같은 이름이 이미 있어요' : /room full/.test(m) ? '한 방에 나까지 12명까지예요' : /too many/.test(m) ? '잠시 뒤 다시 시도해 주세요' : '못 만들었어요'}`,
+      );
+    }
+  }
+  $('invname').value = '';
+  $('invmsg').textContent = [made.length ? `${made.join(', ')}님 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.` : '', ...failed]
+    .filter(Boolean)
+    .join(' ');
+  await refresh();
+  $('invname').focus();
 });
 $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));
 $('mylink').addEventListener('click', () => {
@@ -426,39 +861,75 @@ $('mylink').addEventListener('click', () => {
   if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));
   copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
 });
-$('cancel').addEventListener('click', () => { editing = false; $('cancel').hidden = true; load(true); });
+$('cancel').addEventListener('click', () => {
+  editing = false;
+  $('cancel').hidden = true;
+  load(true);
+});
 const saveOwner = (target) => {
   const p = new URLSearchParams({ o: localStorage.getItem(ownKey) });
   if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
-  localStorage.setItem(`pb_saved_${room}`, '1'); $('ownernew').hidden = true;
+  localStorage.setItem(`pb_saved_${room}`, '1');
+  $('ownernew').hidden = true;
   copyText(`${link}#${p}`, '방장 링크를 복사했어요. 나와의 채팅이나 메모에 붙여 두세요.', target);
 };
 $('ownlink').addEventListener('click', () => saveOwner('ownermsg'));
 $('ownsave').addEventListener('click', () => saveOwner('savemsg'));
 $('notify').addEventListener('click', async () => {
-  const text = `${info.title}, 다 나눴어요! 링크 눌러서 내 담당 확인하세요.`;
-  if (navigator.share) { try { await navigator.share({ title: 'pickbox 선물방', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const text = `${info.title}, 다 나눴어요! 처음 고른 휴대폰이나 컴퓨터에서 링크를 눌러 내 담당을 확인하세요.`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'pickbox 선물방', text, url: link });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
   copyText(`${text} ${link}`, '알림 문구를 복사했어요. 초대한 사람과의 채팅에 붙여 넣어 주세요.', 'notifymsg');
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing && $('join').hidden) load(false); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !editing && $('join').hidden) load(false);
+});
 $('expected').addEventListener('change', async (e) => {
   const v = e.target.value ? Number(e.target.value) : null;
   await rpc('pb_set_expected', { p_room: room, p_owner: localStorage.getItem(ownKey), p_n: v }).catch(() => null);
   load(false);
 });
 $('assign').addEventListener('click', async () => {
-  if (!confirm(`${me ? '' : '방장님은 아직 단서를 안 눌러서 빠져요. '}${info.waiting ? `아직 안 고른 ${info.waiting}명은 빠져요. ` : ''}${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 고칠 수 없어요.`)) return;
+  if (
+    !confirm(
+      `${me ? '' : '방장님은 아직 단서를 안 눌러서 빠져요. '}${info.waiting ? `아직 안 고른 ${info.waiting}명은 빠져요. ` : ''}${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 고칠 수 없어요.`,
+    )
+  )
+    return;
   $('assign').disabled = true;
-  try { await rpc('pb_assign', { p_room: room, p_owner: localStorage.getItem(ownKey) }); await load(true); }
-  catch { alert('나누지 못했어요. 잠시 뒤 다시 눌러 주세요.'); $('assign').disabled = false; }
+  try {
+    await rpc('pb_assign', { p_room: room, p_owner: localStorage.getItem(ownKey) });
+    await load(true);
+  } catch (err) {
+    alert(/need two/.test(err.message || '') ? '2명 이상 골라야 나눌 수 있어요.' : '나누지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    $('assign').disabled = false;
+  }
 });
 // 방 파하기: 방과 모두가 고른 내용을 서버에서 바로 지운다. 아직 안 산 사람이 있으면 먼저 알려 준다
 async function endRoom(msg) {
-  const rows = info.status === 'done' ? ((await getMates()) || {}).mates || [] : [], left = rows.filter((r) => !r.bought).length;
-  if (!confirm(`${left ? `아직 샀다고 표시하지 않은 사람이 ${left}명 있어요. ` : ''}방을 파하면 모두가 고른 내용과 결과가 바로 지워지고, 보낸 링크도 열리지 않아요. 각자 자기 선물을 확인했는지 먼저 물어봐 주세요. 파할까요?`)) return;
+  const rows = info.status === 'done' ? ((await getMates()) || {}).mates || [] : [],
+    left = rows.filter((r) => !r.bought).length;
+  if (
+    !confirm(
+      `${left ? `아직 샀다고 표시하지 않은 사람이 ${left}명 있어요. ` : ''}방을 파하면 모두가 고른 내용과 결과가 바로 지워지고, 보낸 링크도 열리지 않아요. 각자 자기 선물을 확인했는지 먼저 물어봐 주세요. 파할까요?`,
+    )
+  )
+    return;
   const ok = await rpc('pb_delete_room', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => false);
-  if (ok) { localStorage.removeItem(ownKey); localStorage.removeItem(meKey); localStorage.removeItem(invKey); localStorage.removeItem(`pb_seen_${room}`); localStorage.removeItem(`pb_saved_${room}`); location.href = '/'; }
-  else $(msg).textContent = '방을 파하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  if (ok) {
+    localStorage.removeItem(ownKey);
+    localStorage.removeItem(meKey);
+    localStorage.removeItem(invKey);
+    localStorage.removeItem(`pb_seen_${room}`);
+    localStorage.removeItem(`pb_saved_${room}`);
+    location.href = '/';
+  } else $(msg).textContent = '방을 파하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 }
 $('del').addEventListener('click', () => endRoom('ownermsg'));
 $('end').addEventListener('click', () => endRoom('notifymsg'));
