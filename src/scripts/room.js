@@ -210,6 +210,8 @@ async function load(focus) {
     return;
   } // 이미 고른 사람에게 빈 고르기 칸을 보이지 않는다
   me = got;
+  // 방장 링크를 다른 브라우저에서 열었을 때: 이미 골랐으면 또 고르게 하지 않는다
+  const ownerIn = !!(owner && !me && !DEMO && info.status === 'open' && (await rpc('pb_owner_joined', { p_room: room, p_owner: owner }).catch(() => false)));
   $('loading').hidden = true;
   const open = info.status === 'open';
   const all = info.invite ? info.count >= 2 && !info.waiting : info.expected && info.count >= info.expected; // 다 모였는지
@@ -240,11 +242,11 @@ async function load(focus) {
   $('ownerbox').hidden = !owner;
   $('ownernew').hidden = !(owner && open && q.get('new') === '1' && !localStorage.getItem(`pb_saved_${room}`));
   $('ownrow').hidden = !$('ownernew').hidden; // 저장 안내가 떠 있으면 같은 버튼을 두 번 보이지 않는다
-  $('assignwrap').hidden = !open;
+  $('assignwrap').hidden = !open || info.count < 2; // 나눌 수 있을 때만 보인다
   $('donewrap').hidden = open || !owner;
   $('del').parentElement.hidden = !open; // 나눈 뒤에는 위의 '방 파하기' 하나만
   $('assign').disabled = info.count < 2;
-  $('assignhint').innerHTML = info.count < 2 ? '2명 이상 골라야 나눌 수 있어요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.' : '';
+  $('assignhint').innerHTML = open && info.count < 2 ? '두 사람 이상 고르면 여기에 “지금 나누기”가 나와요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.' : '';
   if (owner && open) {
     $('who').textContent = info.count ? '고른 사람을 불러오는 중…' : '아직 고른 사람이 없어요.';
     $('expected').value = info.expected ?? '';
@@ -259,7 +261,7 @@ async function load(focus) {
   }
   // 고르는 중이면 공유 상자를 폼 아래로
   // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
-  const fold = owner && open && !me;
+  const fold = owner && open && !me && !ownerIn;
   $('ownerfold').hidden = !fold;
   if (!fold) $('demobar').after($('ownernew'), $('savemsg'));
   if (!owner) $('room').appendChild($('sharebox'));
@@ -267,7 +269,7 @@ async function load(focus) {
     $('mine').after($('ownerbox')); // 나눈 뒤에는 내 선물이 먼저
   else if (fold) {
     $('demobar').after($('join'), $('ownerfold'));
-    $('ownerfold').append($('ownernew'), $('savemsg'), $('sharebox'), $('ownerbox'));
+    $('ownerfold').append($('sharebox'), $('ownernew'), $('savemsg'), $('ownerbox')); // 초대, 링크 저장, 나누기 순서
   } // 방장도 고르기가 맨 앞
   else if (all) {
     $('status').after($('ownerbox'));
@@ -294,7 +296,12 @@ async function load(focus) {
     return;
   }
   if (inv && !$('nick').value) $('nick').value = inv.name;
-  if (open && (!me || editing)) showForm();
+  if (ownerIn) {
+    $('join').hidden = true;
+    $('mine').hidden = false;
+    $('mine').innerHTML =
+      '<h2>방장님은 이미 골랐어요</h2><p>고른 내용과 내 담당은 처음 고른 브라우저나 저장해 둔 “내 기록 링크”에서 볼 수 있어요. 여기서는 초대하기와 나누기만 할 수 있어요.</p>';
+  } else if (open && (!me || editing)) showForm();
   else showMine();
   if (focus) $('title').focus();
 }
@@ -413,7 +420,7 @@ function whyText(rank, n, cnt, lost) {
 function myBars() {
   const mine = me.ranking.filter((k) => byKey[k]);
   if (mine.length < 2) return '';
-  return `<details class="fd mybars"><summary>내가 누른 단서, AI 답은 얼마나 모였나</summary><ol>${mine
+  return `<details class="fd mybars" open><summary>내가 누른 단서, AI 답은 얼마나 모였나</summary><ol>${mine
     .map((k) => {
       const x = byKey[k], top = x.brands[0];
       return `<li class="${k === me.pick ? 'on' : ''}"><span class="mb-l">${esc(x.label)}${k === me.pick ? ' <b>내 담당</b>' : ''}</span><span class="mb-b"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span><span class="mb-n">${esc(top.name)} ${x.tries}번 중 ${top.hits}번</span></li>`;
@@ -475,6 +482,7 @@ async function sendFamImage() {
     btn.textContent = '그림을 저장했어요. 다시 저장하기';
   }
 }
+const priceLink = (n, g) => `<a href="${shopUrl(n, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a>`;
 async function showMine() {
   $('join').hidden = true;
   const box = $('mine'),
@@ -501,9 +509,10 @@ async function showMine() {
   }
   box.hidden = false;
   if (me.status === 'open') {
+    const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
-      <h2>나누기를 기다리는 중이에요</h2>
-      <p>${localStorage.getItem(ownKey) ? '모두 고르면 방장 메뉴에서 나눠 주세요.' : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '' : '초대장은 한 번만 쓸 수 있으니, '}다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.</p>
+      <h2>${ready ? '모두 골랐어요' : '나누기를 기다리는 중이에요'}</h2>
+      <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '' : '초대장은 한 번만 쓸 수 있으니, '}다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
@@ -513,9 +522,14 @@ async function showMine() {
     });
     $('leave').addEventListener('click', async () => {
       if (!confirm('참여를 취소할까요? 누른 단서가 지워져요.')) return;
+      const btn = $('leave');
+      btn.disabled = $('edit').disabled = true;
+      btn.textContent = '취소하는 중…';
       try {
         await rpc('pb_leave', { p_room: room, p_token: localStorage.getItem(meKey) });
       } catch {
+        btn.disabled = $('edit').disabled = false;
+        btn.textContent = '참여 취소';
         alert('취소하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
         return;
       }
@@ -545,7 +559,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${g ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}` : ''}
-    <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy${g.picks.length > 1 ? ' multi' : ''}">${g.picks.map((n) => `<a href="${shopUrl(n, g.shop)}" target="_blank" rel="noopener">${g.picks.length > 1 ? `${esc(n)} ` : ''}${me.hi ? '예산 안 가격' : '가격 보기'}</a>`).join('')}${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p></div>` : ''}
+    <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p></div>` : ''}
     <div id="saved"></div></div>
     ${
       g
@@ -555,6 +569,7 @@ async function showMine() {
     }
     ${g ? '' : boughtBtn}
     <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></details></div>`;
+  if (g && g.picks.length > 1) box.querySelectorAll('.buybox .many li').forEach((li, i) => li.insertAdjacentHTML('beforeend', priceLink(g.picks[i], g).replace('<a ', '<a class="pl" ')));
   if (g)
     getMates()
       .then((o) => {
@@ -756,6 +771,8 @@ $('join').addEventListener('submit', async (e) => {
     if (/name taken/.test(m)) goStep(1);
     $('err').textContent = /name taken/.test(m)
       ? '이 방에 같은 이름이 있어요. 서로 구별할 수 있게 다른 이름을 적어 주세요.'
+      : /owner joined/.test(m)
+        ? '방장님은 다른 브라우저에서 이미 골랐어요. 새로고침하면 초대와 나누기를 할 수 있어요.'
       : /room full/.test(m)
         ? '이 방은 12명이 다 찼어요.'
         : /not invited/.test(m)

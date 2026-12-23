@@ -122,7 +122,10 @@ describe('pb_assign을 실제로 실행', () => {
     const me = (await join('민지', a)).token; expect(me).not.toBe(a); // 방장이 아는 초대장으로는 고른 것을 볼 수 없다
     expect(await one('public.pb_me($1, $2)', [id, a]) ?? null).toBeNull();
     await expect(join('다른 사람', a)).rejects.toThrow('not invited');
-    await join('나', owner);
+    // 방장도 한 번만. 취소하면 다시 참여할 수 있다
+    const mine = (await join('나', owner)).token; await expect(join('나 또', owner)).rejects.toThrow('owner joined');
+    await one('public.pb_leave($1, $2)', [id, mine]); expect(await one('public.pb_owner_joined($1, $2)', [id, owner])).toBe(false);
+    await join('나', owner); expect(await one('public.pb_owner_joined($1, $2)', [id, owner])).toBe(true);
     expect((await one('public.pb_room_info($1)', [id]))).toMatchObject({ invite: true, waiting: 1, count: 2 });
     expect((await one('public.pb_invites($1, $2)', [id, owner])).map((x: any) => [x.name, x.done])).toEqual([['민지', true], ['수현', false]]);
     await one('public.pb_leave($1, $2)', [id, me]); expect((await open(a)).used).toBe(false); // 참여를 취소하면 같은 초대장으로 다시 들어온다

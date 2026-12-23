@@ -45,7 +45,7 @@ const BUDGETS = [
 
     <!-- 방 만든 사람(방장): 처음 한 번 저장 안내, 나눈 뒤 알리기, 메뉴 -->
     <div id="ownernew" class="notice" hidden>
-      <p><strong>먼저 방장 링크를 저장해 주세요.</strong> 나중에 "지금 나누기"를 누를 때 필요해요. 나만 보관하고 다른 사람에게는 보내지 마세요.</p>
+      <p><strong>방장 링크를 저장해 주세요.</strong> 나중에 "지금 나누기"를 누를 때 필요해요. 나만 보관하고 다른 사람에게는 보내지 마세요.</p>
       <button type="button" id="ownsave">방장 링크 복사</button>
     </div>
     <p id="savemsg" class="muted small" role="status"></p>
@@ -57,7 +57,6 @@ const BUDGETS = [
     </div>
     <div id="ownerbox" class="panel owner" hidden>
       <h2>방 만든 사람(방장) 메뉴</h2>
-      <div class="row" id="ownrow"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
       <div id="assignwrap">
         <p id="who" class="who"></p>
         <div class="row expect" id="expectrow"><label for="expected">고를 사람 수</label>
@@ -65,9 +64,12 @@ const BUDGETS = [
           <span class="muted small">정해 두면 "4명 중 3명 골랐어요"처럼 보여요.</span></div>
         <p class="muted">모두 골랐으면 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
         <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
-        <p id="assignhint" class="muted small"></p>
       </div>
-      <p class="row" style="margin-top:20px"><button type="button" id="del" class="danger">방 파하기(모두 지우기)</button></p>
+      <p id="assignhint" class="muted"></p>
+      <details class="fd" id="ownmore"><summary>방장 링크 복사, 방 파하기</summary>
+        <div class="row" id="ownrow"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
+        <p class="row"><button type="button" id="del" class="danger">방 파하기(모두 지우기)</button></p>
+      </details>
       <p id="ownermsg" class="err" role="alert"></p>
     </div>
 
@@ -100,7 +102,7 @@ const BUDGETS = [
       <div class="step" data-step="1">
         <label for="nick" class="q">서로 알아볼 이름을 적어 주세요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
-        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 내가 누른 것과 맡은 선물은 나누기 전에도 뒤에도 나만 봐요. 나눈 뒤에는 같은 단서를 몇 명이 눌렀는지만, 그 단서를 누른 사람에게 보여요. 다른 사람에게는 내 이름과 샀는지만 보여요. 다만 둘이서만 나누면 서로 짐작할 수 있어요.</p>
+        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 내가 누른 것과 맡은 선물은 나누기 전에도 뒤에도 나만 봐요. 넷 이상인 방에서는 나눈 뒤에 같은 단서를 몇 명이 눌렀는지가 그 단서를 누른 사람에게 보여요. 다른 사람에게는 내 이름과 샀는지만 보여요. 다만 둘이서만 나누면 서로 짐작할 수 있어요.</p>
       </div>
 
       <fieldset class="step" data-step="2" hidden>

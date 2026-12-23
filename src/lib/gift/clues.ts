@@ -249,7 +249,10 @@ export function pickList(c: ClueView) {
 }
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
-  if (rare) { const b = c.rare[0]; return `<div class="pickone"><span>덜 흔한 답에서 하나만 꼽으면</span><strong${rareGlyph(b.name)}>${nameLink(b)}</strong><p>4주 동안 ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳이 답했어요. 가장 많이 나온 답은 ${nameLink(c.brands[0])}(${c.brands[0].hits}번)이에요.</p></div>`; }
+  if (rare) {
+    const li = (b: ClueBrand, t: string) => `<li><small>${t}</small><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
+    return `<div class="pickone many"><span>덜 흔한 답과 가장 많이 나온 답이에요. 마음에 드는 쪽으로 골라요</span><ul>${li(c.rare[0], '덜 흔한 답')}${li(c.brands[0], '가장 많이 나온 답')}</ul></div>`;
+  }
   const x = c.duel, why = `4주 동안 나온 이름 ${c.named}가지 가운데 가장 많이, ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
   const three = pickList(c), top = ties(c);
