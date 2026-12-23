@@ -271,6 +271,7 @@ async function load(focus) {
     $('sharebox').hidden = !info.invite;
     $('ownerbox').after($('sharebox'));
   } // 다 모였으면 나누기가 맨 앞
+  else if (me && !editing && (info.waiting || info.count >= 2)) $('mine').after($('sharebox'), $('ownerbox')); // 초대를 보낸 뒤에는 내가 고른 것이 먼저
   else $('savemsg').after($('ownerbox'), $('sharebox'));
   $('keepbox').hidden = DEMO || !(me || owner);
   $('room').hidden = false;
@@ -399,6 +400,17 @@ function whyText(rank, n, cnt, lost) {
   return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
 }
 // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
+// 내가 누른 단서마다 AI 답이 얼마나 모였는지. 나누기는 누른 순서에 이 또렷함을 더해 정한다
+function myBars() {
+  const mine = me.ranking.filter((k) => byKey[k]);
+  if (mine.length < 2) return '';
+  return `<div class="mybars"><h3>내가 누른 단서, AI 답은 이만큼 모였어요</h3><ol>${mine
+    .map((k) => {
+      const x = byKey[k], top = x.brands[0];
+      return `<li class="${k === me.pick ? 'on' : ''}"><span class="mb-l">${esc(x.label)}${k === me.pick ? ' <b>내 담당</b>' : ''}</span><span class="mb-b"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span><span class="mb-n">${esc(top.name)} ${x.tries}번 중 ${top.hits}번</span></li>`;
+    })
+    .join('')}</ol><p class="small muted">누른 순서대로예요. 막대가 길수록 AI 여섯 곳의 답이 한 이름으로 모였다는 뜻이고, 나눌 때 그만큼 앞세워요(<a href="/about">기준</a>).</p></div>`;
+}
 function plainText() {
   if (!me.plain || me.plain === me.pick) return ''; // 그대로면 '어떻게 나눴는지'에만 적는다
   return `<p class="plain"><span>AI 답 없이 나눴다면</span> <s>${esc(labelOf(me.plain))}</s> <span>AI 답까지 보니</span> <strong>${esc(labelOf(me.pick))}</strong></p>`;
@@ -522,7 +534,7 @@ async function showMine() {
     <div id="saved"></div></div>
     ${
       g
-        ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
+        ? `<p class="clue"><span id="votes"></span><span id="ctext">“${esc(g.text)}”</span></p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${myBars()}${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
     ${askBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
     }
@@ -631,6 +643,9 @@ function refreshPicks() {
     const n = order.filter((k) => GROUPS.indexOf(byKey[k]?.group) === Number(a.dataset.t)).length;
     a.querySelector('b').textContent = n || '';
   });
+  // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
+  const ages = order.map((k) => GROUPS.indexOf(byKey[k]?.group)).filter((i) => i >= 8);
+  $('agewarn').hidden = !(ages.length && Math.max(...ages) - Math.min(...ages) >= 2);
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
     ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
@@ -928,7 +943,7 @@ async function endRoom(msg) {
     localStorage.removeItem(invKey);
     localStorage.removeItem(`pb_seen_${room}`);
     localStorage.removeItem(`pb_saved_${room}`);
-    location.href = '/';
+    location.href = '/?ended=1';
   } else $(msg).textContent = '방을 파하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 }
 $('del').addEventListener('click', () => endRoom('ownermsg'));

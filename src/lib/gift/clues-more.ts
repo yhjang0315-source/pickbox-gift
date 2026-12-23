@@ -61,7 +61,7 @@ export const MORE_MIXES: (MixDef & { tip: string })[] = [
     why: '집에 오래 머물며 분위기를 즐기는 사람이라, 빈 벽 하나를 채워 줘요.', ask: '벽에 못 박아도 되는 집이에요?', add: '못 없이 거는 고리', card: '빈 벽에 하나 걸어 두세요.' },
   { key: 'fm-oil', icon: 'f-hand', pairs: [['f-hand', 'f-candle'], ['f-hand', 'f-towel']], label: '바디오일', cat: 'products-beauty-bath', q: 'beauty-bath-best-body-oil', min: 15000, max: 80000, shop: '바디오일', tip: '향, 끈적임, 피부가 예민하면 작은 용량부터',
     why: '손이 트는 계절에 향도 좋아하니, 씻고 나서 쓸 것으로 골라요.', ask: '향이 진한 게 좋아요, 옅은 게 좋아요?', add: '도톰한 수면 양말', card: '오늘 하루도 고생했어요. 천천히 쉬어요.' },
-  { key: 'fm-tissue', icon: 'f-paper', pairs: [['f-paper', 'f-hand'], ['f-paper', 'f-towel']], label: '부드러운 미용티슈', cat: 'products-home-paper', q: 'home-paper-best-general-3', min: 10000, max: 40000, shop: '로션 티슈', tip: '향이 있는지, 장수, 통에 맞는 크기',
+  { key: 'fm-tissue', icon: 'f-paper', pairs: [['f-paper', 'f-hand']], label: '부드러운 미용티슈', cat: 'products-home-paper', q: 'home-paper-best-general-3', min: 10000, max: 40000, shop: '로션 티슈', tip: '향이 있는지, 장수, 통에 맞는 크기',
     why: '늘 쓰는 것일수록 내 돈으로는 좋은 걸 안 사게 되니, 휴지 한 단계 위를 골라요.', ask: '티슈는 아무거나 써요?', add: '예쁜 티슈 상자', card: '매일 쓰는 거라 좋은 걸로 골랐어요.' },
   { key: 'fm-korbowl', icon: 'f-bowl', pairs: [['f-bowl', 'f-spoon'], ['f-bowl', 'f-pot']], label: '한식 그릇', cat: 'products-home-tableware', q: 'home-tableware-best-ceramic-tableware-2', min: 40000, max: 300000, shop: '한식 그릇', tip: '식기세척기에 넣어도 되는지, 몇 명이 쓰는 구성인지, 하나씩 더 살 수 있는지',
     why: '집밥을 차려 먹는 집이라, 밥그릇과 국그릇부터 짝을 맞춰 줘요.', ask: '그릇은 흰 게 좋아요, 색 있는 게 좋아요?', add: '수저받침 두 개', card: '잘 차려 먹고 지내요. 한 끼는 불러 주세요.' },
@@ -171,4 +171,4 @@ export const MORE_SAME: Record<string, string> = {
   '티젠 콤부차': '티젠', 'Grimm’s': '그림스', Ostheimer: '오스트하이머', HABA: '하바', 'LEGO building system': '레고', 'Zingo!': '징고', 'Outfoxed!': '아웃폭스드', 'ThinkFun Rush Hour': '러시아워', Qwirkle: '쿼클', 'New Hamster S coding robot': '햄스터 S 코딩로봇', 'Osmo Coding Starter Kit': '오스모 코딩 스타터 키트', '노르잇 투명독서대 PR01A': '노르잇 PR01A',
 };
 /** 살 수 있는 물건이 아닌 답(무료 프로그램)은 선물 후보에서 뺀다. 질문 페이지의 최근 주 원문에는 남는다 */
-export const NOT_GOODS = new Set(['엔트리', 'Scratch', 'Brazil Cerrado coffee bean', '브라질', '브라질 산토스']); // 제품이 아닌 것(산지 이름 등)
+export const NOT_GOODS = new Set(['엔트리', 'Scratch', 'Brazil Cerrado coffee bean', '브라질 세하도 원두', '브라질', '브라질 산토스', '인도네시아 만델링', '수마트라 만델링', '코디 시카 로션']); // 제품이 아닌 것(산지 이름 등)

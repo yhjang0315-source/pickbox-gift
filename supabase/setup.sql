@@ -983,7 +983,7 @@ select v.key, v.min, v.max, v.ord, v.ai, v.aud, v.grp, v.a::int[], v.b::int[], t
   ('f-pan',30000,120000,34,4,'friend',1,'{}','{}'),
   ('f-capsule',80000,300000,35,9,'friend',1,'{}','{}'),
   ('f-glass',30000,200000,36,14,'friend',1,'{}','{}'),
-  ('f-coffee',15000,60000,37,6,'friend',2,'{}','{}'),
+  ('f-coffee',15000,60000,37,5,'friend',2,'{}','{}'),
   ('f-wine',20000,100000,38,5,'friend',2,'{}','{}'),
   ('f-whisky',60000,400000,39,10,'friend',2,'{}','{}'),
   ('f-choco',10000,80000,40,8,'friend',2,'{}','{}'),
@@ -1310,3 +1310,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.pb_assign(text, uuid), public.pb_mates(text, uuid) from public, anon, authenticated;
 grant execute on function public.pb_assign(text, uuid), public.pb_mates(text, uuid) to anon;
+
+-- 0022_coffee_names.sql
+-- 원두 답에서 산지 이름(브라질 세하도, 만델링 등 제품이 아닌 것)을 모두 빼고 다시 센 값
+update public.gifts set ai = 5 where key = 'f-coffee';

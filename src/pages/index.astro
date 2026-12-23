@@ -30,6 +30,8 @@ const hike = clues.find((c) => c.key === 'c-hike')!, warm = clues.find((c) => c.
 const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
 ---
 <Base title="부모님·친구·아이 선물, 여럿이 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
+  <p id="endednote" class="endednote" role="status" hidden>방을 파했어요. 고른 내용과 결과는 모두 지워졌어요.</p>
+  <script is:inline>if (new URLSearchParams(location.search).get("ended")) { document.getElementById("endednote").hidden = false; history.replaceState(null, "", "/"); }</script>
   <section class="hero" id="hero">
     <div class="hin">
       <div class="say">

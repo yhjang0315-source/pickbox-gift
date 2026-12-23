@@ -41,7 +41,7 @@ const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.
 function candidates(): Cand[] {
   const { lo, hi } = budget(), over = (i: Item) => (hi && i.min >= hi ? 40 : i.max < lo ? 2 : 0), skip = uncommon();
   const vague = (i: Item) => (i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
-  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, why: season > 0 ? '철이 지나서 뒤로 갔어요' : skip && D.COMMON.includes(k) ? '흔한 선물이라 뒤로 갔어요' : it.max < lo ? '예산보다 가벼워요' : vague(it) ? 'AI 답이 갈려서 뒤로 갔어요' : '', cost: n + 1 - it.ai / 8 + season + over(it) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
+  const singles = order.map((k, n) => { const it = dated(k), season = seasonOf(it); return { it, from: [k], season, over: over(it) === 40, why: season > 0 ? '철이 지나서 뒤로 갔어요' : skip && D.COMMON.includes(k) ? '흔한 선물이라 뒤로 갔어요' : it.max < lo ? '예산보다 가벼워요' : vague(it) ? 'AI 답이 갈려서 뒤로 갔어요' : '', cost: n + 1 - it.ai / 8 + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) }; });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
   // 예산 하한의 70%에도 못 미치는 겹친 답은 낱개 뒤로 보낸다
   const mixed = opened().map((it) => { const p = pairOf(it, order)!; return { it, from: [...p], over: over(it) === 40, season: it.on ? -0.75 : 0, cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) }; });
@@ -63,7 +63,7 @@ function paint() {
   document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />겹쳐 보세요' : '본 모습을<br />눌러 보세요';
   $('lead').textContent = uncommon() ? '하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.' : '무난한 게 제일 좋을 때도 있어요. 누른 모습마다 가장 많이 나온 답을 먼저 보여 드려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.';
   $('swhint').textContent = uncommon() ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.' : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
-  const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림` : order.length ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 겹쳐 보세요.<br />${partners().map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`).join('')}` : '';
+  const o = opened(); $('open').innerHTML = o.length ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : ''}` : order.length ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 겹쳐 보세요.<br />${partners().map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`).join('')}` : '';
   if (order.length >= 5) $('open').innerHTML = `${o.length ? $('open').innerHTML : '5개 눌렀어요.'} <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>`;
   else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can'))) $('open').textContent = `${order.length}개 눌렀어요.`;
   // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
