@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { dumpFunctions } from '../../scripts/db/functions';
 import { CLUES } from '../../src/lib/gift/clues';
 
 type Who = [name: string, ranking: string[], lo: number, hi: number | null];
@@ -134,4 +135,7 @@ describe('pb_assign을 실제로 실행', () => {
     expect(await one('public.pb_assign($1, $2)', [id, owner])).toBe(2);
     expect(await one('public.pb_delete_room($1, $2)', [id, owner])).toBe(true); expect(await open(a) ?? null).toBeNull();
   });
+  it('supabase/functions.sql이 지금 도는 함수와 같다', async () => {
+    expect(readFileSync('supabase/functions.sql', 'utf8')).toBe(await dumpFunctions());
+  }, 60000);
 });

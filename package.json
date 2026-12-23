@@ -12,7 +12,7 @@
     "test": "vitest run",
     "fetch": "tsx scripts/data/fetch.ts",
     "fetch:clues": "tsx scripts/data/fetch-clues.ts",
-    "sql": "sh scripts/db/join-sql.sh",
+    "sql": "sh scripts/db/join-sql.sh && tsx scripts/db/functions.ts",
     "check:release": "tsx scripts/check/check-release.ts"
   },
   "author": "",

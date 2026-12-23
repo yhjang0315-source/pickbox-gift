@@ -421,16 +421,24 @@ function pathBox() {
                 : '';
       return `<li class="${on ? 'on' : ''}"><span class="pt"${on ? ' id="ctext"' : ''}>“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
- .join('')}${byKey[me.pick].picks.length === 1 ? `<li class="end"><span class="pt">AI 여섯 곳이 댄 이름 ${byKey[me.pick].named}가지에서</span><span class="pl"><b>${esc(byKey[me.pick].picks[0])}</b></span></li>` : `<li class="end"><span class="pt">AI 여섯 곳이 댄 이름 ${byKey[me.pick].named}가지에서</span><span class="pl"><b>후보 ${byKey[me.pick].picks.length}개로</b></span></li>`}</ol><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${aiRole()}</div>`;
+ .join('')}</ol><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${aiRole()}</div>`;
 }
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
-  if (mine.length < 2 || !mine.includes(me.pick) || (me.plain && me.plain !== me.pick)) return '';
+  const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+  if (me.plain && me.plain !== me.pick) {
+    // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
+    const p = byKey[me.plain];
+    return p && mine.includes(me.pick) && p.brands[0].hits >= g.brands[0].hits
+      ? `<p class="role">AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요. ${named}</p>`
+      : `<p class="role">${named}</p>`;
+  }
+  if (mine.length < 2 || !mine.includes(me.pick)) return `<p class="role">${named}</p>`;
   const hits = (k) => byKey[k].brands[0].hits, best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
   return `<p class="role">${
     best === me.pick
-      ? 'AI 답도 누른 것 가운데 이 선물에서 가장 모였어요.'
-      : `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. ${esc(josa(labelOf(best), '은', '는'))} 다른 사람이 맡았을 수 있으니 바꿔 사지는 마세요.${g.picks.length > 1 ? ` 이 선물은 답이 갈려서 후보 ${g.picks.length}개를 견줘 드려요.` : ''}`
+      ? 'AI 답도 누른 것 가운데 이 선물에서 가장 모였어요. ' + named
+      : `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. ${esc(josa(labelOf(best), '은', '는'))} 다른 사람이 맡았을 수 있으니 바꿔 사지는 마세요.${g.picks.length > 1 ? `  ${named}` : ` ${named}`}`
   }</p>`;
 }
 // 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다

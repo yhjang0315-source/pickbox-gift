@@ -87,7 +87,7 @@ export const MORE_MIXES: (MixDef & { tip: string })[] = [
     why: '날마다 씻기고 바르는 집이라, 금방 떨어지는 것을 채워 줘요.', ask: '목욕할 때 쓰는 거, 정해 둔 게 있어요?', add: '부드러운 가제 손수건', card: '목욕 시간이 즐거웠으면 좋겠어요.' },
   { key: 'km-wood', icon: 'k-block', pairs: [['k-block', 'k-sound'], ['k-block', 'k-ride'], ['k-block', 'k-all'], ['k-all', 'k-ride']], label: '원목 장난감', cat: 'products-baby-toys', q: 'baby-toys-best-wooden-toys', min: 20000, max: 150000, shop: '원목 장난감', tip: '권장 나이, KC 인증, 작은 부품이 있는지',
     why: '손으로 만지고 옮기는 걸 좋아하니, 오래 두고 놀 나무 장난감으로 골라요.', ask: '집에 비슷한 거 벌써 있어요?', add: '장난감을 담을 천 바구니', card: '마음껏 쌓고, 마음껏 무너뜨려.' },
-  { key: 'km-hit', icon: 'k-figure', pairs: [['k-magnet', 'k-figure'], ['k-magnet', 'k-doll'], ['k-doll', 'k-figure']], label: '인기 장난감', cat: 'products-baby-toys', q: 'baby-toys-best-general-2', min: 20000, max: 150000, shop: '장난감', tip: '권장 나이, KC 인증, 이미 갖고 있는 것',
+  { key: 'km-hit', occ: 'child', icon: 'k-figure', pairs: [['k-magnet', 'k-figure'], ['k-magnet', 'k-doll'], ['k-doll', 'k-figure']], label: '인기 장난감', cat: 'products-baby-toys', q: 'baby-toys-best-general-2', min: 20000, max: 150000, shop: '장난감', tip: '권장 나이, KC 인증, 이미 갖고 있는 것',
     why: '한창 좋아하는 게 많을 때라, 또래가 많이 갖고 노는 것에서 골라요.', ask: '요즘 제일 좋아하는 캐릭터가 뭐예요?', add: '건전지 한 벌', card: '오늘은 실컷 놀아도 되는 날이야.' },
   { key: 'km-five', icon: 'k-first', pairs: [['k-first', 'k-doll'], ['k-first', 'k-figure'], ['k-first', 'k-magnet']], label: '함께 하는 보드게임', cat: 'products-baby-boardgames', q: 'baby-boardgames-best-toddler-boardgames-2', min: 10000, max: 60000, shop: '보드게임', tip: '권장 나이, 몇 명이 하는지, 한 판에 걸리는 시간',
     why: '이제 같이 노는 재미를 아니, 둘러앉을 게임으로 골라요.', ask: '집에 보드게임 뭐 있어요?', add: '점수를 적을 작은 공책', card: '다음에 만나면 나랑 한 판 하자.' },

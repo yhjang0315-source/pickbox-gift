@@ -15,7 +15,7 @@ const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group),
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
-  mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, why: m.why, tip: MIX_TIP[m.key], ask: m.ask, add: m.add, card: m.card, img: giftImg(mixPic(m)) })),
+  mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, occ: m.occ, why: m.why, tip: MIX_TIP[m.key], ask: m.ask, add: m.add, card: m.card, img: giftImg(mixPic(m)) })),
   SEASON, COMMON, OCC_FIT, AUDS, from: clues[0].from, to: clues[0].to,
 };
 const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['5~10만 원', 50000, 100000], ['10~20만 원', 100000, 200000], ['20만 원 이상', 200000, 0]] as const;

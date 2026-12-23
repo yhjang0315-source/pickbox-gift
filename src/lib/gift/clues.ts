@@ -115,7 +115,7 @@ export const VARIANTS: { key: string; tag: VariantTag; label: string; cat: strin
 ];
 
 /** 혼자 쓸 때: 단서 둘이 만나면 열리는 질문. 짝과 문장(why, card)은 pickbox가 골랐고, 답은 GenRank 기록이다. icon은 색 묶음과 그림을 빌리는 단서, pic은 따로 그린 그림. */
-export interface MixDef { key: string; icon: string; pic?: string; pairs: [string, string][]; label: string; cat: string; q: string; min: number; max: number; shop: string; on?: number[]; why: string; ask: string; add: string; card: string }
+export interface MixDef { key: string; /** 질문이 이 날 것이면, 날을 안 정했거나 이 날일 때만 연다 */ occ?: string; icon: string; pic?: string; pairs: [string, string][]; label: string; cat: string; q: string; min: number; max: number; shop: string; on?: number[]; why: string; ask: string; add: string; card: string }
 export const MIXES: MixDef[] = [
   { key: 'm-fruitwine', icon: 'c-wine', pairs: [['c-wine', 'c-makgeolli'], ['c-wine', 'c-fruit'], ['c-makgeolli', 'c-fruit']], label: '우리 과실주', cat: 'products-food-makgeolli', q: 'food-makgeolli-best-general-5', min: 20000, max: 80000, shop: '과실주',
     why: '기분 좋은 날의 한 잔을, 이번에는 우리 과일로 빚은 술로 바꿔 드려요.', ask: '달달한 술이 좋으세요, 새콤한 술이 좋으세요?', add: '작은 술잔 두 개', card: '우리 과일로 빚은 술이래요. 첫 잔은 같이해요.' },
@@ -240,7 +240,7 @@ const KS = new Set([...Array(25)].flatMap((_, r) => [...new TextDecoder('euc-kr'
 export const rareGlyph = (t: string) => ([...t].some((ch) => ch >= '가' && ch <= '힣' && !KS.has(ch)) ? ' class="pf"' : '');
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
-export const rivalLine = ({ duel: x }: ClueView) => x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `다른 이름을 두 번 이상 더 답한 AI는 없었어요.`;
+export const rivalLine = (c: ClueView, { duel: x } = c) => x.rival && [...pickList(c), ...ties(c)].some((b) => b.name === x.rival!.name) ? '' : x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `다른 이름을 두 번 이상 더 답한 AI는 없었어요.`;
 /** 결과에서 권하는 이름. 답이 갈리면(1위가 3분의 1 이하) 회사가 다른 셋, 공동 1위면 그 이름들, 아니면 하나 */
 export function pickList(c: ClueView) {
   const top = ties(c), each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i);

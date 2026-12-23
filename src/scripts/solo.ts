@@ -34,6 +34,7 @@ interface Item {
   why?: string;
   pairs?: [string, string][];
   on?: number[] | null;
+  occ?: string;
   tag?: string;
 }
 interface Occ {
@@ -106,7 +107,10 @@ const month = () => {
   return day ? Number(day.slice(5, 7)) : when.get().o ? 0 : new Date().getMonth() + 1;
 }; // 날을 안 정했으면 지금 달, 생신처럼 날짜만 비웠으면 모름
 // 철을 타는 짝은 그 철에만 연다. 날을 안 정했으면 지금 달로 보고, 생신처럼 날짜를 비워 둔 때에는 열지 않는다
-const fits = (m: Item) => !m.on || m.on.includes(month());
+const fits = (m: Item) => (!m.on || m.on.includes(month())) && (!m.occ || !when.get().o || when.get().o!.key === m.occ);
+/** 연인 사이의 날에는 휴지나 프라이팬 같은 살림을 뒤로 보낸다 */
+const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan'];
+const chore = (k: string, o = when.get().o?.key) => !!o && SWEET.includes(o) && DAILY.includes(k);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
 /** 흔하지 않은 선물로 찾기. 끄면 겹치기를 열지 않고 가장 많이 나온 답을 앞에 둔다 */
 const uncommon = () => ($('uncommon') as HTMLInputElement).checked;
@@ -141,7 +145,9 @@ function candidates(): Cand[] {
       season,
       over: over(it) === 40,
       why:
-        season > 0
+        chore(k)
+          ? '이날 선물로는 살림에 가까워 뒤로 갔어요'
+          : season > 0
           ? '철이 지나서 뒤로 갔어요'
           : skip && D.COMMON.includes(k)
             ? '흔한 선물이라 뒤로 갔어요'
@@ -150,7 +156,7 @@ function candidates(): Cand[] {
               : vague(it)
                 ? 'AI 답이 갈려서 뒤로 갔어요'
                 : '',
-      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n / 100) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it),
+      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n / 100) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) + (chore(k) ? 12 : 0),
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -162,7 +168,7 @@ function candidates(): Cand[] {
       from: [...p],
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
-      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it),
+      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (p.every((k) => chore(k)) ? 14 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -278,7 +284,7 @@ function later(used: string[]) {
     if (!left.length) break;
     const mon = Number(o.day!.slice(5, 7)),
       // 철을 타는 선물은 제철이 아니면(온수매트를 추석에) 놓지 않는다
-      fit = (k: string) => { const s = seasonOf(dated(k, o), mon, o.key); return s === 0 && D.SEASON[k] ? 1 : s; },
+      fit = (k: string) => { const s = seasonOf(dated(k, o), mon, o.key); return chore(k, o.key) || (s === 0 && D.SEASON[k]) ? 1 : s; },
       best = [...left].sort(
         (a, b) => fit(a) - fit(b) || order.indexOf(a) - order.indexOf(b),
       )[0];
@@ -355,8 +361,12 @@ function result(focus = true) {
           : cur.season > 0
             ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.`
             : w.o && !D.SEASON[it.key] && !it.on && !from.some((k) => D.SEASON[k])
-              ? `철을 타지 않아서 ${w.o.name}에 선물해도 그대로 좋아요.`
-              : '';
+              ? from.every((k) => chore(k))
+                ? `${w.o.name} 선물로는 살림에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
+                : '철을 타지 않는 선물이에요.'
+              : mon && D.SEASON[it.key]
+                ? `${mon}월에 꼭 맞는 철은 아니지만, 철이 지난 것도 아니에요.`
+                : '';
     const plainOnly =
       uncommon() && D.COMMON.includes(it.key) && cur === all[0]
         ? order.length > 1
