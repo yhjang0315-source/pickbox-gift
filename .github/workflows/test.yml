@@ -13,5 +13,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npx astro sync && npx tsc --noEmit
       - run: npm test
