@@ -59,7 +59,7 @@ export const MORE_MIXES: (MixDef & { tip: string })[] = [
     why: '집 분위기를 신경 쓰는 사람이라, 방 전체가 달라 보이는 것으로 골라요.', ask: '거실 바닥, 뭐 깔 생각 있어요?', add: '바닥에 붙이는 미끄럼 방지 패드', card: '다음엔 이 위에 둘러앉아요.' },
   { key: 'fm-poster', icon: 'f-decor', pairs: [['f-decor', 'f-read'], ['f-decor', 'f-candle']], label: '벽에 거는 포스터', cat: 'products-home-decor', q: 'home-decor-best-poster-frame', min: 20000, max: 200000, shop: '포스터', tip: '벽 크기, 액자가 함께 오는지, 못을 박아도 되는 집인지',
     why: '집에 오래 머물며 분위기를 즐기는 사람이라, 빈 벽 하나를 채워 줘요.', ask: '벽에 못 박아도 되는 집이에요?', add: '못 없이 거는 고리', card: '빈 벽에 하나 걸어 두세요.' },
-  { key: 'fm-oil', icon: 'f-hand', pairs: [['f-hand', 'f-candle'], ['f-hand', 'f-towel']], label: '바디오일', cat: 'products-beauty-bath', q: 'beauty-bath-best-body-oil', min: 15000, max: 80000, shop: '바디오일', tip: '향, 끈적임, 피부가 예민하면 작은 용량부터',
+  { key: 'fm-oil', icon: 'f-hand', pairs: [['f-hand', 'f-candle'], ['f-hand', 'f-towel']], label: '바디오일', cat: 'products-beauty-bath', q: 'beauty-bath-best-body-oil', on: [10, 11, 12, 1, 2], min: 15000, max: 80000, shop: '바디오일', tip: '향, 끈적임, 피부가 예민하면 작은 용량부터',
     why: '손이 트는 계절에는 온몸이 건조하니, 씻고 나서 바를 것으로 골라요.', ask: '향이 진한 게 좋아요, 옅은 게 좋아요?', add: '도톰한 수면 양말', card: '오늘 하루도 고생했어요. 천천히 쉬어요.' },
   { key: 'fm-tissue', icon: 'f-paper', pairs: [['f-paper', 'f-hand']], label: '부드러운 미용티슈', cat: 'products-home-paper', q: 'home-paper-best-general-3', min: 10000, max: 40000, shop: '로션 티슈', tip: '향이 있는지, 장수, 통에 맞는 크기',
     why: '늘 쓰는 것일수록 내 돈으로는 좋은 걸 안 사게 되니, 휴지 한 단계 위를 골라요.', ask: '티슈는 아무거나 써요?', add: '예쁜 티슈 상자', card: '매일 쓰는 거라 좋은 걸로 골랐어요.' },

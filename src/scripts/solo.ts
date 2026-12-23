@@ -354,7 +354,7 @@ function result(focus = true) {
           ? `${mon}월에 쓰기 좋은 선물이에요.`
           : cur.season > 0
             ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.`
-            : w.o && !D.SEASON[it.key] && !it.on
+            : w.o && !D.SEASON[it.key] && !it.on && !from.some((k) => D.SEASON[k])
               ? `철을 타지 않아서 ${w.o.name}에 선물해도 그대로 좋아요.`
               : '';
     const plainOnly =
@@ -404,10 +404,13 @@ function result(focus = true) {
     box.checked = !box.checked;
     const flips = it.rare.length > 0 || candidates()[0]?.it.key !== it.key;
     box.checked = !box.checked;
-    const few = `<h3>덜 흔한 답</h3><p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${it.rare.map((b) => row(it, b)).join('')}</ul>`,
-      most = `<h3>${it.top.length > 1 ? `공동 1위` : '가장 많이 나온 답'}</h3><ul class="blist">${it.top.map((b) => row(it, b)).join('')}</ul><p class="small rv">${it.duel}</p>`,
-      rareFirst = uncommon() && it.rare.length > 0,
+    // 위 상자에 이미 나온 이름은 아래에서 되풀이하지 않는다
+    const rareFirst = uncommon() && it.rare.length > 0,
       names = rareFirst ? [it.rare[0].name, ...it.top.slice(0, 3).map((b) => b.name)] : it.picks,
+      left = it.rare.filter((b) => !names.includes(b.name)),
+      few = left.length
+        ? `<p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${left.map((b) => row(it, b)).join('')}</ul>`
+        : '',
       price = (n: string) => `<a class="${names.length > 1 ? 'pl' : ''}" href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener">${hi && it.min < hi ? '예산 안 가격' : '가격 보기'}</a>`;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
@@ -422,7 +425,8 @@ function result(focus = true) {
       <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
       </div></div>
       <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
-        <div class="ans">${rareFirst ? `<div class="rare">${few}</div><div class="common">${most}</div>` : `<div class="most">${most}${uncommon() ? '<p class="small muted">덜 흔하면서도 네 번 넘게 나온 이름이 없어요. 그래서 많이 나온 답을 보여 드려요.</p>' : ''}</div>${it.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${it.rare.length}개 보기</summary>${few.replace('<h3>덜 흔한 답</h3>', '')}</details>` : ''}`}</div>
+        ${it.duel ? `<p class="small rv">${it.duel}</p>` : ''}${uncommon() && !rareFirst ? '<p class="small muted">덜 흔하면서도 네 번 넘게 나온 이름이 없어서 많이 나온 답을 보여 드려요.</p>' : ''}
+        ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 답 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">${rareFirst ? '덜 나왔다고 더 좋다는 뜻은 아니에요. ' : ''}사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
       <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}</p>
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}

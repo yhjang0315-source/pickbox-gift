@@ -30,10 +30,10 @@ const host = new URL(SITE_URL).host;
         <span class="their sr-only"></span>
       </button>
     ) : (
-      <div class="cell free" aria-hidden="true"><span>AI</span></div>
+      <div class="cell free"><img src="/gifts/gift.webp" width="320" height="320" alt="처음부터 채워진 가운데 칸" /></div>
     ))}
   </div>
-  <p class="legend muted"><span class="mini" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> <span class="wide">칸 아래 점은 그 브랜드를 추천한 AI 수예요(6곳 중). </span>가운데 AI 칸은 처음부터 채워져 있어요.</p>
+  <p class="legend muted"><span class="mini" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> <span class="wide">칸 아래 점은 그 브랜드를 추천한 AI 수예요(6곳 중). </span>가운데 보자기 칸은 처음부터 채워져 있어요.</p>
 
   <section class="result">
     <div aria-live="polite">
@@ -178,6 +178,7 @@ const host = new URL(SITE_URL).host;
   .cell { aspect-ratio: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left;
     padding: 8px; border: 1px solid var(--rule); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; position: relative;
     transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease; }
+  .cell:nth-child(4n + 1) { background: #dde7f7; } .cell:nth-child(4n + 2) { background: #fcefc9; } .cell:nth-child(4n + 3) { background: #d8ede7; } .cell:nth-child(4n) { background: #fbdfe6; } .cell { outline: 1.5px dashed rgba(27, 32, 72, .3); outline-offset: -3px; } .cell.free img { width: 92%; height: auto; }
   .cell:hover { border-color: var(--slate); }
   .cell:active { transform: scale(0.96); }
   .cell .cat { font-size: 13px; color: var(--slate); line-height: 1.3; }
@@ -187,14 +188,14 @@ const host = new URL(SITE_URL).host;
   .cell .by i, .legend .mini i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--hollow); }
   .cell .by i.on, .legend .mini i.on { background: var(--slate); border-color: var(--slate); }
   .cell .tick { position: absolute; right: 7px; top: 4px; font-size: 17px; font-weight: 700; line-height: 1; display: none; }
-  .cell[aria-pressed='true'] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+  .board .cell[aria-pressed='true'] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
   .cell[aria-pressed='true'] .tick { display: block; }
   .cell[aria-pressed='true'] .cat { color: #dfe5ff; }
   .cell[aria-pressed='true'] .by i { border-color: #8fa0e6; }
   .cell[aria-pressed='true'] .by i.on { background: #fff; border-color: #fff; }
   .cell.line { box-shadow: inset 0 0 0 3px #f0a43a; }
   .cell.theirs::after { content: ''; position: absolute; border-style: solid; bottom: 0; right: 0; border-width: 0 0 16px 16px; border-color: transparent transparent #c93a66 transparent; }
-  .cell.free { background: var(--ink); color: #fff; border-color: var(--ink); justify-content: center; align-items: center; font-weight: 800; font-size: 22px; cursor: default; }
+  .cell.free { background: #cfe5e4; color: #fff; border-color: var(--ink); justify-content: center; align-items: center; font-weight: 800; font-size: 22px; cursor: default; }
   .legend { margin: 8px 0 0; font-size: 14px; }
   .result { border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 24px; }
   .result .title { margin: 0; font-size: 22px; font-weight: 800; color: var(--cobalt); }
