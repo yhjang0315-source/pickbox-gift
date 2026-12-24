@@ -446,10 +446,14 @@ const list = (g, bs, cls) =>
     )
     .join('')}</ul>`;
 function askBlock(g) {
+  // 살 것 상자에 이미 나온 이름은 되풀이하지 않는다
+  const fresh = (l) => l.filter((b) => !g.picks.includes(b.name)),
+    first = fresh(g.brands.slice(0, g.nt)),
+    more = fresh(g.brands.slice(g.nt));
   return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에 맞는 이름만 보면 1위가 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번이에요. ${lowOf(g).clear}` : g.clear}</p>
-    ${list(g, g.brands.slice(0, g.nt), 'first')}
+    ${first.length ? list(g, first, 'first') : ''}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나와 공동 1위예요. 마음에 드는 걸로 골라요.</p>` : ''}
-    ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
+    ${more.length ? `<details class="fd"><summary>다른 답 ${more.length}개 더 보기</summary>${list(g, more, '')}</details>` : ''}
     ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section>`;
 }
@@ -579,9 +583,7 @@ function noteOf(k, mine) {
   if (fitOf(k) > 0) return '철이 지났어요';
   if (homely(k)) return '이날 선물로는 생활용품에 가까워요';
   // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
-  return mine.includes(me.pick) && mine.indexOf(k) > mine.indexOf(me.pick)
-    ? '나중에 누른 단서'
-    : '모두의 선물을 맞추느라 미뤘어요';
+  return mine.includes(me.pick) && mine.indexOf(k) > mine.indexOf(me.pick) ? '나중에 누른 단서' : '이번에는 뒤로 갔어요';
 }
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),

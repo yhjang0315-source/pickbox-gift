@@ -1111,16 +1111,20 @@ export function pickList(c: ClueView) {
 }
 /** 공동 1위면 셋까지, 아니면 하나 */
 export const topFew = (c: ClueView) => ties(c).slice(0, 3);
+/** 덜 흔한 답이 4~5번뿐이면 근거가 얇으니 가장 많이 나온 답을 위에 둔다(solo.ts의 가격 단추 순서도 같다) */
+const rareOrder = (b: ClueBrand, rare: string, top: string) => (b.hits < 6 ? top + rare : rare + top);
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
   if (rare) {
     const li = (b: ClueBrand, t: string) =>
       `<li><small>${t}</small><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
-    return `<div class="pickone many"><span>덜 흔한 답과 가장 많이 나온 답이에요. 마음에 드는 쪽으로 골라요</span><ul>${li(c.rare[0], '덜 흔한 답')}${topFew(
-      c,
-    )
-      .map((b, i, a) => li(b, a.length > 1 ? '공동 1위' : '가장 많이 나온 답'))
-      .join('')}</ul></div>`;
+    return `<div class="pickone many"><span>덜 흔한 답과 가장 많이 나온 답이에요. 마음에 드는 쪽으로 골라요</span><ul>${rareOrder(
+      c.rare[0],
+      li(c.rare[0], '덜 흔한 답'),
+      topFew(c)
+        .map((b, i, a) => li(b, a.length > 1 ? '공동 1위' : '가장 많이 나온 답'))
+        .join(''),
+    )}</ul></div>`;
   }
   const x = c.duel,
     why = `${c.tries}번 중 ${x.top.hits}번, 가장 많이 나온 이름이에요.`;
@@ -1268,7 +1272,7 @@ export function lowPick(c: ClueView) {
         least: three.at(-1)!.hits,
         rare,
         rareHtml: rare.length
-          ? `<div class="pickone many"><span>예산에 맞춰 ${cut}처럼 값이 높은 편인 이름은 뺐어요. 남은 이름에서 덜 흔한 답과 많이 나온 답이에요</span><ul>${li(rare[0]).replace('<li>', '<li><small>덜 흔한 답</small>')}${li(three[0]).replace('<li>', '<li><small>예산에 맞는 이름 중 가장 많이 나온 답</small>')}</ul></div>`
+          ? `<div class="pickone many"><span>예산에 맞춰 ${cut}처럼 값이 높은 편인 이름은 뺐어요. 남은 이름에서 덜 흔한 답과 많이 나온 답이에요</span><ul>${rareOrder(rare[0], li(rare[0]).replace('<li>', '<li><small>덜 흔한 답</small>'), li(three[0]).replace('<li>', '<li><small>예산에 맞는 이름 중 가장 많이 나온 답</small>'))}</ul></div>`
           : '',
         solo: soloAsk(
           c,

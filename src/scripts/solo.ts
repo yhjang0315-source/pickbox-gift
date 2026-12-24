@@ -145,7 +145,8 @@ const ageRank = (k: string) => {
   return !a || t === undefined ? 0 : Math.abs(t - a) >= 2 ? 2 : t - a === 1 ? 1 : 0;
 };
 // 큰 아이 선물은 작은 부품이 걱정되니, 나이에 맞는 후보가 있으면 늘 그 뒤에 둔다
-const ageCost = (from: string[]) => [0, 32, 60][Math.max(...from.map(ageRank))];
+const younger = (k: string) => audNow() === 'kid' && !!age.value && clue(k).gt < Number(age.value);
+const ageCost = (from: string[]) => [0, 32, 60][Math.max(...from.map(ageRank))] || (from.some(younger) ? 12 : 0);
 /** 누른 모습의 나이대가 서로 멀면 참. 같은 아이를 본 것이 맞는지 묻는다 */
 const mixedAges = () => {
   const g = audNow() === 'kid' ? order.map((k) => clue(k).gt) : [];
@@ -261,6 +262,12 @@ function candidates(): Cand[] {
       it,
       from: [...p],
       over: over(it) === 40,
+      why:
+        it.key === 'm-stick' || it.key === 'm-grain'
+          ? '혼자 드리기에는 가벼운 선물이라 뒤로 갔어요'
+          : it.max <= lo
+            ? '예산보다 가벼워요'
+            : '',
       season: it.on ? -0.75 : Math.max(0, seasonOf(it)),
       cost:
         ageCost(p) +
@@ -539,7 +546,7 @@ function result(focus = true) {
       older = from.some((k) => clue(k).gt > Number(age.value)),
       aged = gap
         ? `<p class="aged"><b>“${esc(age.selectedOptions[0].text)}”보다 ${gap > 1 ? '' : '조금 '}${older ? '큰' : '어린'} 아이에게 맞는 선물이에요.</b> ${older ? '작은 부품이 없는지, ' : ''}권장 나이가 맞는지 먼저 확인해 주세요.</p>`
-        : audNow() === 'kid' && age.value && from.some((k) => clue(k).gt < Number(age.value))
+        : from.some(younger)
           ? `<p class="aged">“${esc(age.selectedOptions[0].text)}”보다 조금 어린 아이 모습에서 나온 선물이에요. 권장 나이를 한 번 확인해 주세요.</p>`
           : '';
     // 사흘 안에 줘야 하면 배송부터 살피게 한다
@@ -636,7 +643,9 @@ function result(focus = true) {
     box.checked = !box.checked;
     // 위 상자에 이미 나온 이름은 아래에서 되풀이하지 않는다
     const rareFirst = uncommon() && it.rare.length > 0,
-      names = rareFirst ? [it.rare[0].name, ...(low ? low.picks.slice(0, 1) : it.top.slice(0, 3).map((b) => b.name))] : it.picks,
+      tops = low ? low.picks.slice(0, 1) : it.top.slice(0, 3).map((b) => b.name),
+      // clues.ts의 rareOrder와 같은 순서
+      names = !rareFirst ? it.picks : it.rare[0].hits < 6 ? [...tops, it.rare[0].name] : [it.rare[0].name, ...tops],
       next = hi && it.max > hi ? it.next.filter((b) => !names.includes(b.name)).slice(0, 2) : [],
       left = it.rare.filter((b) => !names.includes(b.name)),
       few = left.length
@@ -661,7 +670,7 @@ function result(focus = true) {
         ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 답 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">${rareFirst ? '덜 나왔다고 더 좋다는 뜻은 아니에요. ' : ''}사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>${aside ? '</details>' : ''}
       <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}${gone.length ? ' <button type="button" id="back">뺀 선물 다시 넣기</button>' : ''}</p>
-      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
+      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && (c.from.length > 1 || order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k)))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요.${idle.length ? ` ${idle.map((k) => esc(clue(k).label)).join(', ')} 쪽은 가까운 기념일에 맞는 날이 없어서 비워 뒀어요.` : ''} 지금 보이는 AI 답은 ${D.to} 주까지의 기록이니, 브랜드는 그때 GenRank.com에서 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">단서 다시 고르기</button></p>
       <p class="small muted">같이 준비하는 사람이 있다면 <a href="/#create">선물방</a>에서 겹치지 않게 나눠 보세요. 측정 기간 ${D.from} 주부터 ${D.to} 주까지. 곁들임과 문장, 겹치는 짝은 pickbox가 직접 정한 것이고 GenRank.com 데이터가 아니에요.</p>`;
