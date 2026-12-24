@@ -279,7 +279,7 @@ export function lowPick(c: ClueView) {
   const rest = c.brands.filter((b) => !set.has(b.name)).filter((b, i, all) => all.findIndex((o) => maker(o.name) === maker(b.name)) === i), out = c.brands.filter((b) => set.has(b.name));
   if (!rest.length || !shown.some((b) => set.has(b.name))) return undefined;
   const three = rest.slice(0, 3), li = (b: ClueBrand) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
-  return { under: set === LUXE ? LUXE_UNDER : set === HIGH ? HIGH_UNDER : DEAR_UNDER, picks: three.map((b) => b.name), next: rest.slice(3, 5), html: `<div class="pickone many"><span>예산에 맞춰 ${out.map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` };
+  return { out: out.map((b) => b.name), under: set === LUXE ? LUXE_UNDER : set === HIGH ? HIGH_UNDER : DEAR_UNDER, picks: three.map((b) => b.name), next: rest.slice(3, 5), html: `<div class="pickone many"><span>예산에 맞춰 ${out.map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` };
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {

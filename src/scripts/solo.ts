@@ -264,6 +264,8 @@ function save(result: boolean) {
   return `#${p}`;
 }
 
+/** 쇼핑 링크의 글. shopUrl이 예산 상한을 거는 조건과 늘 같아야 한다 */
+const priceText = (it: Item) => (budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기');
 const shopUrl = (name: string, it: Item) => {
   const { hi } = budget(),
     last = it.shop.split(' ').pop()!,
@@ -272,7 +274,7 @@ const shopUrl = (name: string, it: Item) => {
   return `https://search.shopping.naver.com/search/all?${p}`;
 };
 const row = (it: Item, b: Brand) =>
-  `<li><span class="bn"${b.pf ? ' style="font-family:inherit"' : ''}>${esc(b.name)}</span><span class="bc">${it.tries}번 중 ${b.hits}번, AI ${b.n}곳</span><span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기'}</a></span></li>`;
+  `<li><span class="bn"${b.pf ? ' style="font-family:inherit"' : ''}>${esc(b.name)}</span><span class="bc">${it.tries}번 중 ${b.hits}번, AI ${b.n}곳</span><span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></span></li>`;
 
 /** 남은 단서를 다가오는 날에 하나씩 놓는다. 철이 맞는 것부터 */
 const LOVE = ['valentine', 'white', 'couple', 'pepero'];
@@ -402,7 +404,9 @@ function result(focus = true) {
     const plainOnly =
       uncommon() && D.COMMON.includes(it.key) && cur === all[0]
         ? order.length > 1
-          ? ' 흔한 선물이지만, 함께 누른 다른 모습은 예산이나 때에 덜 맞아 이걸 먼저 보여 드려요.'
+          ? order.every((k) => D.COMMON.includes(k))
+            ? ' 누른 모습이 모두 흔한 선물 쪽이라 이걸 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.'
+            : ' 흔한 선물이지만, 함께 누른 다른 모습은 예산이나 때에 덜 맞아 이걸 먼저 보여 드려요.'
           : ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.'
         : '';
     // 겹친 답이 없으면 까닭과, 누른 것과 만나는 조각 하나를 알려 준다
@@ -419,13 +423,13 @@ function result(focus = true) {
       : '';
     // 누른 것이 모두 철 지난 것이면, 그 달에 맞는 모습을 먼저 권한다
     const cold =
-      all.every((c) => c.season > 0) && order.length < 5
+      all.every((c) => c.season > 0 || c.over) && all.some((c) => c.season > 0) && order.length < 5
         ? D.clues
             .filter((c) => audOf(c.key) === audNow() && !order.includes(c.key) && seasonOf(dated(c.key)) < 0 && !(hi && dated(c.key).min >= hi))
             .slice(0, 3)
         : [];
     const warmer = cold.length
-      ? `<div class="near cold"><b>누른 모습은 ${mon}월에 철이 지났어요.</b> 이 중에 보신 모습이 있으면 그것부터 골라 드릴게요.${cold.map((c) => `<button type="button" data-cold="${c.key}">${esc(c.text)}</button>`).join('')}</div>`
+      ? `<div class="near cold"><b>누른 모습은 ${mon}월에 철이 지났${all.some((c) => !(c.season > 0)) ? '거나 예산보다 비싸요' : '어요'}.</b> 이 중에 보신 모습이 있으면 그것부터 골라 드릴게요.${cold.map((c) => `<button type="button" data-cold="${c.key}">${esc(c.text)}</button>`).join('')}</div>`
       : '';
     // 누른 것이 모두 예산을 넘으면, 예산 안에서 고를 수 있는 모습을 권한다
     const near2 =
@@ -454,11 +458,11 @@ function result(focus = true) {
       few = left.length
         ? `<p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${left.map((b) => row(it, b)).join('')}</ul>`
         : '',
-      price = (n: string) => `<a class="${names.length > 1 ? 'pl' : ''}" href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener">${hi && it.min < hi ? '예산 안 가격' : '가격 보기'}</a>`;
+      price = (n: string) => `<a class="${names.length > 1 ? 'pl' : ''}" href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener">${priceText(it)}</a>`;
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
-      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>그다음으로 많이 나온 답</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">예산 안 가격</a></p>`).join('')}</div>` : ''}</div>
+      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>그다음으로 많이 나온 답</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>

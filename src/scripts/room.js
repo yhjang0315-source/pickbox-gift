@@ -355,10 +355,10 @@ function goStep(n, focus = true) {
 }
 
 // 네이버 쇼핑 검색을 내 예산 상한까지로 열어 준다(하한을 걸면 싼 제품이 통째로 빠져 빈 화면이 나온다)
-function shopUrl(name, word) {
+function shopUrl(name, word, cap) {
   const last = (word || '').split(' ').pop();
   const p = new URLSearchParams({ query: word && !name.includes(last) ? `${name} ${word}` : name });
-  if (me && me.hi) p.set('maxPrice', me.hi);
+  if (cap) p.set('maxPrice', me.hi);
   return `https://search.shopping.naver.com/search/all?${p}`;
 }
 function won(v) {
@@ -371,7 +371,7 @@ const list = (g, bs, cls) =>
       (
         b,
       ) => `<li><span class="bn">${esc(b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
-      <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a><a href="${shopUrl(b.name, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a></span></li>`,
+      <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a>${priceLink(b.name, g)}</span></li>`,
     )
     .join('')}</ul>`;
 function askBlock(g) {
@@ -418,8 +418,8 @@ function whyText(rank, n, cnt, lost) {
   // 내가 누른 두 단서끼리만 견주므로 남이 무엇을 눌렀는지는 드러나지 않는다
   // AI 답이 없었다면 맡았을 것과만 견준다. 다른 단서와 견주면 아래 '온 길'의 말과 어긋난다
   const was = turned && mine.includes(me.plain) ? me.plain : null;
-  const clearer = was && !own && g.brands[0].hits > byKey[was].brands[0].hits ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${byKey[was].brands[0].hits}번, ${esc(josa(g.label, '은', '는'))} ${g.brands[0].hits}번이라 답이 더 모인 쪽이에요.` : '';
-  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 봤어요.${own}${clearer}`;
+  const clearer = was && !own && topHits(g) > topHits(byKey[was]) ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번이라 답이 더 모인 쪽이에요.` : '';
+  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 모두의 선물이 겹치지 않게 나누면서 누른 순서와 예산, AI 답을 함께 봤어요.${own}${clearer}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (g.ai - byKey[over].ai) / 4,
@@ -473,15 +473,20 @@ function soonText() {
   return left >= 0 && left <= 3 && !me.bought ? `<p class="small"><b>${left ? `${left}일 남았어요.` : '오늘이에요.'}</b> 배송이 늦을 수 있으니 가까운 매장에서 바로 살 수 있는지 먼저 보세요.</p>` : '';
 }
 // 예산이 낮으면 명품을 뺀 이름을 권한다
+// 1위가 나온 횟수. 예산 때문에 뺀 이름이 1위였으면 실제로 권한 이름의 횟수를 쓴다
+const topHits = (g) => {
+  const f = fitLow(g);
+  return (f !== g && g.brands.concat(g.low.next || []).find((b) => b.name === f.picks[0])?.hits) || g.brands[0].hits;
+};
 const fitLow = (g) => (g && g.low && me.hi && me.hi <= g.low.under ? { ...g, picks: g.low.picks, duel: g.low.html, nextb: g.low.next } : g);
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
-  const g = fitLow(byKey[me.pick]), hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
+  const g = fitLow(byKey[me.pick]), hits = (k) => topHits(byKey[k]), mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick,
     ranked = me.ranking.filter((k) => byKey[k]).sort((a, b) => hits(b) - hits(a));
   // 내 단서끼리만 견준 수라 남이 무엇을 눌렀는지는 드러나지 않는다
   if (same && ranked.length > 1 && ranked.includes(me.pick) && ranked.every((k) => byKey[k].tries === g.tries))
-    return `AI에게 ${g.tries}번씩 물었을 때 1위가 나온 횟수는 ${ranked.map((k) => (k === me.pick ? `<b>${esc(labelOf(k))} ${hits(k)}번</b>` : `${esc(labelOf(k))} ${hits(k)}번`)).join(', ')}이에요.`;
+    return `AI에게 ${g.tries}번씩 물었을 때 ${ranked.some((k) => fitLow(byKey[k]) !== byKey[k]) ? '예산에 맞는 이름 가운데 ' : ''}1위가 나온 횟수는 ${ranked.map((k) => (k === me.pick ? `<b>${esc(labelOf(k))} ${hits(k)}번</b>` : `${esc(labelOf(k))} ${hits(k)}번`)).join(', ')}이에요.`;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
   const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
@@ -556,7 +561,12 @@ async function sendFamImage() {
     btn.textContent = '그림을 저장했어요. 다시 저장하기';
   }
 }
-const priceLink = (n, g) => `<a href="${shopUrl(n, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a>`;
+// 예산 때문에 뺀 이름에는 예산 상한을 걸지 않고, 비싼 편이라고 적는다. 글과 링크가 늘 같은 조건을 따르게 여기서만 만든다
+const priceLink = (n, g) => {
+  const out = !!(g.low && me.hi && me.hi <= g.low.under && g.low.out.includes(n)),
+    cap = !!me.hi && !out;
+  return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? '예산 안 가격' : '가격 보기'}</a>`;
+};
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
 const maker = (n) => n.split(' ')[0]; // 같은 회사 이름을 대안이라고 내놓지 않는다
 const nextBuy = (g) => {
