@@ -343,7 +343,7 @@ function paint() {
   $('open').innerHTML = o.length
     ? `두 모습을 이었어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : first && !o.some((m) => m.key === first.it.key) ? ` <small>다만 ${o.every((m) => m.max <= budget().lo) ? '고른 예산보다 가벼워서' : '이번에는 덜 맞아서'} ${esc(first.it.label)} 다음에 보여 드려요.</small>` : ''}`
     : order.length
-      ? `${order.length}개 눌렀어요. ${order.length > 1 ? '누른 것끼리는 아직 이어지는 답이 없어요. ' : ''}이 모습도 보셨으면 이어 보세요.<br />${partners()
+      ? `${order.length}개 눌렀어요. ${order.length > 1 ? `${D.mixes.some((m) => pairOf(m, order)) ? '고른 날에는 누른 것끼리' : '누른 것끼리는 아직'} 이어지는 답이 없어요. ` : ''}이 모습도 보셨으면 이어 보세요.<br />${partners()
           .map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`)
           .join('')}`
       : '';
@@ -662,7 +662,7 @@ function result(focus = true) {
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 이었어요</span> ${esc(pairWhy(it.whys, from) ?? it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() && !aged ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
       ${aged}${hint}
-      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : `${low ? '예산에 맞는 이름 가운데' : '이 질문에는'} 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.`}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원(pickbox가 어림한 값).${over}</p>${next.length ? `<details class="fd aiwhy"${names.length > 1 ? '' : ' open'}><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
+      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : `${low ? '예산에 맞는 이름 가운데' : '이 질문에는'} 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.`}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>${names.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(it.tip)}</p>${/(위스키|와인)$/.test(it.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}<p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원(pickbox가 어림한 값).${over}</p>${next.length ? `<details class="fd aiwhy"${names.length > 1 ? '' : ' open'}><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
       <div class="cols"><div>
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>
@@ -684,7 +684,7 @@ function result(focus = true) {
         boj = mountBojagi($('boj') as HTMLCanvasElement, { t: 0, hot: it.g });
       requestAnimationFrame(() => {
         g.classList.remove('wrapped');
-        boj.open(1500);
+        boj.open(1500).then(() => g.classList.add('done')); // 다 펼친 뒤에는 그림을 줄인다
       });
     }
     $('copy').addEventListener('click', async () => {

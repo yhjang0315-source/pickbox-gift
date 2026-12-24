@@ -540,6 +540,47 @@ legend:focus {
     padding-bottom: 14px;
   }
 }
+/* 다 펼친 뒤: 그림을 줄여 살 것이 첫 화면에 들어오게 한다 */
+.gift .cloth {
+  transition: height 0.5s ease;
+}
+.gift .boj {
+  object-fit: contain;
+}
+.gift.done {
+  padding-bottom: 12px;
+}
+.gift.done .cloth {
+  height: 200px;
+}
+.gift.done .gicon {
+  width: 128px;
+  height: 128px;
+  margin: -68px 0 0 -64px;
+  transition:
+    width 0.5s ease,
+    height 0.5s ease,
+    margin 0.5s ease;
+}
+@media (max-width: 560px) {
+  .gift.done .cloth {
+    height: 140px;
+  }
+  .gift.done .gicon {
+    width: 92px;
+    height: 92px;
+    margin: -49px 0 0 -46px;
+  }
+  .gift.done .tag-v {
+    font-size: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift .cloth,
+  .gift.done .gicon {
+    transition: none;
+  }
+}
 .tag-v {
   font-family: var(--display);
   font-size: clamp(42px, 12vw, 64px);

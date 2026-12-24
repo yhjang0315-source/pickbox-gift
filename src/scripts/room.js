@@ -664,7 +664,7 @@ function plainText() {
 function gapLine() {
   const mine = (me?.ranking ?? []).filter((k) => byKey[k]).sort((a, b) => rowHits(b) - rowHits(a));
   if (mine.length < 2 || rowHits(mine[0]) - rowHits(mine.at(-1)) < 4) return '';
-  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고(1위가 24번 중 ${rowHits(mine[0])}번${tooDear(mine[0]) ? ', 다만 내 예산보다 비싸요' : ''}), ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요(${rowHits(mine.at(-1))}번).`;
+  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고${tooDear(mine[0]) ? '(다만 내 예산보다 비싸요)' : ''}, ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요.`;
 }
 // 함께 보는 것은 이름과 "샀어요"까지. 남의 선물은 서버가 아예 주지 않는다
 const getMates = () =>
@@ -849,12 +849,12 @@ async function showMine() {
           ? `. "${won(me.hi)}원까지 보기"가 비어 있으면 다른 이름을 보세요.`
           : '';
   box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
-    <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
+    <div class="gift ${gOf(me.pick)}${seen ? ' done' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g) || '.'} 가격 단추는 네이버 쇼핑 검색으로 가요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g)}</p>${g.picks.length > 1 ? '' : nextBuy(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
         ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
@@ -938,6 +938,7 @@ async function showMine() {
     $('detail').hidden = false;
     $('tag').setAttribute('tabindex', '-1');
     $('tag').focus({ preventScroll: true });
+    setTimeout(() => $('gift')?.classList.add('done'), 1100); // 다 펼친 뒤에는 그림을 줄여 살 것을 끌어올린다
   };
   if (!seen) {
     $('reveal').addEventListener('click', reveal);
@@ -1294,7 +1295,10 @@ $('invlist').addEventListener('click', async (e) => {
         const next = [...$('invlist').querySelectorAll('li')].find(
           (x) => x.querySelector('.send')?.textContent === '초대장 보내기',
         );
-        if (!next) return;
+        if (!next) {
+          $('invmsg').textContent += ' 초대장을 모두 보냈어요.';
+          return;
+        }
         next.querySelector('.send').focus();
         $('invmsg').textContent += ` 다음은 ${next.querySelector('strong').textContent}님이에요.`;
       });
@@ -1367,7 +1371,7 @@ $('invform').addEventListener('submit', async (e) => {
   $('invname').value = '';
   justMade = made;
   $('invmsg').textContent = '초대 목록을 불러오는 중…';
-  await refresh();
+  const counted = refresh(); // 인원수는 따로 받아 와도 되니 목록을 기다리게 하지 않는다
   await drawInvites(); // 목록에 단추가 뜬 뒤에 누르라고 한다
   $('invmsg').textContent = [
     made.length ? `${made.map((x) => `${x}님`).join(', ')} 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.` : '',
@@ -1376,6 +1380,7 @@ $('invform').addEventListener('submit', async (e) => {
     .filter(Boolean)
     .join(' ');
   $('invname').focus();
+  await counted;
 });
 $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));
 function keepLink(target) {
