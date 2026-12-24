@@ -72,7 +72,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
-  <h2>세 사람이 첫 단서대로 샀다면</h2>
+  <h2 id="qh">세 사람이 첫 단서대로 샀다면</h2>
   {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, first: by(p.me.ranking[0]), c: by(p.me.pick) })), twin = (k: string) => ps.filter((p) => p.first.key === k).length > 1; return <div class="qbox" data-aud={f.aud} hidden={!!n}>
     <div class="quilt pre" hidden>{ps.map((p) => (
       <span class={`patch ${twin(p.first.key) ? 'twin' : 'lone'}`}><span class="k">“{p.first.text}”</span><i class="pi" set:html={giftImg(p.first.key)} /><span class="v">{p.first.label}</span><span class="w">{p.who}{twin(p.first.key) && <b class="tw">겹쳐요</b>}</span></span>))}</div>
@@ -136,6 +136,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     const untie = document.getElementById('untie'), tie = (done) => {
       document.querySelectorAll('.quilt.pre').forEach((e) => { e.hidden = done; });
       document.querySelectorAll('.quilt.post').forEach((e) => { e.hidden = !done; });
+      document.getElementById('qh').textContent = done ? '겹치지 않게 나누면' : '세 사람이 첫 단서대로 샀다면';
       untie.textContent = done ? '처음으로 되돌리기' : '겹치지 않게 나눠 보기';
       document.getElementById('qnote').textContent = done ? '셋이 하나씩, 겹침 0개. 보기 편하게 다 펼친 예시예요. 실제 방에서는 각자 자기 선물만 보여요.' : '둘이 같은 선물을 골랐어요. 서로 몰래 골라서 아직 아무도 몰라요.';
     };

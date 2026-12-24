@@ -110,7 +110,7 @@ const month = () => {
 // 철을 타는 짝은 그 철에만 연다. 날을 안 정했으면 지금 달로 보고, 생신처럼 날짜를 비워 둔 때에는 열지 않는다
 const fits = (m: Item) => (!m.on || m.on.includes(month())) && (!m.occ || !when.get().o || when.get().o!.key === m.occ);
 /** 연인 사이의 날에는 휴지나 프라이팬 같은 살림을 뒤로 보낸다 */
-const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan'];
+const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon'];
 const chore = (k: string, o = when.get().o?.key) => !!o && SWEET.includes(o) && DAILY.includes(k);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
 /** 흔하지 않은 선물로 찾기. 끄면 겹치기를 열지 않고 가장 많이 나온 답을 앞에 둔다 */
@@ -134,8 +134,9 @@ const budget = () => {
 const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.key);
 function candidates(): Cand[] {
   const { lo, hi } = budget(),
-    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? 2 : 0),
-    skip = uncommon();
+    skip = uncommon(),
+    // 무난한 답을 찾을 때는 AI 답이 모인 정도로 24점까지 벌어지니, 예산보다 가벼운 선물도 그만큼 뒤로 보낸다
+    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? (skip ? 2 : 12) : 0);
   const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
   const singles = order.map((k, n) => {
     const it = dated(k),
@@ -157,7 +158,7 @@ function candidates(): Cand[] {
               : vague(it)
                 ? 'AI 답이 갈려서 뒤로 갔어요'
                 : '',
-      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n / 100) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) + (chore(k) ? 12 : 0),
+      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) + (chore(k) ? 12 : 0),
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -368,6 +369,11 @@ function result(focus = true) {
               : mon && D.SEASON[it.key]
                 ? `${mon}월에 꼭 맞는 철은 아니지만, 철이 지난 것도 아니에요.`
                 : '';
+    const first = order.map((k) => all.find((c) => c.from.length === 1 && c.from[0] === k)).find((c) => c),
+      lead =
+        !uncommon() && cur === all[0] && first && first !== cur && it.top[0].hits > first.it.top[0].hits
+          ? ` 먼저 누른 ${first.it.label}보다 AI 답이 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${it.top[0].hits}번, ${first.it.label} 1위는 ${first.it.top[0].hits}번).`
+          : '';
     const plainOnly =
       uncommon() && D.COMMON.includes(it.key) && cur === all[0]
         ? order.length > 1
@@ -427,10 +433,10 @@ function result(focus = true) {
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
-      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${next.map((b) => `<p>${esc(b.name)} <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">예산 안 가격</a></p>`).join('')}</div>` : ''}</div>
+      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">예산 안 가격</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
-      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${lead && time ? ' ' : ''}${time}${plainOnly}</p>
       ${hint}
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>

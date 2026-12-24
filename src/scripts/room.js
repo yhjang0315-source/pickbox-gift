@@ -264,10 +264,13 @@ async function load(focus) {
   $('keepbox').hidden = DEMO || !(me || owner);
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
+  const said = $('status').textContent;
+  if (open && info.invite && !me && !owner && localStorage.getItem(invKey)) $('status').textContent = '초대장을 확인하는 중…';
   const inv =
     open && info.invite && !me && !owner && localStorage.getItem(invKey)
       ? await rpc('pb_invite_open', { p_room: room, p_invite: localStorage.getItem(invKey) }).catch(() => null)
       : null;
+  $('status').textContent = said;
   const shut = open && info.invite && !me && !owner && (!inv || inv.used);
   $('uninvited').hidden = !shut;
   if (shut) {
@@ -425,23 +428,24 @@ function pathBox() {
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
 }
+// 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
+function aiDid() {
+  const g = byKey[me.pick], hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
+  const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
+  return `${best ? `AI 답도 누른 ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+}
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
-  const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
   if (me.plain && me.plain !== me.pick) {
     // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
     const p = byKey[me.plain];
     return p && mine.includes(me.pick) && p.brands[0].hits >= g.brands[0].hits
-      ? `<p class="role">AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요. ${named}</p>`
-      : `<p class="role">${named}</p>`;
+      ? `<p class="role">AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요.</p>`
+      : '';
   }
-  if (mine.length < 2 || !mine.includes(me.pick)) return `<p class="role">${named}</p>`;
+  if (mine.length < 2 || !mine.includes(me.pick)) return '';
   const hits = (k) => byKey[k].brands[0].hits, best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
-  return `<p class="role">${
-    best === me.pick
-      ? 'AI 답도 누른 것 가운데 이 선물에서 가장 모였어요. ' + named
-      : `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. ${esc(josa(labelOf(best), '은', '는'))} 다른 사람이 맡았을 수 있으니 바꿔 사지는 마세요.${g.picks.length > 1 ? `  ${named}` : ` ${named}`}`
-  }</p>`;
+  return best === me.pick ? '' : `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. ${esc(josa(labelOf(best), '은', '는'))} 다른 사람이 맡았을 수 있으니 바꿔 사지는 마세요.</p>`;
 }
 // 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
 function cardOf(g) {
@@ -502,7 +506,7 @@ const priceLink = (n, g) => `<a href="${shopUrl(n, g.shop)}" target="_blank" rel
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
 const nextBuy = (g) => {
   const more = me.hi && g.max > me.hi && g.picks.length === 1 ? g.brands.filter((b) => b.name !== g.picks[0]).slice(0, 2) : [];
-  return more.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${more.map((b) => `<p>${esc(b.name)} <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
+  return more.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
 };
 async function showMine() {
   $('join').hidden = true;
@@ -579,12 +583,12 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p></div>` : ''}
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}<p>${aiDid()}</p></div>` : ''}
     <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}</div>` : ''}
     <div id="saved"></div></div>
     ${
       g
-        ? `${pathBox()}${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
+        ? `${pathBox()}
     ${askBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
     }
