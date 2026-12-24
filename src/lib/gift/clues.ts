@@ -266,20 +266,37 @@ export function pickHtml(c: ClueView, rare = false): string {
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만 원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */
-export const LUXE = new Set(['티파니', '까르띠에', 'Cartier', '반클리프아펠', '불가리', '구찌', 'Gucci', '에르메스', 'Hermès', '루이비통', '루이 비통', '샤넬', '버버리', '디올', '프라다', '아크네 스튜디오', '조니 워커 블루 라벨', '로얄 살루트 21년', '발렌타인 21년', '발렌타인 17년']);
+export const LUXE = new Set(['티파니', '까르띠에', 'Cartier', '반클리프아펠', '불가리', '구찌', 'Gucci', '에르메스', 'Hermès', '루이비통', '루이 비통', '샤넬', '버버리', '디올', '프라다', '아크네 스튜디오', '조니 워커 블루 라벨', '로얄 살루트 21년', '발렌타인 21년', '발렌타인 17년',
+  '애플 에어팟 프로 3', '삼성 갤럭시 버즈4 프로', '소니 WF-1000XM6', 'Sony WF-1000XM5', '보스 QC 울트라 이어버드', '바이레도 블랑쉬', '톰 포드 토바코 바닐', '프레떼', '아르테미데', '루이스폴센', '브레빌 밤비노 플러스', '브레빌 바리스타 익스프레스', 'Breville Barista Express Impress']);
 /** 향초, 핸드크림, 인형에서 값이 높은 편으로 본 이름. 예산 상한이 5만 원 이하일 때만 뺀다 */
 export const DEAR = new Set(['딥티크', '조말론', '바이레도', 'Byredo', '르 라보', '르라보', '커들앤카인드']);
 const DEAR_UNDER = 50000;
-/** 원목 장난감과 와인잔에서 값이 더 높은 편으로 본 이름. 예산 상한이 10만 원 이하일 때 뺀다 */
-export const HIGH = new Set(['그림스', '그림스 빅레인보우', '잘토']);
+/** 장난감, 와인잔, 냄비, 의자, 향수에서 값이 더 높은 편으로 본 이름. 예산 상한이 10만 원 이하일 때 뺀다 */
+export const HIGH = new Set(['그림스', '그림스 빅레인보우', '잘토', '템퍼', '스타우브 꼬꼬떼', '스타우브', '르크루제', '버미큘라', '헬리녹스 체어원', '헬리녹스 체어제로', '발베니 더블우드 12년', '케이머스', 'LG 틔운 미니',
+  '산타마리아노벨라 프리지아', '딥티크 플레르 드 뽀', '딥티크 탐 다오', '조 말론 우드 세이지 앤 씨 솔트', '조 말론 라임 바질 앤 만다린', '조 말론 미르 앤 통카']);
 const HIGH_UNDER = 100000;
 export const LUXE_UNDER = 200000;
+/** 예산 상한이 낮은 순서대로, 그 상한에서 권하지 않을 이름과 대신 권할 이름. 상한이 낮을수록 더 많이 뺀다 */
 export function lowPick(c: ClueView) {
-  const shown = [...pickList(c), ...c.rare, ...c.brands.slice(0, 3)], set = [LUXE, HIGH].find((s) => shown.some((b) => s.has(b.name))) ?? DEAR;
-  const rest = c.brands.filter((b) => !set.has(b.name)).filter((b, i, all) => all.findIndex((o) => maker(o.name) === maker(b.name)) === i), out = c.brands.filter((b) => set.has(b.name));
-  if (!rest.length || !shown.some((b) => set.has(b.name))) return undefined;
-  const three = rest.slice(0, 3), li = (b: ClueBrand) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
-  return { out: out.map((b) => b.name), under: set === LUXE ? LUXE_UNDER : set === HIGH ? HIGH_UNDER : DEAR_UNDER, picks: three.map((b) => b.name), next: rest.slice(3, 5), html: `<div class="pickone many"><span>예산에 맞춰 ${out.map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` };
+  // 많이 나온 이름을 다 빼고 나면 덜 흔한 이름에서 채운다
+  const pool = [...c.brands, ...c.rare.filter((r) => !c.brands.some((b) => b.name === r.name))],
+    shown = [...pickList(c), ...c.rare, ...c.brands.slice(0, 3)],
+    li = (b: ClueBrand) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
+  const tiers = [
+    { under: DEAR_UNDER, sets: [DEAR, HIGH, LUXE] },
+    { under: HIGH_UNDER, sets: [HIGH, LUXE] },
+    { under: LUXE_UNDER, sets: [LUXE] },
+  ].flatMap(({ under, sets }) => {
+    const dear = (b: ClueBrand) => sets.some((s) => s.has(b.name)),
+      out = pool.filter(dear),
+      rest = pool.filter((b) => !dear(b)).filter((b, i, all) => all.findIndex((o) => maker(o.name) === maker(b.name)) === i),
+      three = rest.slice(0, 3);
+    if (!three.length || !shown.some(dear)) return [];
+    return [{ under, out: out.map((b) => b.name), picks: three.map((b) => b.name), next: rest.slice(3, 5), html: `<div class="pickone many"><span>예산에 맞춰 ${out.slice(0, 3).map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` }];
+  });
+  // 위 단계와 빼는 이름이 같으면 하나로 합친다
+  const low = tiers.filter((t, i) => tiers[i + 1]?.out.join() !== t.out.join());
+  return low.length ? low : undefined;
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {

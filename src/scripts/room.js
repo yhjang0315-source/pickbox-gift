@@ -476,9 +476,10 @@ function soonText() {
 // 1위가 나온 횟수. 예산 때문에 뺀 이름이 1위였으면 실제로 권한 이름의 횟수를 쓴다
 const topHits = (g) => {
   const f = fitLow(g);
-  return (f !== g && g.brands.concat(g.low.next || []).find((b) => b.name === f.picks[0])?.hits) || g.brands[0].hits;
+  return (f !== g && g.brands.concat(f.nextb || []).find((b) => b.name === f.picks[0])?.hits) || g.brands[0].hits;
 };
-const fitLow = (g) => (g && g.low && me.hi && me.hi <= g.low.under ? { ...g, picks: g.low.picks, duel: g.low.html, nextb: g.low.next } : g);
+const lowOf = (g) => (g && g.low && me.hi ? g.low.find((l) => me.hi <= l.under) : undefined);
+const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next } : g; };
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => topHits(byKey[k]), mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
@@ -563,7 +564,7 @@ async function sendFamImage() {
 }
 // 예산 때문에 뺀 이름에는 예산 상한을 걸지 않고, 비싼 편이라고 적는다. 글과 링크가 늘 같은 조건을 따르게 여기서만 만든다
 const priceLink = (n, g) => {
-  const out = !!(g.low && me.hi && me.hi <= g.low.under && g.low.out.includes(n)),
+  const out = !!lowOf(g)?.out.includes(n),
     cap = !!me.hi && !out;
   return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? '예산 안 가격' : '가격 보기'}</a>`;
 };

@@ -36,7 +36,7 @@ interface Item {
   pairs?: [string, string][];
   on?: number[] | null;
   occ?: string;
-  low?: { under: number; picks: string[]; next: Brand[]; html: string };
+  low?: { under: number; picks: string[]; next: Brand[]; html: string }[];
   tag?: string;
 }
 interface Occ {
@@ -170,7 +170,7 @@ function candidates(): Cand[] {
                 : skip && !it.rare.length
                   ? '덜 흔한 답이 없어서 뒤로 갔어요'
                   : '',
-      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 5 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
+      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -358,7 +358,7 @@ function result(focus = true) {
       '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="back">넘긴 후보 다시 보기</button> <button type="button" id="again">단서 다시 고르기</button>';
   } else {
     const { from } = cur,
-      low = cur.it.low && budget().hi && budget().hi! <= cur.it.low.under ? cur.it.low : null,
+      low = budget().hi ? cur.it.low?.find((l) => budget().hi! <= l.under) : undefined,
       it: Item = low ? { ...cur.it, picks: low.picks, next: low.next, pick: low.html, rare: [], duel: '' } : cur.it,
       w = when.get(),
       { lo, hi } = budget(),

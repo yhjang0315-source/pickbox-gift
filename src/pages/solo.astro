@@ -11,7 +11,7 @@ import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), flat = (g: string) => ALL_GROUPS.indexOf(g as any);
 /** 큰 글꼴에 없는 글자(프릳츠의 릳)가 든 이름 표시 */
 const pf = (l: any[]) => l.map((b) => (rareGlyph(b.name) ? { ...b, pf: 1 } : b));
-const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: pf(ties(c)), picks: pickList(c).map((b) => b.name), duel: rivalLine(c), next: pf(c.brands.filter((b: any) => !pickList(c).includes(b)).slice(0, 4)), pick: pickHtml(c), low: ((l) => l && { ...l, next: pf(l.next) })(lowPick(c)), pickRare: c.rare.length ? pickHtml(c, true) : '', rare: pf(c.rare), ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
+const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: pf(ties(c)), picks: pickList(c).map((b) => b.name), duel: rivalLine(c), next: pf(c.brands.filter((b: any) => !pickList(c).includes(b)).slice(0, 4)), pick: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, next: pf(l.next) })), pickRare: c.rare.length ? pickHtml(c, true) : '', rare: pf(c.rare), ai: clueStrength(c), shop: c.shop ?? shopWord(c) });
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
