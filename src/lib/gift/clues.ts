@@ -1239,6 +1239,7 @@ export function lowPick(c: ClueView) {
         picks: three.map((b) => b.name),
         next: rest.filter((b) => !three.includes(b) && b.hits * 3 >= rest[0].hits).slice(0, 2),
         hits: three[0].hits,
+        clear: clearOf(three[0].hits / c.tries), // 예산에 맞는 이름만 놓고 본 또렷함
         least: three.at(-1)!.hits,
         solo: soloAsk(
           c,
@@ -1261,7 +1262,7 @@ export function lowPick(c: ClueView) {
           .map((b) => escHtml(b.name))
           .join(
             ', ',
-          )}처럼 값이 높은 편인 이름은 빼고 골랐어요${three[0].hits * 2 < c.tries ? '. 남은 이름끼리는 AI 답이 갈리는 편이에요' : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
+          )}처럼 값이 높은 편인 이름은 빼고 골랐어요${three[0].hits * 2 < c.tries ? `. 남은 이름은 ${clearOf(three[0].hits / c.tries)}` : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
       },
     ];
   });
@@ -1298,8 +1299,7 @@ const SHOP: Record<string, string> = {
 export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
 
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */
-export const clarity = (c: ClueView) => {
-  const h = c.brands[0].hits / c.tries;
+export const clearOf = (h: number) => {
   return h >= 3 / 4
     ? 'AI 답이 아주 또렷해요'
     : h >= 1 / 2
@@ -1308,6 +1308,7 @@ export const clarity = (c: ClueView) => {
         ? 'AI 답이 갈려요'
         : 'AI 답이 어느 정도 모여요';
 };
+export const clarity = (c: ClueView) => clearOf(c.brands[0].hits / c.tries);
 /** 가장 많이 나온 이름. 횟수가 같으면 1위라고 하지 않고 모두 함께 적는다 */
 export const ties = (c: ClueView) => c.brands.filter((b) => b.hits === c.brands[0].hits);
 export const topLine = (c: ClueView) => {

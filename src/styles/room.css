@@ -1390,3 +1390,38 @@ legend:focus {
     font-size: 14px;
   }
 }
+.mbt {
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.mb {
+  margin: 0 0 4px;
+  padding: 0;
+}
+.mr {
+  display: grid;
+  grid-template-columns: 8.5em 1fr 2.6em;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 15px;
+}
+.mr i {
+  display: block;
+  height: 10px;
+  background: #e8eef0;
+}
+.mr i b {
+  display: block;
+  height: 100%;
+  background: #2c4ba0;
+}
+.mr .mn {
+  text-align: right;
+}
+.mr.mine {
+  font-weight: 700;
+}
+.mr.mine i b {
+  background: #f2b233;
+}

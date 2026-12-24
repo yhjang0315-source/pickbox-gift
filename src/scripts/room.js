@@ -436,7 +436,7 @@ const list = (g, bs, cls) =>
     )
     .join('')}</ul>`;
 function askBlock(g) {
-  return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}${lowOf(g) ? `. 내 예산에 맞는 이름만 보면 1위가 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번이에요.` : ''}</p>
+  return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에 맞는 이름만 보면 1위가 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번이에요. ${lowOf(g).clear}` : g.clear}</p>
     ${list(g, g.brands.slice(0, g.nt), 'first')}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나와 공동 1위예요. 마음에 드는 걸로 골라요.</p>` : ''}
     ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
@@ -533,12 +533,24 @@ function whyText(rank, n, cnt, lost) {
   return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
 }
 // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
+// 누른 단서끼리 AI 답이 얼마나 모였는지 한 줄 막대로 접지 않고 보여 준다. 까닭과 질문 링크는 아래 접는 칸에 있다
+function miniBars() {
+  const mine = me.ranking.filter((k) => byKey[k]);
+  if (mine.length < 2) return '';
+  const low = mine.some((k) => lowOf(byKey[k]));
+  return `<p class="mbt">내가 누른 단서, AI 답이 모인 정도</p><div class="mb" role="list">${mine
+    .map((k) => {
+      const h = topHits(byKey[k]);
+      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span>${esc(labelOf(k))}</span><i aria-hidden="true"><b style="width:${Math.round((h / byKey[k].tries) * 100)}%"></b></i><span class="mn">${h}번</span></div>`;
+    })
+    .join('')}</div><p class="small muted">${low ? '내 예산에 맞는 ' : ''}1위가 24번 중 나온 횟수예요.</p>`;
+}
 // 내가 누른 단서가 이 선물이 되기까지. 누른 순서대로 놓고, 단서마다 내 예산과 날, AI 답이 한 일을 적는다.
 // 모두 내 것끼리만 견준 말이라 남이 무엇을 눌렀고 맡았는지는 드러나지 않는다
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path"><p class="role">${aiRole() || aiDid()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? `내 단서 ${mine.length}개, AI 답이 모인 정도` : '내 선물에 AI 답이 모인 정도'}</summary><ol>${rows
+  return `<section class="path">${miniBars()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? '단서마다 1위와 까닭 보기' : '내 선물에 AI 답이 모인 정도'}</summary><ol>${rows
     .map((k) => {
       const x = byKey[k],
         l = lowOf(x),
@@ -610,11 +622,6 @@ function aiDid() {
     mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
-  // 배정이 안 바뀌었어도 내 단서끼리 AI 답이 얼마나 달랐는지는 접지 않고 한 줄로 보여 준다
-  const lineUp =
-    same && !best && mine.length > 1 && mine.includes(me.pick) && !clearOther()
-      ? `누른 단서의 ${mine.some((k) => lowOf(byKey[k])) ? '내 예산에 맞는 ' : ''}1위는 24번 중 ${mine.map((k) => `${esc(labelOf(k))} ${hits(k)}번`).join(', ')}이었어요. `
-      : '';
   // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
   const alone =
     g.solo?.other > 1 ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
@@ -622,7 +629,7 @@ function aiDid() {
     topHits(byKey[me.pick]) < 8
       ? `${lowOf(byKey[me.pick]) ? '내 예산에 맞는 이름끼리는' : '이 선물은'} AI 답이 갈려서 하나로 좁히지 않고, 많이 나온 이름 ${g.picks.length}개를 나란히 뒀어요.`
       : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
-  return `${lineUp}${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
+  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
 function aiRole() {
