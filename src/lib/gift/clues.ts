@@ -265,6 +265,15 @@ export function pickHtml(c: ClueView, rare = false): string {
   if (three.length > 1) return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
+/** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만 원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */
+export const LUXE = new Set(['티파니', '까르띠에', 'Cartier', '반클리프아펠', '불가리', '구찌', 'Gucci', '에르메스', 'Hermès', '루이비통', '루이 비통', '샤넬', '버버리', '디올', '프라다']);
+export const LUXE_UNDER = 200000;
+export function lowPick(c: ClueView) {
+  const rest = c.brands.filter((b) => !LUXE.has(b.name)), out = c.brands.filter((b) => LUXE.has(b.name));
+  if (!rest.length || ![...pickList(c), ...c.rare].some((b) => LUXE.has(b.name))) return undefined;
+  const three = rest.slice(0, 3), li = (b: ClueBrand) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
+  return { under: LUXE_UNDER, picks: three.map((b) => b.name), next: rest.slice(3, 5), html: `<div class="pickone many"><span>예산에 맞춰 ${out.map((b) => escHtml(b.name)).join(', ')} 같은 명품은 빼고 많이 나온 이름이에요</span><ul>${three.map(li).join('')}</ul></div>` };
+}
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {
   const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;

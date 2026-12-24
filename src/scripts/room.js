@@ -374,6 +374,8 @@ function whyText(rank, n, cnt, lost) {
     if (lost) return '내가 누른 단서는 겹치거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.';
     if (free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
     if (free.every((k) => fitOf(k) > 0)) return `내가 누른 단서는 ${month()}월에 철이 지나서, 다른 사람이 눈치챈 걸 맡았어요.`;
+    const costly = mine.filter(dear).length;
+    if (lost === null && costly) return `내가 누른 ${mine.length}개 가운데 ${costly}개는 예산보다 비쌌고, 나머지만으로는 겹치거나 비슷한 선물이 생겨서 다른 사람이 눈치챈 걸 맡았어요.`;
     if (lost === null) return '내가 누른 단서만으로는 겹치거나 비슷한 선물이 생겨서, 예산과 AI 답을 함께 보고 다른 사람이 눈치챈 걸 맡았어요.';
     if (n > Math.max(...free.map((k) => cnt[k] || 0))) return '내가 누른 것보다 더 많은 사람이 눈치챈 단서라 이걸 맡았어요.';
     return '예산과 AI 답을 함께 보니, 내가 누른 것보다 다른 사람이 눈치챈 이 단서가 앞섰어요.';
@@ -431,11 +433,13 @@ function pathBox() {
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
 }
+// 예산이 낮으면 명품을 뺀 이름을 권한다
+const fitLow = (g) => (g && g.low && me.hi && me.hi <= g.low.under ? { ...g, picks: g.low.picks, duel: g.low.html, nextb: g.low.next } : g);
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
-  const g = byKey[me.pick], hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
+  const g = fitLow(byKey[me.pick]), hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
   const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
-  return `${best ? `AI 답도 누른 ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
 }
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
@@ -508,7 +512,7 @@ async function sendFamImage() {
 const priceLink = (n, g) => `<a href="${shopUrl(n, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a>`;
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
 const nextBuy = (g) => {
-  const more = me.hi && g.max > me.hi && g.picks.length === 1 ? g.brands.filter((b) => b.name !== g.picks[0]).slice(0, 2) : [];
+  const more = me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1) ? (g.nextb ?? g.brands).filter((b) => b.name !== g.picks[0]).slice(0, 2) : [];
   return more.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
 };
 async function showMine() {
@@ -909,10 +913,11 @@ $('invlist').addEventListener('click', async (e) => {
     await rpc('pb_uninvite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_invite: li.dataset.t }).catch(() => {
       $('invmsg').textContent = '거두지 못했어요. 잠시 뒤 다시 눌러 주세요.';
       return null;
-    }).then((ok) => {
+    }).then(async (ok) => {
+      if (ok) li.remove();
+      await refresh(); // 이름과 기다리는 사람 수를 먼저 바꾸고 알린다
       if (ok) $('invmsg').textContent = `${name}님 초대를 거뒀어요.`;
     });
-    refresh();
   }
 });
 $('invform').addEventListener('submit', async (e) => {

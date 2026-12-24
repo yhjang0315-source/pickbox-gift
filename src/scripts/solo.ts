@@ -36,6 +36,7 @@ interface Item {
   pairs?: [string, string][];
   on?: number[] | null;
   occ?: string;
+  low?: { under: number; picks: string[]; next: Brand[]; html: string };
   tag?: string;
 }
 interface Occ {
@@ -110,7 +111,7 @@ const month = () => {
 // 철을 타는 짝은 그 철에만 연다. 날을 안 정했으면 지금 달로 보고, 생신처럼 날짜를 비워 둔 때에는 열지 않는다
 const fits = (m: Item) => (!m.on || m.on.includes(month())) && (!m.occ || !when.get().o || when.get().o!.key === m.occ);
 /** 연인 사이의 날에는 휴지나 프라이팬 같은 살림을 뒤로 보낸다 */
-const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon'];
+const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon', 'f-pot', 'f-bowl', 'fm-tissue', 'fm-korbowl', 'fm-knife'];
 const chore = (k: string, o = when.get().o?.key) => !!o && SWEET.includes(o) && DAILY.includes(k);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
 /** 흔하지 않은 선물로 찾기. 끄면 겹치기를 열지 않고 가장 많이 나온 답을 앞에 둔다 */
@@ -170,7 +171,7 @@ function candidates(): Cand[] {
       from: [...p],
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
-      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (p.some((k) => chore(k)) ? 14 : 0),
+      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + ([it.key, ...p].some((k) => chore(k)) ? 14 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -311,8 +312,8 @@ function calendar(list: { o: Occ; it: Item }[]) {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${d(o.day!, -14)}`,
       `DTEND;VALUE=DATE:${d(o.day!, -13)}`,
-      `SUMMARY:${o.name} 2주 전\, 선물 챙기기`,
-      `DESCRIPTION:본 모습: ${it.text}\\n다시 고르기: ${location.origin}/solo#${new URLSearchParams({ w: who(), a: audNow(), k: it.key, o: o.key, b: form.budget.value })}`,
+      `SUMMARY:${o.name} 2주 전\\, 선물 챙기기`,
+      `DESCRIPTION:본 모습: ${it.text.replace(/[\\;,]/g, '\\$&')}\\n다시 고르기: ${location.origin}/solo#${new URLSearchParams({ w: who(), a: audNow(), k: it.key, o: o.key, b: form.budget.value })}`,
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       `DESCRIPTION:${o.name} 2주 전이에요`,
@@ -341,7 +342,9 @@ function result(focus = true) {
     out.innerHTML =
       '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="again">단서 다시 고르기</button>';
   } else {
-    const { it, from } = cur,
+    const { from } = cur,
+      low = cur.it.low && budget().hi && budget().hi! <= cur.it.low.under ? cur.it.low : null,
+      it: Item = low ? { ...cur.it, picks: low.picks, next: low.next, pick: low.html, rare: [], duel: '' } : cur.it,
       w = when.get(),
       { lo, hi } = budget(),
       mon = month(),
@@ -424,7 +427,7 @@ function result(focus = true) {
     // 위 상자에 이미 나온 이름은 아래에서 되풀이하지 않는다
     const rareFirst = uncommon() && it.rare.length > 0,
       names = rareFirst ? [it.rare[0].name, ...it.top.slice(0, 3).map((b) => b.name)] : it.picks,
-      next = hi && it.max > hi ? it.next.filter((b) => !names.includes(b.name)).slice(0, 2) : [],
+      next = hi && it.max > hi ? it.next.filter((b) => !names.some((n) => b.name.startsWith(n))).slice(0, 2) : [],
       left = it.rare.filter((b) => !names.includes(b.name)),
       few = left.length
         ? `<p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${left.map((b) => row(it, b)).join('')}</ul>`
