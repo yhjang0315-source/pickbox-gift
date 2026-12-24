@@ -176,6 +176,32 @@ describe('pb_assign을 실제로 실행', () => {
     for (const k of ['k-lotion', 'k-wear']) { expect(await fit('child', 'kid', kid, k)).toBeGreaterThan(2); expect(await fit('dol', 'kid', kid, k)).toBeLessThanOrEqual(0); }
     expect(await fit('white', 'friend', home, 'f-paper')).toBeGreaterThan(2); expect(await fit('house', 'friend', home, 'f-paper')).toBeLessThanOrEqual(0);
   }, 60000);
+  it('예산에 맞는 내 단서가 남아 있으면 남의 단서보다 먼저 맡는다(닮은 선물이 있어도)', async () => {
+    // 나는 인형과 애착 인형만 예산에 맞는다. 닮았다고 남이 누른 것을 맡기지 않는다
+    const r = await room([['이모', ['k-cuddle', 'k-sound', 'k-block'], 20000, 100000], ['삼촌', ['k-doll', 'k-cuddle', 'k-wear'], 20000, 100000], ['고모', ['k-wear', 'k-clothes', 'k-lotion'], 20000, 100000]], null, null, 'kid');
+    await r.assign(); for (const x of await r.rows()) expect(x.ranking).toContain(x.pick);
+  });
+  it('이미 가진 선물은 겹치지 않는 다른 선물로 바꾸고, 그 방에서 다시 나오지 않는다', async () => {
+    const k = ['c-tea', 'c-coffee', 'c-neck', 'c-herb'], r = await room([['가', k, 0, 100000], ['나', k, 0, 100000], ['다', k, 0, 100000], ['라', k, 0, 100000]]);
+    const swap = (t: string) => one('public.pb_swap($1, $2)', [r.id, t]), me = (t: string) => one('public.pb_me($1, $2)', [r.id, t]);
+    await expect(swap(r.tokens[0])).rejects.toThrow('not allowed'); // 나누기 전
+    await r.assign(); const was = (await r.rows()).map((x) => x.pick), effect = (await one('public.pb_mates($1, $2)', [r.id, r.owner])).effect;
+    for (const bad of [r.owner, '00000000-0000-0000-0000-000000000000']) await expect(swap(bad)).rejects.toThrow('not allowed');
+    expect(await me(r.tokens[0])).toMatchObject({ given: null, left: 2 });
+    await swap(r.tokens[0]); await swap(r.tokens[1]);
+    const now = (await r.rows()).map((x) => x.pick);
+    expect(new Set(now).size).toBe(4); expect(now.slice(2)).toEqual(was.slice(2)); // 다른 사람 것은 그대로
+    expect(now).not.toContain(was[0]); expect(now).not.toContain(was[1]);
+    expect(await me(r.tokens[0])).toMatchObject({ pick: now[0], given: was[0], left: 1, plain: null });
+    const seen = await one('public.pb_mates($1, $2)', [r.id, r.tokens[2]]);
+    expect(seen.effect).toBe(effect); expect(seen.mates.map((x: any) => Object.keys(x).sort())).toEqual(Array(4).fill(['bought', 'nickname'])); // 바꿨다는 것도 남에게는 안 보인다
+    await swap(r.tokens[0]); await expect(swap(r.tokens[0])).rejects.toThrow('no more swaps'); expect((await me(r.tokens[0])).given).toBe(was[0]);
+    await one('public.pb_set_bought($1, $2, true)', [r.id, r.tokens[2]]); await expect(swap(r.tokens[2])).rejects.toThrow('already bought');
+    const s = await room([['가', k, 0, 100000], ['나', k, 0, 100000], ['다', k, 0, 100000]]); await s.assign();
+    await one('public.pb_swap($1, $2)', [s.id, s.tokens[0]]); await expect(one('public.pb_swap($1, $2)', [s.id, s.tokens[0]])).rejects.toThrow('no more swaps'); // 셋이면 한 번
+    const can = async (f: string) => (await db.query<{ r: boolean }>('select has_function_privilege(\'anon\', $1, \'execute\') as r', [f])).rows[0].r;
+    expect([await can('public.pb_swap(text, uuid)'), await can('public.pb_costs(text)'), await can('public.pb_swaps_left(bigint)')]).toEqual([true, false, false]);
+  });
   it('supabase/functions.sql이 지금 도는 함수와 같다', async () => {
     expect(readFileSync('supabase/functions.sql', 'utf8')).toBe(await dumpFunctions());
   }, 60000);

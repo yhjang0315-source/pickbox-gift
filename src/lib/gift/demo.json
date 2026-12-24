@@ -15,6 +15,8 @@
      "lo": 200000,
      "hi": 500000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "c-warm",
      "plain": "c-hike",
      "bought": false
@@ -57,6 +59,8 @@
      "lo": 100000,
      "hi": 200000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "c-ginseng",
      "plain": null,
      "bought": false
@@ -99,6 +103,8 @@
      "lo": 50000,
      "hi": 100000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "c-neck",
      "plain": null,
      "bought": false
@@ -148,6 +154,8 @@
      "lo": 100000,
      "hi": 200000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "f-glass",
      "plain": "f-decor",
      "bought": false
@@ -190,6 +198,8 @@
      "lo": 50000,
      "hi": 100000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "f-plant",
      "plain": null,
      "bought": false
@@ -232,6 +242,8 @@
      "lo": 30000,
      "hi": 50000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "f-light",
      "plain": null,
      "bought": false
@@ -281,6 +293,8 @@
      "lo": 50000,
      "hi": 100000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "k-figure",
      "plain": "k-doll",
      "bought": false
@@ -323,6 +337,8 @@
      "lo": 30000,
      "hi": 50000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "k-first",
      "plain": null,
      "bought": false
@@ -365,6 +381,8 @@
      "lo": 100000,
      "hi": 200000,
      "status": "done",
+     "given": null,
+     "left": 1,
      "pick": "k-magnet",
      "plain": null,
      "bought": false

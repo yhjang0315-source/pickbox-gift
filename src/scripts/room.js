@@ -629,6 +629,7 @@ function whyText(rank, n, cnt, lost, same) {
 function noteOf(k, mine) {
   const x = byKey[k];
   if (k === me.pick) return '내 담당';
+  if (k === me.given) return '이미 있대요';
   if (k === me.plain) return 'AI 답이 없었다면 이것';
   if (tooDear(k)) return '예산보다 비싸요';
   if (x.max <= me.lo) return '예산보다 가벼워요';
@@ -759,13 +760,14 @@ async function family() {
   if ($('saved')) $('saved').innerHTML = scene(mates, spare);
   if ($('effline'))
     $('effline').textContent =
+      (effect && me?.given ? '처음 나눌 때 이야기예요. ' : '') +
       (effect && me && me.plain === me.pick ? '내 담당은 AI 답을 빼도 같아요. ' : '') +
       (effect
         ? mates.length > 3
           ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
           : `AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.${me && me.plain ? '' : ' 누구인지는 서로의 담당이 짐작될 수 있어 알리지 않아요.'}`
         : effect === 0
-          ? `${me && byKey[me.pick] ? aiDid() : '무엇을 살지는 AI 답으로 골랐어요.'} 누가 맡을지는 AI 답을 빼도 같았어요.`
+          ? `${me && byKey[me.pick] ? aiDid() : '무엇을 살지는 AI 답으로 골랐어요.'} ${me?.given ? '처음 나눌 때 ' : ''}누가 맡을지는 AI 답을 빼도 같았어요.`
           : '');
   if ($('didrow')) $('didrow').hidden = effect === 0; // 위에서 이미 말했다
   if (!(effect && mates.length > 3)) showGap();
@@ -847,6 +849,40 @@ const nextBuy = (g) => {
       )}</div>`
     : '';
 };
+// 받을 사람이 이미 가진 선물이면 겹치지 않는 다른 선물로 바꾼다. 몇 번 남았는지는 서버가 센다
+const swapBox = () =>
+  me.left > 0 && !DEMO
+    ? `<p class="small" id="swapbox"${me.bought ? ' hidden' : ''}>받을 분이 이미 갖고 있나요? <button type="button" class="linkish" id="swap">이미 있대요, 바꾸기</button> <span id="swapmsg" role="status"></span></p>`
+    : '';
+async function swapGift() {
+  const old = labelOf(me.pick),
+    b = $('swap');
+  if (
+    !confirm(
+      `${josa(old, '을', '를')} 다른 선물로 바꿀까요? 되돌릴 수 없고, 이 방에서는 다시 나오지 않아요. ${me.left > 1 ? `${nOf(me.left).replace('명', '번')}까지 바꿀 수 있어요.` : '이번 한 번만 바꿀 수 있어요.'}`,
+    )
+  )
+    return;
+  b.disabled = true;
+  $('swapmsg').textContent = '바꾸는 중…';
+  try {
+    await rpc('pb_swap', { p_room: room, p_token: localStorage.getItem(meKey) });
+  } catch (e) {
+    b.disabled = false;
+    $('swapmsg').textContent = /nothing left/.test(e.message)
+      ? '예산에 맞으면서 겹치지 않는 선물이 더 없어요.'
+      : /already bought|no more swaps/.test(e.message)
+        ? '이미 샀거나 바꿀 수 있는 횟수를 다 썼어요. 새로고침해 주세요.'
+        : '바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    return;
+  }
+  await load(false);
+  $('tag')?.setAttribute('tabindex', '-1');
+  $('tag')?.focus();
+}
+// 바꾼 선물이 어디서 왔는지만 말한다. 남이 무엇을 맡았는지는 적지 않는다
+const swapWhy = (rank, n) =>
+  `${esc(josa(labelOf(me.given), '은', '는'))} 이미 있다고 해서 바꿨어요. ${rank >= 0 ? '내가 누른 다른 단서예요.' : n ? '다른 사람이 눈치챈 단서에서 왔어요.' : '남은 단서가 없어서, 내 예산에서 AI 여러 곳의 답이 또렷한 것으로 골랐어요.'}`;
 async function showMine() {
   $('join').hidden = true;
   const box = $('mine'),
@@ -934,7 +970,7 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g) || '.'} 가격 단추는 네이버 쇼핑 검색으로 가요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g) || '.'} 가격 단추는 네이버 쇼핑 검색으로 가요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
@@ -968,13 +1004,14 @@ async function showMine() {
         if (!n) {
           $('ctext').textContent = '';
           $('cardline').textContent = `“${SPARE_CARD}”`;
-          $('why').innerHTML =
-            '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
+          $('why').innerHTML = me.given
+            ? swapWhy(rank, n)
+            : '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
         } else {
-          const said = whyText(rank, n, o.mine, o.lost, o.effect === 0);
+          const said = me.given ? swapWhy(rank, n) : whyText(rank, n, o.mine, o.lost, o.effect === 0);
           $('why').innerHTML =
             said +
-            alsoWhy(rank, said) +
+            (me.given ? '' : alsoWhy(rank, said)) +
             (homely(me.pick) ? ' 이날 선물로는 생활용품에 가까우니, 작은 것 하나를 함께 넣으면 좋아요.' : '');
         }
         if ($('gap').textContent) showGap();
@@ -984,6 +1021,7 @@ async function showMine() {
       });
   showFam();
   $('keepnow')?.addEventListener('click', () => keepLink('keepmsg'));
+  $('swap')?.addEventListener('click', swapGift);
   $('bought').addEventListener('click', async (e) => {
     const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
     const on = btn.getAttribute('aria-pressed') !== 'true';
@@ -993,6 +1031,7 @@ async function showMine() {
     const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
     if (ok) {
       me.bought = on;
+      if ($('swapbox')) $('swapbox').hidden = on;
       await showFam(); // 단추와 산 사람 수가 함께 바뀌게 한다
     }
     btn.disabled = false;

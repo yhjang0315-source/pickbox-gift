@@ -48,7 +48,7 @@ npm run preview   # http://localhost:4321
 1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음). 방은 초대받은 사람만 들어옵니다. 방장이 이름을 적으면 `pb_invite`가 한 사람만 쓸 수 있는 초대장을 만들고, 초대장 링크는 `/r?id=<방>#i=<초대장>`입니다(`0019_invites_secret.sql`). 초대 목록과 거두기는 `pb_invites`, `pb_uninvite`.
 2. 초대받은 사람은 초대장 링크로 들어와 이름, 예산, 눈치챈 단서 3~5개를 넣습니다. 서버는 나누기 전까지 누가 무엇을 눌렀는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만). 초대장이 없거나 이미 쓴 초대장이면 `pb_join`이 거절합니다.
 3. 방장이 "지금 나누기"를 누르면 `pb_assign`(지금 도는 함수의 완성본은 모두 `supabase/functions.sql`에 있음, 단서표는 `0018_more_people.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 이어서 AI 점수만 뺀 같은 식으로 한 번 더 나눠 보고, 달라진 선물은 본인에게(`pb_me`의 `plain`), 달라진 사람 수는 방 사람에게(`pb_mates`) 보여 줍니다.
-4. **맡은 선물은 본인만 봅니다.** 같은 방 사람과 방장에게는 이름과 "샀어요"만 보이고, 남의 선물을 돌려주는 서버 함수가 아예 없습니다(`0021_kin_pool.sql`의 `pb_mates`, `0026`이 셋 이하인 방의 숫자를 가림). 모두 확인하면 방장이 "방 파하기"로 바로 지웁니다.
+4. **맡은 선물은 본인만 봅니다.** 같은 방 사람과 방장에게는 이름과 "샀어요"만 보이고, 남의 선물을 돌려주는 서버 함수가 아예 없습니다(`0021_kin_pool.sql`의 `pb_mates`, `0026`이 셋 이하인 방의 숫자를 가림). 받을 사람이 이미 가진 선물이면 `pb_swap`이 겹치지 않는 다음 선물로 바꿉니다(셋 이하 한 번, 넷부터 두 번. 여러 번 바꿔 남의 선물을 짐작하지 못하게). 모두 확인하면 방장이 "방 파하기"로 바로 지웁니다.
 5. 각자 "내 담당 열어 보기"로 맡은 단서, 이어진 질문, AI 두 곳 이상이 함께 답한 제품(GenRank 링크, 네이버 쇼핑 가격)을 봅니다.
 
 점수표는 [docs/scores.md](docs/scores.md)에 있습니다.
@@ -62,7 +62,7 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0036을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0037을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (필수) 만료된 방과 접속 기록 지우기: 개인정보처리방침에서 약속한 일이라 꼭 켭니다. SQL Editor에서 `create extension if not exists pg_cron; select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. 꼭 바꿔 주세요. `.env`를 비워 두면 `npm run dev`든 `npm run build`든 방 만들기가 막힙니다(시험 방이 운영 데이터베이스에 생기지 않게. 운영 배포만 `vercel.json`의 `PUBLIC_PICKBOX_LIVE=1`로 엽니다). 예시 방과 혼자 고르기는 그대로 됩니다. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
@@ -96,7 +96,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **데이터** | `data/raw/<품목>/`(수집 원본), `data/clue_cells.json`(단서별 4주 기록), `data/sample/`(테스트용) |
 | **서버** | `supabase/migrations/`(번호 순서), `supabase/setup.sql`(한 번에 설치) |
 | 표 8개 | `rooms`(방), `members`(참여자, 단서와 맡은 선물), `invites`(초대장), `gifts`·`gift_variants`·`gift_occ`·`gift_low`(단서표, 그날의 질문, 날과 어울리는 것, 예산별 점수), `hits`(남용 막기). 모두 직접 읽기는 막고 `pb_` 함수로만 다룸 |
-| 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0035 철과 예산, 갈린 답 계산 손질, 0036 열쇠 없이는 방 정보 안 주기. 지금 함수는 `supabase/functions.sql`만 보면 됨 |
+| 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0035 철과 예산, 갈린 답 계산 손질, 0036 열쇠 없이는 방 정보 안 주기, 0037 내 단서 먼저와 "이미 있대요, 바꾸기". 지금 함수는 `supabase/functions.sql`만 보면 됨 |
 | **스크립트** | `scripts/data/`(수집), `scripts/dev/`(메모리 Postgres로 선물방 돌리기), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
 | **테스트** | `tests/gift/`(실제로 나눠 보기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
 | **그림, 글꼴** | `public/gifts/`, `public/fonts/`, `assets/fonts/` |
