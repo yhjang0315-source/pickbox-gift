@@ -178,7 +178,7 @@ const chore = (k: string, o = when.get().o?.key) =>
 /** 겹친 답은 답 자체가 생활용품일 때 뒤로 보낸다. 재료 가운데 하나가 그래도 뒤로 보낸다 */
 const mixChore = (k: string, p: string[]) => chore(k) || p.some((x) => chore(x));
 /** 겹쳐 보라고 권할 짝: 철과 날은 물론 예산과도 맞아야 한다 */
-const worth = (m: Item) => fits(m) && !(budget().hi && m.min >= budget().hi!) && !chore(m.key);
+const worth = (m: Item) => fits(m) && m.max > budget().lo && !(budget().hi && m.min >= budget().hi!) && !chore(m.key);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
 /** 흔하지 않은 선물로 찾기. 끄면 겹치기를 열지 않고 가장 많이 나온 답을 앞에 둔다 */
 const uncommon = () => ($('uncommon') as HTMLInputElement).checked;
@@ -343,7 +343,7 @@ function paint() {
   $('open').innerHTML = o.length
     ? `두 모습을 이었어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : first && !o.some((m) => m.key === first.it.key) ? ` <small>다만 ${o.every((m) => m.max <= budget().lo) ? '고른 예산보다 가벼워서' : '이번에는 덜 맞아서'} ${esc(first.it.label)} 다음에 보여 드려요.</small>` : ''}`
     : order.length
-      ? `${order.length}개 눌렀어요. ${order.length > 1 ? `${D.mixes.some((m) => pairOf(m, order)) ? '고른 날에는 누른 것끼리' : '누른 것끼리는 아직'} 이어지는 답이 없어요. ` : ''}이 모습도 보셨으면 이어 보세요.<br />${partners()
+      ? `${order.length}개 눌렀어요. ${order.length > 1 ? `${D.mixes.some((m) => pairOf(m, order)) ? '고른 날에는 누른 것끼리' : '누른 것끼리는 아직'} 이어지는 답이 없어요. ` : ''}${partners().length ? '이 모습도 보셨으면 이어 보세요.<br />' : ''}${partners()
           .map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`)
           .join('')}`
       : '';

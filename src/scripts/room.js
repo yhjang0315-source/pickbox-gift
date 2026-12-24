@@ -452,7 +452,7 @@ const list = (g, bs, cls) =>
     .join('')}</ul>`;
 function askBlock(g) {
   // 살 것 상자에 이미 나온 이름은 되풀이하지 않는다
-  const up = fitLow(g).picks,
+  const up = [...fitLow(g).picks, ...nextNames(fitLow(g))],
     fresh = (l) => l.filter((b) => !up.includes(b.name)),
     first = fresh(g.brands.slice(0, g.nt)),
     more = fresh(g.brands.slice(g.nt));
@@ -623,17 +623,20 @@ function noteOf(k, mine) {
   // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
   return mine.includes(me.pick) && mine.indexOf(k) > mine.indexOf(me.pick) ? '나중에 누른 단서' : '이번에는 뒤로 갔어요';
 }
-function pathBox() {
+// 숫자가 어디서 왔는지. 누른 단서를 견주는 칸 아래에 함께 둔다
+const numText = (g) =>
+  `<p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. "AI마다 가장 자주 답한 이름"은 한 AI가 네 번 중 두 번 이상 답한 것 가운데 고르고, 횟수가 같으면 전체에서 더 많이 나온 이름으로 세요. 품질 평가나 구매 권유가 아니에요.</p><p class="small muted">나눌 때는 ${info.aud === 'kid' ? '인형 둘, 옷 둘' : info.aud === 'friend' ? '냄비와 프라이팬' : '마사지기 둘, 이불 둘'}처럼 닮은 선물도 한 방에서 함께 나가지 않게 피해요.</p>`;
+function pathBox(g) {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path"><p class="role">${aiRole()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>누른 단서마다 AI 답 견주기</summary><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
+  return `<section class="path"><p class="role">${aiRole()} <span id="effline"></span><span id="gap"></span></p>${plainText()}<details class="fd"><summary>누른 단서마다 AI 답 견주기, 숫자 읽는 법</summary><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
     .map((k) => {
       const x = byKey[k],
         l = !tooDear(k) && lowOf(x),
         top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0];
       return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span><b>${esc(labelOf(k))}</b></span><i aria-hidden="true"><b style="width:${Math.round((top.hits / x.tries) * 100)}%"></b></i><span class="mn">${top.hits}번</span><small>${noteOf(k, mine)}, <a href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}</a></small></div>`;
     })
-    .join('')}</div><p class="role">${aiDid()}</p></details></section>`;
+    .join('')}</div><p class="role">${aiDid()}</p><p class="mbt">이 숫자는 어떻게 나왔나요?</p>${numText(g)}</details></section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -703,6 +706,11 @@ function gapLine() {
   if (mine.length < 2 || rowHits(mine[0]) - rowHits(mine.at(-1)) < 4) return '';
   return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고${tooDear(mine[0]) ? '(다만 내 예산보다 비싸요)' : ''}, ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요.`;
 }
+// 까닭 문장이 이미 AI 답을 견줬으면 같은 말을 되풀이하지 않는다. 까닭과 이 줄은 따로 도착하므로 둘 다 그린 뒤에 맞춘다
+function showGap() {
+  if ($('gap'))
+    $('gap').textContent = /AI 답 1위|AI 답은 함께|AI 답이 (더 모였|갈려)/.test($('why')?.textContent ?? '') ? '' : gapLine();
+}
 // 함께 보는 것은 이름과 "샀어요"까지. 남의 선물은 서버가 아예 주지 않는다
 const getMates = () =>
   rpc('pb_mates', { p_room: room, p_token: DEMO ? 'demo' : localStorage.getItem(me ? meKey : ownKey) }).catch(() => null);
@@ -733,10 +741,11 @@ async function family() {
       (effect
         ? mates.length > 3
           ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
-          : `AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.${me && me.plain ? '' : ' 누구인지는 서로의 담당이 짐작될 수 있어 알리지 않아요.'}${gapLine()}`
+          : `AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.${me && me.plain ? '' : ' 누구인지는 서로의 담당이 짐작될 수 있어 알리지 않아요.'}`
         : effect === 0
-          ? `누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.${gapLine()}`
+          ? `${me && byKey[me.pick] ? aiDid() : '무엇을 살지는 AI 답으로 골랐어요.'} 누가 맡을지는 AI 답을 빼도 같았어요.`
           : '');
+  if (!(effect && mates.length > 3)) showGap();
   return `<div class="sendbox"><div><p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
     <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p></div><img id="fampre" class="fampre" alt="보낼 그림 미리보기. 이름과 준비 상태만 있고 선물 이름은 없어요" hidden /></div>`;
@@ -785,11 +794,14 @@ const priceLink = (n, g) => {
   return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? `${won(me.hi)}원까지 보기` : '가격 보기'}</a>`;
 };
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
+// 예산을 넘을 수 있을 때 그다음으로 볼 이름
+const nextOf = (g) =>
+  me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1)
+    ? (g.nextb ?? g.brands).filter((b) => !g.picks.includes(b.name)).slice(0, 2)
+    : [];
+const nextNames = (g) => nextOf(g).map((b) => b.name);
 const nextBuy = (g) => {
-  const more =
-    me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1)
-      ? (g.nextb ?? g.brands).filter((b) => !g.picks.includes(b.name)).slice(0, 2)
-      : [];
+  const more = nextOf(g);
   const top = Math.min(...g.picks.map((n) => g.brands.concat(g.rare).find((b) => b.name === n)?.hits ?? 99)),
     part = (list, title) =>
       list.length
@@ -893,14 +905,14 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g) || '.'} 가격 단추는 네이버 쇼핑 검색으로 가요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
-    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
-        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
-    <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. "AI마다 가장 자주 답한 이름"은 한 AI가 네 번 중 두 번 이상 답한 것 가운데 고르고, 횟수가 같으면 전체에서 더 많이 나온 이름으로 세요. 품질 평가나 구매 권유가 아니에요.</p><p class="small muted">나눌 때는 ${info.aud === 'kid' ? '인형 둘, 옷 둘' : info.aud === 'friend' ? '냄비와 프라이팬' : '마사지기 둘, 이불 둘'}처럼 닮은 선물도 한 방에서 함께 나가지 않게 피해요.</p></details></div>`;
+    ${g ? '' : `<details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary>${numText(g)}</details>`}</div>`;
   if (g && g.picks.length > 1)
     box
       .querySelectorAll('.buybox .many li')
@@ -935,6 +947,7 @@ async function showMine() {
             alsoWhy(rank, said) +
             (homely(me.pick) ? ' 이날 선물로는 생활용품에 가까우니, 작은 것 하나를 함께 넣으면 좋아요.' : '');
         }
+        if ($('gap').textContent) showGap();
       })
       .catch(() => {
         $('why').textContent = '';

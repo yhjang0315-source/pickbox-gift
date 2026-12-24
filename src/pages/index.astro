@@ -227,6 +227,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .tc[aria-pressed='true'] { background: var(--c); color: var(--on); outline-color: currentColor; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   .cta { justify-self: start; margin: 20px 0 8px; padding: 15px 28px; background: var(--ink); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; border-radius: 4px; }
   .ctas { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; } .cta2 { font-weight: 700; padding: 12px 0; color: var(--ink); }
+  @media (min-width: 900px) { .cloth + .tout { position: relative; margin-top: -76px; } }
   @media (min-width: 900px) and (max-height: 900px) { .hero { padding: 0 0 20px; } .faces { margin-top: 8px; } .say h1 { margin: 14px 0 6px; } .tchips { margin-top: 12px; } .tout { margin: 0; } .ask0 { margin: 10px 0 0; } .cloth { min-height: 400px; } .ctas .cta { margin: 10px 0 0; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; max-width: 760px; } button.alone { font-family: var(--display); font-size: 22px; padding: 14px 24px; border-radius: 4px; border: 2px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; width: 100%; max-width: 360px; } button.alone:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .create { margin: 44px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
