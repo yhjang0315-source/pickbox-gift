@@ -136,6 +136,8 @@ const mixedAges = () => {
   const g = audNow() === 'kid' ? order.map((k) => clue(k).gt) : [];
   return g.length > 1 && Math.max(...g) - Math.min(...g) >= 2;
 };
+let held = ''; // 나이대가 멀어 넣지 않은 모습
+const okFar = new Set<string>(); // 그래도 넣겠다고 한 모습
 let lastEdit = ''; // 결과로 넘어오기 바로 전, 고르던 화면의 주소
 let order: string[] = [],
   gone: string[] = [],
@@ -181,6 +183,7 @@ const budget = () => {
   return { lo: Number(r.dataset.lo), hi: Number(r.dataset.hi) || null };
 };
 
+const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
 const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.key);
 function candidates(): Cand[] {
   const { lo, hi } = budget(),
@@ -194,7 +197,6 @@ function candidates(): Cand[] {
     // 가격대가 예산에 겨우 걸치고 거의 다 넘으면(5~10만 원에 8만~25만 원) 조금 뒤로 보낸다
     tight = (i: Item) => !!hi && i.min >= hi * 0.7 && i.max >= hi * 2,
     over = (i: Item) => (hi && i.min >= hi ? 40 : tight(i) ? 5 : i.max <= lo ? (skip ? (some ? 8 : 0) : 12) : 0);
-  const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
   const singles = order.map((k, n) => {
     const it = dated(k),
       season = seasonOf(it);
@@ -268,7 +270,7 @@ const partners = () =>
       D.mixes
         .filter((m) => worth(m))
         .flatMap((m) => m.pairs!)
-        .filter((p) => !p.some((k) => chore(k)))
+        .filter((p) => !p.some((k) => chore(k) || (!order.includes(k) && ageRank(k))))
         .filter((p) => p.some((k) => order.includes(k)) && !p.every((k) => order.includes(k)))
         .map((p) => p.find((k) => !order.includes(k))!),
     ),
@@ -318,7 +320,7 @@ function paint() {
   if (order.length >= 5)
     $('open').innerHTML =
       `${o.length ? $('open').innerHTML : '5개 눌렀어요.'} <small>5개까지예요. 바꾸려면 누른 걸 다시 눌러 빼 주세요.</small>`;
-  else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can')))
+  else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can') || !partners().length))
     $('open').textContent = `${order.length}개 눌렀어요.`;
   // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
   if (mixedAges())
@@ -326,6 +328,9 @@ function paint() {
       'beforeend',
       '<small class="age">나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.</small>',
     );
+  if (held)
+    $('open').innerHTML =
+      `이번 선물은 “${age.selectedOptions[0].text}”에게 드려요. “${esc(clue(held).text)}”는 나이대가 멀어서 넣지 않았어요.<br /><button type="button" data-far="${held}">그래도 넣기</button>`;
   const w = when.get();
   $('sum').textContent =
     `${who()} · ${audNow() === 'kid' && age.value ? `${age.selectedOptions[0].text} · ` : ''}${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
@@ -503,7 +508,13 @@ function result(focus = true) {
           ? undefined
           : all.filter((c) => c !== cur && at(c) < at(cur)).sort((a, b) => at(a) - at(b) || b.from.length - a.from.length)[0],
       ahead = was
-        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo && it.max > lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : Math.max(...was.from.map(ageRank)) > Math.max(...from.map(ageRank)) ? '아이 나이대와 덜 맞아서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : uncommon() && !was.it.rare.length && it.rare.length ? '덜 흔한 답이 없어서' : cur.season < 0 && was.season >= 0 ? `이쪽이 ${w.o ? w.o.name : `${mon}월`}에 더 어울려서` : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
+        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo && it.max > lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : Math.max(...was.from.map(ageRank)) > Math.max(...from.map(ageRank)) ? '아이 나이대와 덜 맞아서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : vague(was.it) > vague(it) ? `AI 답이 갈려서(1위 ${was.it.tries}번 중 ${was.it.top[0].hits}번)` : uncommon() && !was.it.rare.length && it.rare.length ? '덜 흔한 답이 없어서' : cur.season < 0 && was.season >= 0 ? `이쪽이 ${w.o ? w.o.name : `${mon}월`}에 더 어울려서` : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
+        : '';
+    // 고른 나이대보다 큰 아이의 모습에서 나온 선물이면 권장 나이를 확인하게 한다
+    const gap = Math.max(...from.map(ageRank)),
+      older = from.some((k) => clue(k).gt > Number(age.value)),
+      aged = gap
+        ? `<p class="aged"><b>“${esc(age.selectedOptions[0].text)}”보다 ${gap > 1 ? '' : '조금 '}${older ? '큰' : '어린'} 아이에게 맞는 선물이에요.</b> ${older ? '작은 부품이 없는지, ' : ''}권장 나이가 맞는지 먼저 확인해 주세요.</p>`
         : '';
     // 사흘 안에 줘야 하면 배송부터 살피게 한다
     const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,
@@ -526,7 +537,7 @@ function result(focus = true) {
             .filter((m) => worth(m))
             .flatMap((m) =>
               m
-                .pairs!.filter((p) => !p.some((k) => chore(k)))
+                .pairs!.filter((p) => !p.some((k) => chore(k) || (!order.includes(k) && ageRank(k))))
                 .map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) })),
             )
             .filter((x) => x.have && x.add)
@@ -543,6 +554,7 @@ function result(focus = true) {
               (c) =>
                 audOf(c.key) === audNow() &&
                 !order.includes(c.key) &&
+                !ageRank(c.key) &&
                 seasonOf(dated(c.key)) < 0 &&
                 !(hi && dated(c.key).min >= hi),
             )
@@ -556,6 +568,7 @@ function result(focus = true) {
             (c) =>
               audOf(c.key) === audNow() &&
               !order.includes(c.key) &&
+              !ageRank(c.key) &&
               !cold.includes(c) &&
               seasonOf(dated(c.key)) === 0 &&
               !chore(c.key) &&
@@ -578,6 +591,7 @@ function result(focus = true) {
               (c) =>
                 audOf(c.key) === audNow() &&
                 !order.includes(c.key) &&
+                !ageRank(c.key) &&
                 dated(c.key).min < hi &&
                 dated(c.key).max > lo &&
                 seasonOf(dated(c.key)) <= 0,
@@ -609,7 +623,7 @@ function result(focus = true) {
       ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(from.map((k) => it.whys?.[k]).find(Boolean) ?? it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
-      ${hint}
+      ${aged}${hint}
       ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : '이 질문에는 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.'}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
       <div class="cols"><div>
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
@@ -649,7 +663,7 @@ function result(focus = true) {
       gone.push(it.key);
       goneFor = who();
       shown = null;
-      history.replaceState(null, '', save(true));
+      history.pushState(null, '', save(true));
       result();
     });
     document.getElementById('flip')?.addEventListener('click', () => {
@@ -670,7 +684,7 @@ function result(focus = true) {
     out.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
       b.addEventListener('click', () => {
         shown = b.dataset.go!;
-        history.replaceState(null, '', save(true));
+        history.pushState(null, '', save(true));
         result();
       }),
     );
@@ -760,8 +774,11 @@ function restore() {
   else edit();
 }
 $('open').addEventListener('click', (e) => {
-  const k = (e.target as HTMLElement).dataset.add;
+  const t = e.target as HTMLElement,
+    k = t.dataset.add ?? t.dataset.far;
   if (!k) return;
+  if (t.dataset.far) okFar.add(k);
+  held = '';
   order.push(k);
   paint();
   $('go').focus({ preventScroll: true });
@@ -769,7 +786,10 @@ $('open').addEventListener('click', (e) => {
 picks.forEach((b) =>
   b.addEventListener('click', () => {
     const k = b.dataset.key!;
-    order = order.includes(k) ? order.filter((x) => x !== k) : [...order, k];
+    held = '';
+    // 고른 나이대와 먼 모습은 빼 두고, 넣을지 직접 고르게 한다(방과 같은 규칙)
+    if (!order.includes(k) && ageRank(k) === 2 && !okFar.has(k)) held = k;
+    else order = order.includes(k) ? order.filter((x) => x !== k) : [...order, k];
     $('err').textContent = '';
     paint();
   }),
@@ -779,6 +799,7 @@ form.addEventListener('change', (e) => {
     custom = '';
     when.who(audNow(), who());
   }
+  held = '';
   table();
   paint();
 });

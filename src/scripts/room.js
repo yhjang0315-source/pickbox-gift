@@ -601,7 +601,7 @@ function pathBox() {
                           ? '모두의 선물을 맞추느라 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
                           : mine.includes(me.pick)
                             ? '나중에 누른 단서예요'
-                            : '이번에는 뒤로 미뤘어요';
+                            : '모두의 선물을 맞추느라 미뤘어요';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !tooDear(k) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
     .join('')}</ol></details></section>`;
@@ -857,7 +857,7 @@ async function showMine() {
     <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
-        ? `<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
@@ -898,6 +898,7 @@ async function showMine() {
         $('why').textContent = '';
       });
   showFam();
+  $('keepnow')?.addEventListener('click', () => keepLink('keepmsg'));
   $('bought').addEventListener('click', async (e) => {
     const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
     const on = btn.getAttribute('aria-pressed') !== 'true';
@@ -1369,14 +1370,15 @@ $('invform').addEventListener('submit', async (e) => {
   $('invname').focus();
 });
 $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));
-$('mylink').addEventListener('click', () => {
+function keepLink(target) {
   localStorage.setItem(`pb_kept_${room}`, '1');
   const p = new URLSearchParams();
   if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
   if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));
   if (ageOf()) p.set('g', ageOf());
-  copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
-});
+  copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).', target);
+}
+$('mylink').addEventListener('click', () => keepLink());
 $('cancel').addEventListener('click', () => {
   editing = false;
   $('cancel').hidden = true;
