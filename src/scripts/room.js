@@ -342,7 +342,7 @@ async function load(focus) {
   if (me && open && !localStorage.getItem(`pb_kept_${room}`))
     $('mine').before($('keepbox')); // 고른 직후에는 맨 위에서 권한다
   else $('mine').after($('keepbox'));
-  $('keepbox').hidden = DEMO || !me || owner; // 방장은 방장 링크 하나에 내 기록까지 들어 있다
+  $('keepbox').hidden = DEMO || !me || owner || info.status === 'done'; // 나눈 뒤에는 결과 안의 단추 하나만 둔다. // 방장은 방장 링크 하나에 내 기록까지 들어 있다
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
   const said = $('status').textContent;
@@ -493,7 +493,7 @@ function alsoWhy(rank, said) {
   return `${late ? ` ${moved() ? '함께' : '가장 먼저'} 누른 “${esc(textOf(first))}”는 ${late} 뒤로 갔어요.` : ''}${other}`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
-function whyText(rank, n, cnt, lost) {
+function whyText(rank, n, cnt, lost, same) {
   const g = byKey[me.pick],
     dear = (k) => me.hi && byKey[k].min >= me.hi,
     light = (k) => byKey[k].max <= me.lo;
@@ -539,7 +539,7 @@ function whyText(rank, n, cnt, lost) {
       ? ` 24번 물었을 때 ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
-    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ' 모두의 순서와 예산, AI 답을 한꺼번에 따져 나누면서 앞에 누른 것은 뒤로 미뤘어요.'}`;
+    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ` 모두의 순서와 예산${same ? '' : ', AI 답'}을 한꺼번에 따져 나누면서 앞에 누른 것은 뒤로 미뤘어요.`}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
@@ -890,7 +890,7 @@ async function showMine() {
           $('why').innerHTML =
             '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
         } else {
-          const said = whyText(rank, n, o.mine, o.lost);
+          const said = whyText(rank, n, o.mine, o.lost, o.effect === 0);
           $('why').innerHTML = said + alsoWhy(rank, said);
         }
       })

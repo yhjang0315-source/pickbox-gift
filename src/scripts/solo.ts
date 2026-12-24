@@ -227,7 +227,7 @@ function candidates(): Cand[] {
         ageCost([k]) +
         (season > 0 ? 24 : 0) -
         (it.tag ? 2 : 0) -
-        (!skip && fitsOcc(it) ? 8 : 0) +
+        (!skip && (fitsOcc(it) || it.tag) ? 8 : 0) +
         (skip ? n + 1 - (lowOf(it)?.ai ?? it.ai) / 8 : (1 - (lowOf(it)?.hits ?? it.top[0].hits) / it.tries) * 24 + n * 2) +
         season +
         over(it) * (it.max < lo * 0.7 ? 3 : 1) +
@@ -482,7 +482,7 @@ function result(focus = true) {
                 ? `${w.o.name} 선물로는 생활용품에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
                 : sameDay(it.question, w.o.name)
                   ? `${w.o.name}에 맞는 질문의 답이에요.`
-                  : ''
+                  : `${w.o.name}에 따로 맞춘 답은 아니고, 누른 모습에 맞춘 선물이에요.`
               : mon && D.SEASON[it.key]?.on.length
                 ? `${mon}월에 꼭 맞는 철은 아니지만, 철이 지난 것도 아니에요.`
                 : '';
