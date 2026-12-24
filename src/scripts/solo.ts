@@ -201,6 +201,7 @@ const budget = () => {
 
 const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
 const fitsOcc = (it: Item) => !!D.OCC_FIT[when.get().o?.key ?? '']?.includes(it.key);
+const tightFor = (i: Item, hi: number | null) => !!hi && i.min >= hi * 0.7 && i.max >= hi * 2;
 function candidates(): Cand[] {
   const { lo, hi } = budget(),
     skip = uncommon(),
@@ -211,7 +212,7 @@ function candidates(): Cand[] {
       return i.max > lo && !(hi && i.min >= hi);
     }),
     // 가격대가 예산에 겨우 걸치고 거의 다 넘으면(5~10만 원에 8만~25만 원) 조금 뒤로 보낸다
-    tight = (i: Item) => !!hi && i.min >= hi * 0.7 && i.max >= hi * 2,
+    tight = (i: Item) => tightFor(i, hi),
     over = (i: Item) => (hi && i.min >= hi ? 40 : tight(i) ? 5 : i.max <= lo ? (skip ? (some ? 8 : 0) : 12) : 0);
   const singles = order.map((k, n) => {
     const it = dated(k),
@@ -340,7 +341,7 @@ function paint() {
   $('open').innerHTML = o.length
     ? `두 모습을 이었어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : first && !o.some((m) => m.key === first.it.key) ? ` <small>다만 ${o.every((m) => m.max <= budget().lo) ? '고른 예산보다 가벼워서' : '이번에는 덜 맞아서'} ${esc(first.it.label)} 다음에 보여 드려요.</small>` : ''}`
     : order.length
-      ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 이어 보세요.<br />${partners()
+      ? `${order.length}개 눌렀어요. ${order.length > 1 ? '누른 것끼리는 아직 이어지는 답이 없어요. ' : ''}이 모습도 보셨으면 이어 보세요.<br />${partners()
           .map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`)
           .join('')}`
       : '';
@@ -520,7 +521,7 @@ function result(focus = true) {
     const first = order.map((k) => all.find((c) => c.from.length === 1 && c.from[0] === k)).find((c) => c),
       lead =
         !uncommon() && cur === all[0] && first && first !== cur && hitsOf(it) > hitsOf(first.it)
-          ? ` 먼저 누른 ${first.it.label}보다 AI 답이 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${hitsOf(it)}번, ${first.it.label} 1위는 ${hitsOf(first.it)}번).`
+          ? ` 먼저 누른 ${first.it.label}보다 ${(tightFor(first.it, hi) && !tightFor(it, hi)) || (first.it.max <= lo && it.max > lo) ? '예산에 더 맞고 ' : ''}AI 답도 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${hitsOf(it)}번, ${first.it.label} 1위는 ${hitsOf(first.it)}번).`
           : '';
     // 무난한 답을 찾는데 AI 답이 더 모인 것을 제치고 앞에 왔으면, 날 때문이라고 밝힌다
     const passed =

@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 예시 방(?demo=1): 서버에 묻지 않고 가상의 세 사람의 결과를 같은 화면으로 보여 준다
-const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const DEMO = !!new URLSearchParams(location.search).get('demo') && !new URLSearchParams(location.search).get('id');
 const demoOf = new URLSearchParams(location.search).get('aud');
 const demo = DEMOS.find((x) => x.aud === demoOf) || DEMOS[0]; // 실제 나누기 함수로 미리 나눠 둔 결과(tests/gift/demo.test.ts)
 let demoI = 0; // 지금 누구의 화면인지
@@ -660,6 +660,12 @@ function plainText() {
   if (!me.plain || me.plain === me.pick || me.ranking.includes(me.plain)) return ''; // 그대로면 '어떻게 나눴는지'에만 적는다
   return `<p class="plain"><span>AI 답 없이 나눴다면</span> <s>${esc(labelOf(me.plain))}</s> <span>AI 답까지 보니</span> <strong>${esc(labelOf(me.pick))}</strong></p>`;
 }
+// 담당이 그대로인 방에서도, 내가 누른 단서끼리는 답이 얼마나 모이고 갈렸는지 한 줄로 보여 준다
+function gapLine() {
+  const mine = (me?.ranking ?? []).filter((k) => byKey[k]).sort((a, b) => rowHits(b) - rowHits(a));
+  if (mine.length < 2 || rowHits(mine[0]) - rowHits(mine.at(-1)) < 4) return '';
+  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고(1위가 24번 중 ${rowHits(mine[0])}번), ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요(${rowHits(mine.at(-1))}번).`;
+}
 // 함께 보는 것은 이름과 "샀어요"까지. 남의 선물은 서버가 아예 주지 않는다
 const getMates = () =>
   rpc('pb_mates', { p_room: room, p_token: DEMO ? 'demo' : localStorage.getItem(me ? meKey : ownKey) }).catch(() => null);
@@ -692,7 +698,7 @@ async function family() {
           ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
           : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
         : effect === 0
-          ? '누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.'
+          ? `누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.${gapLine()}`
           : '');
   return `<div class="sendbox"><div><p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
@@ -997,7 +1003,7 @@ function refreshPicks() {
   if (held) {
     $('agewarn').hidden = false;
     $('agewarn').innerHTML =
-      `이번 선물은 “${GROUPS[age]}”에게 드려요. “${esc(textOf(held))}”는 나이대가 멀어서 넣지 않았어요. <button type="button" class="linkish" id="keepfar">그래도 넣기</button>`;
+      `이번 선물은 “${GROUPS[age]}”에게 드려요. “${esc(textOf(held))}”는 ${farAge(held) ? '나이대가 멀어서' : '조금 큰 아이 모습이라 작은 부품이 있을 수 있어서'} 넣지 않았어요. <button type="button" class="linkish" id="keepfar">그래도 넣기</button>`;
   }
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
@@ -1023,8 +1029,8 @@ document.querySelectorAll('.pick').forEach((b) =>
       i = order.indexOf(k);
     held = '';
     if (i >= 0) order.splice(i, 1);
-    // 나이대는 서버가 모르니, 먼 모습은 여기서 빼 두고 넣을지 직접 고르게 한다
-    else if (farAge(k) && !kept.has(k)) held = k;
+    // 나이대는 서버가 모르니, 먼 모습과 큰 아이 모습은 여기서 빼 두고 넣을지 직접 고르게 한다
+    else if (ageRank(k) && !kept.has(k)) held = k;
     else order.push(k);
     order.sort((a, b) => ageRank(a) - ageRank(b)); // 나이대가 먼 모습과 조금 큰 아이 모습은 나중에 누른 것으로 친다
     refreshPicks();
@@ -1203,7 +1209,7 @@ function ownSteps(list) {
   const left = list.filter((v) => !v.done).length,
     sent = JSON.parse(localStorage.getItem(sentKey) || '[]'),
     todo = [
-      ['내 단서 고르기', !!me || !!info.host, '바로 아래에서 골라요. 초대부터 먼저 해도 돼요.'],
+      ['내 단서 고르기', !!me || !!info.host, '이 메뉴 아래 칸에서 골라요. 초대부터 먼저 해도 돼요.'],
       [
         '초대장 보내기',
         list.length > 0 && list.every((v) => v.done || sent.includes(v.token)),
