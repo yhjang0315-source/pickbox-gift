@@ -33,16 +33,16 @@ const PICS = Object.fromEntries(mixes.map((m) => { const p = [mixPic(m), ...m.pa
 const picOf = (m: { key: string }) => PICS[m.key];
 ---
 <Base title={`${c.name}${c.name.includes('선물') ? '' : ' 선물'}, AI가 함께 꼽은 브랜드`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>
-  <div class="top"><i set:html={giftImg(catGift(c.key), true)} /><div><h1>{c.name}, {clues.length || mixes.length ? '이런 모습을 보셨다면' : 'AI가 함께 꼽은 브랜드'}</h1><p class="lead">{categoryLead(c)}</p></div></div>
+  <div class="top"><i set:html={giftImg(catGift(c.key), true)} /><div><h1>{c.name}, {clues.length || mixes.length ? '이럴 때 골라요' : 'AI가 함께 꼽은 브랜드'}</h1><p class="lead">{categoryLead(c)}</p></div></div>
   {clues.length > 0 && <ul class="cpatch">{clues.map((k) => (
-    <li class={`g${gi(k.group)}`}><i set:html={giftImg(k.key)} /><div><span>{oneOf(k.key)} “{k.text}”면</span><strong>{k.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${k.q}`}>{topLine(k)}, {k.tries}번 중 {k.brands[0].hits}번</a>. {clarity(k)}.</span><a class="do" href={`/solo#k=${k.key}`}>이 모습으로 고르기</a></div></li>))}</ul>}
-  {mixes.length > 0 && <h2>두 모습을 이으면</h2>}
+    <li class={`g${gi(k.group)}`}><i set:html={giftImg(k.key)} /><div><span>{oneOf(k.key)} “{k.text}”면</span><strong>{k.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${k.q}`}>{topLine(k)}, <span class="nw">{k.tries}번 중 {k.brands[0].hits}번</span></a>. {clarity(k)}.</span><a class="do" href={`/solo#k=${k.key}`}>이 단서로 고르기</a></div></li>))}</ul>}
+  {mixes.length > 0 && <h2>단서 두 개를 함께 고르면</h2>}
   {mixes.length > 0 && <ul class="cpatch soft">{mixes.map((m) => (
-    <li class={`g${gi(m.group)}`}><i set:html={giftImg(picOf(m))} /><div><span>“{said(m.pairs[0][0]).text}” + “{said(m.pairs[0][1]).text}”</span><strong>{m.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${m.q}`}>{topLine(m)}, {m.tries}번 중 {m.brands[0].hits}번</a></span><a class="do" href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}>두 모습으로 고르기</a></div></li>))}</ul>}
-  <p><a class="cta" href="/">각자 눈치챈 단서로 선물방 만들기</a></p>
-  <p class="gr-src">이 품목의 원래 순위와 질문·AI 답변 원문: <a href={genrankCategoryUrl(c.key)}>GenRank.com에서 {c.name} 순위 보기</a></p>
-  <details class="all" open={clues.length === 0}><summary><h2>AI마다 꼽은 브랜드 모두 보기</h2></summary>
-  <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봅니다. 채워진 동그라미가 꼽은 AI이고, 순서는 아래와 같습니다. 비율 아래 숫자는 언급 횟수/답변 수입니다. <a href="/about">판정 방법 자세히</a></p>
+    <li class={`g${gi(m.group)}`}><i set:html={giftImg(picOf(m))} /><div><span>“{said(m.pairs[0][0]).text}” + “{said(m.pairs[0][1]).text}”</span><strong>{m.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${m.q}`}>{topLine(m)}, <span class="nw">{m.tries}번 중 {m.brands[0].hits}번</span></a></span><a class="do" href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}>이 단서들로 고르기</a></div></li>))}</ul>}
+  <p><a class="cta" href="/">선물방 만들기</a></p>
+  <p class="gr-src">순위와 AI 답변 원문: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a></p>
+  <details class="all" open={clues.length === 0}><summary><h2>AI별로 꼽은 브랜드</h2></summary>
+  <p class="muted">AI 하나가 이 품목에서 가장 자주 언급한 {TOP_K}개 브랜드 안에 들고 {MIN_MENTIONS}번 이상 언급했다면 그 AI가 "꼽았다"고 봐요. 채워진 동그라미가 꼽은 AI예요. 비율 아래 숫자는 언급 횟수/답변 수예요. <a href="/about">판정 방법 자세히</a></p>
   <Legend models={c.models} />
   {groups.map((g) => g.brands.length > 0 && (
     <details class="bk" open={g.k === 'all'}><summary><h3>{BUCKET_TITLE[g.k]} <span class="muted">{g.brands.length}개</span></h3></summary>
@@ -54,11 +54,11 @@ const picOf = (m: { key: string }) => PICS[m.key];
       )}
     </details>
   ))}
-  <p class="muted">어느 AI도 꼽지 않은 브랜드와 GenRank 상위 50위 밖 브랜드는 측정 범위 밖이라 보여 드리지 않아요.</p>
+  <p class="muted">GenRank 상위 50위 안에서 AI가 하나라도 꼽은 브랜드만 적었어요.</p>
   </details>
   {questions.length > 0 && (
-    <details class="all"><summary><h2>질문 {questions.length}개에 AI마다 한 답 보기</h2></summary>
-      <p class="muted">가장 최근 주에 AI마다 실제로 답한 브랜드입니다.</p>
+    <details class="all"><summary><h2>질문 {questions.length}개의 AI별 답</h2></summary>
+      <p class="muted">가장 최근 주에 AI마다 답한 브랜드예요.</p>
       {questions.map((q) => <QuestionTable q={q} href={`/c/${c.key}/q/${q.slug}`} />)}
     </details>
   )}

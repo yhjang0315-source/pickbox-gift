@@ -12,12 +12,12 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'AI
 const board = cells.map((c) => ({ cat: c.cat, brand: c.brand }));
 const host = new URL(SITE_URL).host;
 ---
-<Base title="AI 빙고" description="AI 여섯 곳이 가장 많이 추천한 생활 브랜드 24개로 만든 빙고. 나는 몇 개나 써 봤을까?" period={period} jsonLd={jsonLd} ogImage="/og/bingo.png" noindex>
+<Base title="AI 빙고" description="AI 6곳이 가장 많이 추천한 생활 브랜드 24개로 만든 빙고. 나는 몇 개나 써 봤을까?" period={period} jsonLd={jsonLd} ogImage="/og/bingo.png" noindex>
   <div id="friend" class="friend" hidden>
     <p id="friend-text"></p>
   </div>
   <h1>AI가 추천한 브랜드,<br />나는 몇 개나 써 봤을까</h1>
-  <p class="lead">AI 여섯 곳이 품목마다 가장 많이 추천한 브랜드 24개예요.</p>
+  <p class="lead">AI 6곳이 품목마다 가장 많이 추천한 브랜드 24개예요.</p>
 
   <p class="hint"><strong>써 보거나 먹어 본 칸</strong>을 눌러 주세요.</p>
   <div class="board" role="group" aria-label="빙고판">
@@ -83,10 +83,10 @@ const host = new URL(SITE_URL).host;
     // 점수 구간마다 자랑할 만한 이름. 근거 없는 순위(상위 n%)는 쓰지 않는다.
     function title(n) {
       if (n === 0) return null;
-      if (n <= 6) return ['나만의 단골 부자', 'AI 추천보다 내 취향대로 고르는 편이에요.'];
-      if (n <= 13) return ['반반 균형파', 'AI 추천과 내 취향이 반쯤 겹쳐요.'];
-      if (n <= 19) return ['AI 추천 단골', 'AI가 추천하는 것들을 꽤 많이 써 봤어요.'];
-      return ['AI 추천 정복자', 'AI가 추천한 브랜드를 거의 다 써 봤어요.'];
+      if (n <= 6) return ['AI 추천과 많이 달라요'];
+      if (n <= 13) return ['AI 추천과 반쯤 겹쳐요'];
+      if (n <= 19) return ['AI 추천과 많이 겹쳐요'];
+      return ['AI 추천을 거의 다 써 봤어요'];
     }
     function render() {
       const lines = doneLines(state), on = new Set(lines.flat());
@@ -95,7 +95,7 @@ const host = new URL(SITE_URL).host;
       document.getElementById('n').textContent = n;
       document.getElementById('lines').textContent = lines.length;
       document.getElementById('title').innerHTML = t ? t[0] : '&nbsp;';
-      document.getElementById('verdict').textContent = t ? t[1] : '하나씩 눌러 보세요.';
+      document.getElementById('verdict').textContent = t ? '' : '하나씩 눌러 보세요.';
       const tg = document.getElementById('together');
       if (friend && n) { tg.hidden = false; tg.innerHTML = `친구와 같이 써 본 칸 <strong>${state.filter((x, k) => x && friend[k]).length}개</strong>`; } else tg.hidden = true;
       try { localStorage.setItem(KEY, enc(state)); } catch { /* 저장 못 해도 진행 */ }
@@ -120,7 +120,7 @@ const host = new URL(SITE_URL).host;
 
     async function drawCard() {
       const FONT = '"Pretendard Variable", Pretendard, sans-serif';
-      const text = board.map((c) => c.cat + c.brand).join('') + '나만의단골부자반균형파AI추천정복자칸빙고너도해봐출처GenRank.com' + host;
+      const text = board.map((c) => c.cat + c.brand).join('') + 'AI추천과많이달라요반쯤겹쳐을거의다써봤어칸빙고너도해봐출처GenRank.com' + host;
       await Promise.all([document.fonts.load(`700 40px ${FONT}`, text), document.fonts.load(`400 24px ${FONT}`, text)]);
       const W = 1080, H = 1350, cv = document.createElement('canvas');
       cv.width = W; cv.height = H;

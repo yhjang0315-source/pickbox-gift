@@ -83,13 +83,17 @@ header.site a {
 /* 펼침 목록: 기본 세모 대신 +, - */
 summary {
   list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 summary::-webkit-details-marker {
   display: none;
 }
 summary::after {
   content: '+';
-  float: right;
+  margin-left: auto;
+  padding-left: 12px;
   font: 400 26px/1 var(--display);
   color: var(--accent);
 }
@@ -120,11 +124,37 @@ h1 {
   margin: 0 0 16px;
   font-weight: 400;
 }
+h1,
+h2 {
+  text-wrap: balance;
+}
+.nw {
+  white-space: nowrap;
+}
+th:first-child,
+td:first-child {
+  padding-left: 0 !important;
+}
+.prose details {
+  border-top: 1px solid var(--rule);
+}
+.prose summary {
+  cursor: pointer;
+  min-height: 60px;
+}
+.prose summary h2 {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .badge {
+    display: none !important;
+  }
+}
 h2 {
   font-family: var(--display);
-  font-size: 27px;
+  font-size: 28px;
   line-height: 1.25;
-  margin: 56px 0 10px;
+  margin: 64px 0 12px;
   font-weight: 400;
 }
 h3 {
@@ -132,7 +162,7 @@ h3 {
   margin: 28px 0 8px;
 }
 p.lead {
-  font-size: 19px;
+  font-size: 18px;
   color: var(--slate);
   max-width: 38em;
   margin: 0 0 8px;
@@ -174,7 +204,7 @@ td {
 th {
   font-weight: 600;
   color: var(--slate);
-  font-size: 13px;
+  font-size: 14px;
 }
 td.num {
   white-space: nowrap;
@@ -186,7 +216,7 @@ td.num .rate {
 td.num .raw {
   display: block;
   color: var(--slate);
-  font-size: 13px;
+  font-size: 14px;
 }
 .scroll {
   overflow-x: auto;
@@ -198,7 +228,7 @@ td.brand {
 td.brand a.gr {
   display: block;
   font-weight: 400;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 ul.cats {
@@ -214,7 +244,7 @@ ul.cats li {
   border-bottom: 1px solid var(--rule);
 }
 ul.cats li a {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   text-decoration: none;
   color: var(--ink);
@@ -236,7 +266,7 @@ ul.cats .meter span {
 footer.site {
   border-top: 1px solid var(--rule);
   padding: 28px 0 40px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--slate);
 }
 footer.site p {
@@ -291,7 +321,7 @@ td.num.on .rate {
   border-bottom: 1px solid var(--rule);
 }
 .example li .who {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--slate);
   grid-column: 1 / -1;
 }
@@ -303,13 +333,21 @@ footer.site nav {
 }
 .prose {
   max-width: 40em;
+  line-height: 1.7;
 }
 .prose h2 {
-  font-size: 19px;
-  margin-top: 36px;
+  font-size: 24px;
+  margin: 48px 0 10px;
+}
+.prose p {
+  margin: 0 0 10px;
+}
+.prose ul {
+  margin: 0 0 14px;
+  padding-left: 1.2em;
 }
 .prose li {
-  margin: 4px 0;
+  margin: 6px 0;
 }
 /* review round 1 */
 td.brand > a:first-child {
@@ -329,7 +367,7 @@ td.brand a.gr {
   align-items: center;
   gap: 8px;
   font-family: var(--display);
-  font-size: 25px;
+  font-size: 24px;
 }
 header.site .logo {
   font-weight: 400;
@@ -360,7 +398,7 @@ header.site .logo {
   margin: 16px 0 4px;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--slate);
 }
 .legend li {
@@ -376,7 +414,7 @@ header.site .logo {
   border-radius: 50%;
   background: var(--mist);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
 }
 .badge {
   display: inline-block;
@@ -385,7 +423,7 @@ header.site .logo {
   border-radius: 3px;
   background: #fcefc9;
   color: #6b4100;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   vertical-align: 2px;
 }
@@ -507,7 +545,7 @@ details.src li {
   display: block;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.2;
   margin: 2px 0;
 }
@@ -519,7 +557,7 @@ details.src li {
   margin-top: 8px;
   padding: 10px 0;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 17px;
 }
 .soft li {
   background: var(--t);
@@ -536,7 +574,7 @@ details.src li {
     height: 104px;
   }
   .cpatch strong {
-    font-size: 26px;
+    font-size: 24px;
   }
 }
 /* 견줘 볼 둘 */
@@ -574,7 +612,7 @@ details.src li {
 }
 .duel strong {
   display: block;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.35;
 }
 .duel li a {
@@ -642,7 +680,9 @@ details.src li {
   margin: 8px 0;
 }
 td a,
-.small a,
+.small a {
+  line-height: 1.8;
+}
 .tb {
   display: inline-block;
   min-height: 24px;
@@ -654,4 +694,7 @@ td a,
   padding: 14px 18px;
   margin: 16px 0 0;
   font-weight: 600;
+}
+.cpatch .nw {
+  display: inline;
 }

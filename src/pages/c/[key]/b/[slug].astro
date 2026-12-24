@@ -25,13 +25,13 @@ const description = `${c.name}, ${b.name}. 꼽은 AI: ${pickedNames.join(', ') |
 const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline: verdict, inLanguage: 'ko', url, datePublished: c.window.to_week, about: { '@type': 'Brand', name: b.name, sameAs: genrankEntityUrl(b.slug) }, isBasedOn: genrankEntityUrl(b.slug) };
 ---
 <Base title={more ? `${b.name}, ${c.name} 선물로 AI ${b.pickedCount}곳이 꼽았어요` : verdict} description={description} period={period} jsonLd={jsonLd} ogImage={og}>
-  <div class="top"><i set:html={giftImg(seen[0] ? picOf(seen[0].c) : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1 style={rareGlyph(b.name) ? "font-family:inherit;font-weight:700" : undefined}>{b.name}{seen.length > 0 ? ', 이런 모습을 보셨다면' : ''}</h1><p class="lead">{seen[0] ? `${sawText(seen[0].c)}, 이럴 때 어울리는 ${seen[0].c.label} 쪽 이름이에요.` : `${c.name} 선물로 AI가 꼽은 이름이에요.`}</p></div></div>
+  <div class="top"><i set:html={giftImg(seen[0] ? picOf(seen[0].c) : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1 style={rareGlyph(b.name) ? "font-family:inherit;font-weight:700" : undefined}>{b.name}{seen.length > 0 ? ', 이럴 때 골라요' : ''}</h1><p class="lead">{seen[0] ? `${sawText(seen[0].c)} 단서의 ${seen[0].c.label} 브랜드예요.` : `${c.name} 선물로 AI가 꼽은 이름이에요.`}</p></div></div>
   {seen.length > 0 && <ul class="cpatch">{seen.map(({ c: v, hits }) => (
-    <li class={`g${gi(v.group)}`}><i set:html={giftImg(picOf(v))} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><span>이 질문에 <a href={`/c/${c.key}/q/${v.q}`}>{v.tries}번 중 {hits}번</a> 나온 이름이에요. 대략 {v.min / 10000}만~{v.max / 10000}만원.</span>{v.brands.filter((x) => x.slug !== b.slug).length > 0 && <span>견줘 볼 이름: {v.brands.filter((x) => x.slug !== b.slug).slice(0, 2).map((x, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(x.slug)}>{x.name}</a></>)}</span>}<a class="do" href={`/solo#k=${keysOf(v).join(',')}`}>이 모습으로 고르기</a></div></li>))}</ul>}
-  {seen.length === 0 && near.length > 0 && <><h2>{c.name}, 이런 모습을 보셨다면</h2><p class="muted">{b.name}에만 맞춘 것이 아니라, 이 품목에 이어진 모습이에요.</p><ul class="cpatch soft">{near.map((v) => (
-    <li class={`g${gi(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>))}</ul></>}
+    <li class={`g${gi(v.group)}`}><i set:html={giftImg(picOf(v))} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><span>이 질문에 <a href={`/c/${c.key}/q/${v.q}`}>{v.tries}번 중 {hits}번</a> 나온 이름이에요. 보통 {v.min / 10000}만~{v.max / 10000}만원.</span>{v.brands.filter((x) => x.slug !== b.slug).length > 0 && <span>비교할 이름: {v.brands.filter((x) => x.slug !== b.slug).slice(0, 2).map((x, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(x.slug)}>{x.name}</a></>)}</span>}<a class="do" href={`/solo#k=${keysOf(v).join(',')}`}>이 단서로 고르기</a></div></li>))}</ul>}
+  {seen.length === 0 && near.length > 0 && <><h2>{c.name}에 맞는 단서</h2><ul class="cpatch soft">{near.map((v) => (
+    <li class={`g${gi(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 단서로 고르기</a></div></li>))}</ul></>}
   <details class="all"><summary><h2>AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽은 이름, AI별 숫자 보기</h2></summary>
-  <p class="muted">{seen.length > 0 && <>위의 “{seen[0]?.c.tries ?? 24}번 중 몇 번”은 단서에 이어진 질문 하나에서 센 횟수예요. </>}“꼽음”은 {c.name} 질문 전체에서 그 AI가 자주 말한 10개 안에 드는지를 봐요.{seen.length > 0 && ' 그래서 두 숫자가 다를 수 있어요.'}</p>
+  <p class="muted">{seen.length > 0 && <>위의 “{seen[0]?.c.tries ?? 24}번 중 몇 번”은 질문 하나에서 센 횟수예요. </>}“꼽음”은 {c.name} 질문 전체에서 그 AI가 자주 답한 10개 안에 들었다는 뜻이에요.</p>
   {pickedNames.length === b.activeModels
     ? <p class="lead">AI {b.activeModels}곳이 모두 꼽았어요.</p>
     : <p class="lead">AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽았어요. 꼽은 AI: {pickedNames.join(', ')}<br />꼽지 않은 AI: {missed.join(', ')}</p>}
@@ -42,7 +42,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline:
     ))}</tbody>
   </table></div>
   </details>
-  <p><a href={genrankEntityUrl(b.slug)}>GenRank에서 {b.name} 보기</a> · <a href={genrankCategoryUrl(c.key)}>GenRank에서 {c.name} 순위 보기</a></p>
+  <p><a href={genrankEntityUrl(b.slug)}>GenRank.com에서 {b.name} 보기</a> · <a href={genrankCategoryUrl(c.key)}>GenRank.com에서 {c.name} 순위 보기</a></p>
   <h2>공유하기</h2>
   <img src={og} width="1200" height="630" loading="lazy" alt={`${verdict}. 꼽은 AI: ${pickedNames.join(', ')}`} style="width:100%;max-width:600px;height:auto;border:1px solid var(--rule)" />
   <p>

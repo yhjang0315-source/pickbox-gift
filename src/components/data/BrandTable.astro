@@ -20,7 +20,7 @@ const { c, brands, caption, has } = Astro.props;
     <tr>
       <td class="brand">
         <a href={has.has(b.slug) ? `/c/${c.key}/b/${encodeURIComponent(b.slug)}` : genrankEntityUrl(b.slug)}>{b.name}</a>
-        {has.has(b.slug) && <a class="gr" href={genrankEntityUrl(b.slug)}>GenRank에서 보기</a>}
+        {has.has(b.slug) && <a class="gr" href={genrankEntityUrl(b.slug)}>GenRank.com에서 보기</a>}
       </td>
       <td><Dots picks={b.picks} /> <span class="muted">{b.pickedCount}/{b.activeModels}</span>{b.pickedCount === 1 && <span class="badge">한 AI만</span>}</td>
       {b.picks.map((p) => <td class:list={["num", { on: p.picked }]}><span class="rate">{pct(p.rate)}</span><span class="raw">{p.mentions}/{p.trials}</span></td>)}

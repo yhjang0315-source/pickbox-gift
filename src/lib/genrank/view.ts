@@ -23,6 +23,6 @@ export function categoryDescription(c: CategoryConsensus): string {
   const n = c.models.length;
   const all = c.brands.filter((b) => b.bucket === 'all').map((b) => b.name);
   return all.length
-    ? `${c.name}: AI ${n}곳이 모두 꼽은 브랜드는 ${all.join(', ')}입니다. AI별 언급률과 원본 횟수를 함께 보여 드려요.`
-    : `${c.name}, 여러 AI가 함께 꼽은 이름은 ${[...c.brands].sort((x, y) => y.pickedCount - x.pickedCount).slice(0, 3).map((b) => `${b.name}(AI ${b.pickedCount}곳)`).join(', ')}입니다. 어떤 모습일 때 어울리는지도 함께 보세요.`;
+    ? `${c.name}: AI ${n}곳이 모두 꼽은 브랜드는 ${all.join(', ')}입니다. AI별 언급률과 횟수도 볼 수 있어요.`
+    : `${c.name}, 여러 AI가 함께 꼽은 이름은 ${[...c.brands].sort((x, y) => y.pickedCount - x.pickedCount).slice(0, 3).map((b) => `${b.name}(AI ${b.pickedCount}곳)`).join(', ')}입니다.`;
 }

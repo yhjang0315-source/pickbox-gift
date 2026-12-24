@@ -6,15 +6,15 @@ import { OCCASIONS } from '../../lib/gift/clues';
   <legend>언제 선물해요?</legend>
   <div id="occs">
     <div class="chips"><label class="chip"><input type="radio" name="occ" value="" checked /><span>날을 안 정했어요</span></label></div>
-    {([['우리끼리 챙기는 날', false], ['달력에 있는 날', true]] as const).map(([t, cal]) => (
+    {([['개인 기념일', false], ['명절·기념일', true]] as const).map(([t, cal]) => (
       <div role="group" aria-label={t}><p class="ot">{t}</p><div class="chips" data-cal={cal ? '' : undefined}>
         {OCCASIONS.filter((o) => !!(o.md || o.dates) === cal).map((o) => <label class="chip" hidden={!o.aud.includes('parents')}><input type="radio" name="occ" value={o.key} /><span>{o.name}<small></small></span></label>)}
       </div></div>
     ))}
   </div>
   <label class="other" id="dayrow" hidden>날짜 <input type="date" name="day" /></label>
-  <p class="note-t" id="teacher" hidden>지금 가르치는 학교 선생님께는 학생 혼자 드리는 카네이션도 안 돼요(청탁금지법). 직접 쓴 손편지와 카드는 괜찮고, 학년이 끝난 작년 담임 선생님께는 5만 원까지 드릴 수 있어요. <a href="https://m.korea.kr/multi/visualNewsView.do?newsId=148928724" target="_blank" rel="noopener">국민권익위원회 문답(2024년 5월)</a>을 먼저 확인해 주세요.</p>
-  <p class="muted small" id="occhint">날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.</p>
+  <p class="note-t" id="teacher" hidden>지금 가르치는 학교 선생님께는 학생 혼자 드리는 카네이션도 안 돼요(청탁금지법). 직접 쓴 손편지와 카드는 괜찮고, 학년이 끝난 작년 담임 선생님께는 5만원까지 드릴 수 있어요. <a href="https://m.korea.kr/multi/visualNewsView.do?newsId=148928724" target="_blank" rel="noopener">국민권익위원회 문답(2024년 5월)</a>을 먼저 확인해 주세요.</p>
+  <p class="muted small" id="occhint">날을 고르면 철에 맞는 선물이 먼저 나와요.</p>
 </fieldset>
 <script is:inline define:vars={{ OCCASIONS }}>
   // 다가오는 날짜순으로 놓고, 날이 해마다 정해진 것은 날짜를 함께 적는다
@@ -30,7 +30,7 @@ import { OCCASIONS } from '../../lib/gift/clues';
   let aud = 'parents', person = '';
   const occRow = () => { document.getElementById('teacher').hidden = !(aud === 'friend' && (person === '선생님' || form.occ.value === 'teacher'));
     const o = occ[form.occ.value], own = !!o && !o.day; document.getElementById('dayrow').hidden = !own;
-    document.getElementById('occhint').textContent = own ? '선물할 날만 알려 주세요. 몇 년생인지는 묻지 않아요. 비워 두면 철은 따지지 않아요.' : '날을 고르면 철 지난 선물은 뒤로 미루고, 때에 맞는 AI 답을 보여 줘요.'; };
+    document.getElementById('occhint').textContent = own ? '선물할 날짜만 골라 주세요. 비워 둬도 돼요.' : '날을 고르면 철에 맞는 선물이 먼저 나와요.'; };
   box.addEventListener('change', occRow); occRow();
   window.pbWhen = {
     get() { const o = occ[form.occ.value] || null, day = o ? o.day || form.day.value || null : null; return { o, day, bad: !!day && (day < today || day > inYear) }; },
@@ -42,5 +42,5 @@ import { OCCASIONS } from '../../lib/gift/clues';
 </script>
 
 <style is:global>
-  .chip[hidden] { display: none; } .ot { margin: 14px 0 8px; font-weight: 700; font-size: 16px; } .note-t { background: #fcefc9; padding: 14px 16px; margin: 14px 0 0; font-size: 16px; }
+  .chip[hidden] { display: none; } .ot { margin: 14px 0 8px; font-weight: 700; font-size: 17px; } .note-t { background: #fcefc9; padding: 14px 16px; margin: 14px 0 0; font-size: 17px; }
 </style>

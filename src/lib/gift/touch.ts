@@ -6,7 +6,7 @@ export const TOUCH: Record<string, { tip: string; ask: string; add: string; card
   'c-neck': {
     tip: '목에 두르는지 대고 누르는지, 무게, 선 없이 되는지',
     ask: '집에 안마기 있던 거, 요즘도 쓰세요?',
-    add: '충전기를 꽂아 두실 자리에 맞는 긴 충전선',
+    add: '긴 충전선',
     card: '목이랑 어깨를 자꾸 주무르시는 거, 봤어요.',
   },
   'c-calf': {
@@ -208,7 +208,7 @@ export const MIX_WHY: Record<string, Record<string, string>> = {
   },
   'fm-choco': {
     'f-wine': '모이면 건배하고 단것도 챙기는 사람이라, 잔 옆에 놓고 나눠 먹을 초콜릿으로 골라요.',
-    'f-ring': '단것도 작은 장신구도 좋아하는 사람이라, 상자를 여는 맛이 있는 초콜릿으로 골라요.',
+    'f-ring': '단것도 작은 장신구도 좋아하는 사람이라, 하나씩 꺼내 먹는 초콜릿으로 골라요.',
     'f-candle+f-wine': '집에서는 향을 피우고 모이면 건배부터 하는 사람이라, 그 자리에 함께 놓을 초콜릿으로 골라요.',
   },
   'fm-rug': {
@@ -227,7 +227,7 @@ export const MIX_WHY: Record<string, Record<string, string>> = {
   'fm-tissue': { 'f-hand': '휴지는 떨어져야 사고 손은 자주 트는 사람이라, 살에 닿아도 부드러운 것으로 골라요.' },
   'fm-kombucha': {
     'f-read': '책상에 물을 떠 놓고 밤에는 책을 읽는 사람이라, 물 대신 가볍게 마실 거리를 골라요.',
-    'f-choco': '물도 단것도 늘 곁에 두는 사람이라, 둘 사이 어디쯤인 새콤한 마실 거리를 골라요.',
+    'f-choco': '물도 단것도 늘 곁에 두는 사람이라, 새콤한 마실 거리를 골라요.',
   },
   'fm-drip': { 'f-choco': '커피를 내려 마시고 가방에 단것을 넣어 다니는 사람이라, 가방에 함께 넣을 드립백으로 골라요.' },
   'm-towel': {

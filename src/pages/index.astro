@@ -17,11 +17,11 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
 const by = (k: string) => every.find((c) => c.key === k)!;
 /** 첫 화면은 누구 선물인지에 따라 통째로 바뀐다: 제목, 눌러 볼 모습, 아래 예시 */
 const FACE = [
-  { aud: 'parents', tab: '부모님', h: ['엄마 선물,', '안 겹치게 나눠요'], dup: ['c-ginseng', '홍삼만 세 상자, 이번엔 없게'], lead: '설, 생신, 어버이날에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요.',
+  { aud: 'parents', tab: '부모님', h: ['엄마 선물,', '안 겹치게 나눠요'], dup: ['c-ginseng', '홍삼만 세 상자 받지 않게'], lead: '설, 생신, 어버이날에 함께 준비할 사람을 초대하세요. 받는 분이 요즘 어떤지 각자 고르면, 겹치지 않게 하나씩 나눠 줘요.',
     keys: ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'] },
-  { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요.',
+  { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 받지 않게'], lead: '집들이, 결혼, 생일에 함께 준비할 사람을 초대하세요. 받는 분이 요즘 어떤지 각자 고르면, 겹치지 않게 하나씩 나눠 줘요.',
     keys: ['f-plant', 'f-coffee', 'f-robot', 'f-glass', 'f-tumbler'] },
-  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요. 이름과 생일은 묻지 않고, 나이대만 골라요.',
+  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 받지 않게'], lead: '백일, 돌, 어린이날에 함께 준비할 사람을 초대하세요. 받는 분이 요즘 어떤지 각자 고르면, 겹치지 않게 하나씩 나눠 줘요. 아이 이름과 생일은 묻지 않아요.',
     keys: ['k-magnet', 'k-sound', 'k-all', 'k-wear', 'k-board'] },
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
@@ -29,38 +29,38 @@ const TRY = FACE.flatMap((f) => f.keys.map((k) => ({ ...by(k), aud: f.aud })));
 const tryData = TRY.map((c) => ({ aud: c.aud, key: c.key, b: [2, 3, 4, 1, 0].find((i) => c.min < [3, 5, 10, 20, 1e9][i] * 1e4 && c.max > [0, 3, 5, 10, 20][i] * 1e4), label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, also: ties(c).slice(1).map((b) => `, ${b.name}`).join(''), img: giftImg(c.key, true) }));
 // 예시 방과 같은 결과를 쓴다(실제 나누기 함수의 결과, demo.json)
 const SWAP = DEMOS.map((r) => { const m = r.people[0].me; return { aud: r.aud, title: r.title, a: every.find((c) => c.key === m.plain)!, b: every.find((c) => c.key === m.pick)!, hi: m.hi,
-  ...({ parents: { t: '큰딸은 원래 등산화였어요', who: '큰딸이' }, friend: { t: '민지는 원래 인테리어 소품이었어요', who: '민지가' }, kid: { t: '이모는 원래 봉제인형이었어요', who: '이모가' } } as Record<string, { t: string; who: string }>)[r.aud] }; });
+  ...({ parents: { t: 'AI 답을 넣으니 큰딸 담당이 바뀌었어요', who: '큰딸이' }, friend: { t: 'AI 답을 넣으니 민지 담당이 바뀌었어요', who: '민지가' }, kid: { t: 'AI 답을 넣으니 이모 담당이 바뀌었어요', who: '이모가' } } as Record<string, { t: string; who: string }>)[r.aud] }; });
 /** 예시 방 사람의 예산에 맞춘 1위. 방 화면과 같은 수가 나와야 한다 */
 const topOf = (c: (typeof every)[number], hi: number | null) => { const l = hi ? lowPick(c)?.find((x) => hi <= x.under) : undefined, b = l && [...c.brands, ...c.rare].find((x) => x.name === l.picks[0]); return l && b ? { w: '예산에 맞는 1위', name: b.name, slug: b.slug, hits: l.hits } : { w: '1위', ...c.brands[0] }; };
 const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-choco', 'km-wood', 'km-five', 'km-code'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
 ---
 <Base title="부모님·친구·아이 선물, 여럿이 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
-  <p id="endednote" class="endednote" role="status" hidden>방을 파했어요. 고른 내용과 결과는 모두 지워졌어요.</p>
+  <p id="endednote" class="endednote" role="status" hidden>방을 파했어요. 고른 내용과 결과를 모두 지웠어요.</p>
   <script is:inline>if (new URLSearchParams(location.search).get("ended")) { document.getElementById("endednote").hidden = false; history.replaceState(null, "", "/"); }</script>
   <section class="hero" id="hero">
     <div class="hin">
       <div class="say">
-        <p class="ask0">누구에게 줄 선물이에요?</p>
+        <p class="ask0">누구 선물인가요?</p>
         <div class="faces" role="group" aria-label="누구 선물인가요?">{FACE.map((f, i) => <button type="button" class="face" data-face={f.aud} aria-pressed={i ? 'false' : 'true'}>{f.tab}</button>)}</div>
         <h1 id="hh">{FACE[0].h[0]}<br />{FACE[0].h[1]}</h1>
         {FACE.map((f, i) => <div data-aud={f.aud} hidden={!!i}><p class="triple"><i aria-hidden="true" set:html={giftImg(f.dup[0], true).repeat(3)} /><b>{f.dup[1]}</b></p><p class="lead">{f.lead}</p></div>)}
       </div>
-      <div class="tchips" role="group" aria-label="요즘 본 모습을 눌러 보세요">
+      <div class="tchips" role="group" aria-label="단서를 눌러 보세요">
         {TRY.map((c, i) => <button type="button" class={`tc g${gi(c)}`} data-i={i} data-aud={c.aud} hidden={c.aud !== 'parents'} aria-pressed={i === 0 ? 'true' : 'false'}>{c.text}</button>)}
       </div>
       <div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon" id="gicon" set:html={giftImg(TRY[0].key, true)} /></div>
       <div class="tout" aria-live="polite">
         <strong id="tv">{TRY[0].label}</strong>
-        <p id="ta">AI에게 24번 물었더니 <a href={genrankEntityUrl(TRY[0].brands[0].slug)}>{TRY[0].brands[0].name}</a>{tryData[0].also}, {TRY[0].brands[0].hits}번{tryData[0].also && '씩'} 나왔어요</p>
+        <p id="ta">AI 답 {tryData[0].also && '공동 '}1위 <a href={genrankEntityUrl(TRY[0].brands[0].slug)}>{TRY[0].brands[0].name}</a>{tryData[0].also}, <span class="nw">24번 중 {TRY[0].brands[0].hits}번</span></p>
       </div>
-      <div class="ctas"><a class="cta" href="#create">선물방 만들기</a><a class="cta2" id="solo0" href={`/solo#${new URLSearchParams({ w: '엄마', a: 'parents' })}`}>혼자 고를래요</a></div>
+      <div class="ctas"><a class="cta" href="#create">선물방 만들기</a><a class="cta2" id="solo0" href={`/solo#${new URLSearchParams({ w: '엄마', a: 'parents' })}`}>혼자 고르기</a></div>
     </div>
   </section>
 
   <ol class="steps">
-    <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 사람을 골라 초대해요.</span></li>
-    <li class="g1"><strong>눈치챈 것 누르기</strong><span>각자 본 모습을 3개에서 5개 눌러요. 누가 무엇을 눌렀는지는 서로 안 보여요.</span></li>
-    <li class="g2"><strong>한 번에 나누기</strong><span>누른 순서, 예산, 선물하는 날, AI 답을 함께 보고 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 보고, 다 끝나면 방을 파해요.</span></li>
+    <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 사람을 초대해요.</span></li>
+    <li class="g1"><strong>단서 고르기</strong><span>“커피를 자주 드신다” 같은 단서를 각자 3~5개 골라요. 뭘 골랐는지는 서로 안 보여요.</span></li>
+    <li class="g2"><strong>나누기</strong><span>예산과 날짜, AI 답에 맞춰 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 봐요.</span></li>
   </ol>
 
   <form id="create" class="create">
@@ -68,47 +68,47 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       <legend>누구 선물인가요?</legend>
       <WhoChips />
       <label class="other">직접 쓰기 <input type="text" name="custom" maxlength="20" placeholder="예: 우리 선물" autocomplete="off" /></label>
-      <p class="muted small">단서는 위에서 고른 사람에 맞춰 나와요. 이름을 직접 써도 위에서 가장 가까운 사람을 골라 주세요.</p>
-      <p class="muted small">초대장에 이 이름이 보여요. 받을 사람이 볼까 걱정되면 '우리 선물'처럼 써 주세요.</p>
+      <p class="muted small">초대장에 이 이름이 보여요. 이름을 직접 쓸 때도 위에서 가장 비슷한 사람을 골라 주세요. 그 사람에 맞는 단서가 나와요.</p>
     </fieldset>
-    <p id="agerow" hidden><label for="kidage">아이 나이대</label> <select id="kidage"><option value="">골라 주세요</option><option value="0">잘 모르겠어요</option>{GROUPS.kid.map((gr) => <option value={gn(gr) + 8}>{gr}</option>)}</select> <span class="muted small">한 아이에게 나이대가 다른 선물이 섞이지 않게, 그 무렵 모습을 맨 위에 보여 드려요. 이 브라우저와 초대 링크에만 담고 서버에는 저장하지 않아요.</span></p>
+    <p id="agerow" hidden><label for="kidage">아이 나이대</label> <select id="kidage"><option value="">골라 주세요</option><option value="0">잘 모르겠어요</option>{GROUPS.kid.map((gr) => <option value={gn(gr) + 8}>{gr}</option>)}</select> <span class="muted small">나이대에 맞는 단서를 맨 위에 보여 줘요. 이 브라우저와 초대 링크에만 담고 서버에는 저장하지 않아요.</span></p>
     <When />
     <div class="two">
-      <div><button type="submit" class="primary">선물방 만들기</button><p class="muted small">함께 준비할 사람을 한 명씩 초대해 각자 몰래 고르고 겹치지 않게 나눠요. 맡은 선물은 본인만 봐요.</p></div>
-      <div><button type="submit" id="alone" class="alone" formnovalidate>혼자 고르기</button><p class="muted small">혼자 준비할 때. 무난하게도, 흔하지 않게도 고를 수 있어요.</p></div>
+      <div><button type="submit" class="primary">선물방 만들기</button><p class="muted small">여럿이 함께 준비할 때</p></div>
+      <div><button type="submit" id="alone" class="alone" formnovalidate>혼자 고르기</button><p class="muted small">혼자 준비할 때</p></div>
     </div>
     <p id="err" class="err" role="alert"></p>
-    <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
+    <p class="muted small">실명과 연락처는 받지 않아요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
-  <h2 id="qh">세 사람이 첫 단서대로 샀다면</h2>
+  <h2 id="qh">세 사람이 각자 고른 대로 샀다면</h2>
   {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, first: by(p.me.ranking[0]), c: by(p.me.pick), t: topOf(every.find((x) => x.key === p.me.pick)!, p.me.hi) })), twin = (k: string) => ps.filter((p) => p.first.key === k).length > 1; return <div class="qbox" data-aud={f.aud} hidden={!!n}>
     <div class="quilt pre" hidden>{ps.map((p) => (
       <span class={`patch ${twin(p.first.key) ? 'twin' : 'lone'}`}><span class="k">“{p.first.text}”</span><i class="pi" set:html={giftImg(p.first.key)} /><span class="v">{p.first.label}</span><span class="w">{p.who}{twin(p.first.key) && <b class="tw">겹쳐요</b>}</span></span>))}</div>
     <div class="quilt post">{ps.map(({ who, c, t }, i) => (
-      <span class={`patch g${i} q${i}`}><span class="k">“{c.text}”</span><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, {c.tries}번 중 {t.hits}번</span></span>
+      <span class={`patch g${i} q${i}`}><span class="k">“{c.text}”</span><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span></span></span>
     ))}</div>
   </div>; })}
-  <p class="row qrow" hidden><button type="button" id="untie" class="primary">겹치지 않게 나눠 보기</button></p>
-  <p class="muted small" id="qnote" role="status">보기 편하게 셋을 다 펼친 예시예요. 실제 방에서는 각자 자기 선물만 보여요.</p>
+  <p class="row qrow" hidden><button type="button" id="untie" class="primary">겹치지 않게 나누기</button></p>
+  <p class="muted small" id="qnote" role="status">셋을 모두 보여 주는 예시예요. 실제 방에서는 자기 선물만 보여요.</p>
   {SWAP.map((w, n) => <div class="swap" data-aud={w.aud} hidden={!!n}>
     <p class="st">{w.t}</p>
-    <div class="sr"><span class="g3"><i set:html={giftImg(w.a.key)} /><b>{w.a.label}</b><small>{topOf(w.a, w.hi).w} <a href={genrankEntityUrl(topOf(w.a, w.hi).slug)}>{topOf(w.a, w.hi).name}</a>, {w.a.tries}번 중 {topOf(w.a, w.hi).hits}번</small></span><em>AI 답까지 보니</em><span class="g0"><i set:html={giftImg(w.b.key)} /><b>{w.b.label}</b><small>{topOf(w.b, w.hi).w} <a href={genrankEntityUrl(topOf(w.b, w.hi).slug)}>{topOf(w.b, w.hi).name}</a>, {w.b.tries}번 중 {topOf(w.b, w.hi).hits}번</small></span></div>
-    <p class="muted small">둘 다 {w.who} 누른 단서예요. AI 답이 갈리는 쪽보다 모이는 쪽을 먼저 챙겨요.</p>
-    <p><a href={`/r?demo=1&aud=${w.aud}`}>{w.title} 예시 방에서 세 사람의 화면 보기</a></p>
+    <div class="sr"><span class="g3"><i set:html={giftImg(w.a.key)} /><b>{w.a.label}</b><small>{topOf(w.a, w.hi).w} <a href={genrankEntityUrl(topOf(w.a, w.hi).slug)}>{topOf(w.a, w.hi).name}</a>, <span class="nw">{w.a.tries}번 중 {topOf(w.a, w.hi).hits}번</span></small></span><em>AI 답을 넣으면</em><span class="g0"><i set:html={giftImg(w.b.key)} /><b>{w.b.label}</b><small>{topOf(w.b, w.hi).w} <a href={genrankEntityUrl(topOf(w.b, w.hi).slug)}>{topOf(w.b, w.hi).name}</a>, <span class="nw">{w.b.tries}번 중 {topOf(w.b, w.hi).hits}번</span></small></span></div>
+    <p class="muted small">둘 다 {w.who} 고른 단서예요. AI가 같은 답을 더 많이 한 선물이 먼저예요.</p>
+    <p><a href={`/r?demo=1&aud=${w.aud}`}>{w.title} 예시 방 보기</a></p>
   </div>)}
 
-  <h2>혼자라면, 본 모습 두 개를 이어요</h2>
-  <p class="muted">여럿이면 사람마다 하나씩 나누지만, 혼자면 내 단서끼리 만나요. 둘이 만나면 하나씩은 안 나오던 질문이 열려요.</p>
-  <details class="mixfold"><summary>이어서 열리는 답 보기</summary>
+  <h2>혼자 고를 때는 단서 두 개를 함께 고르세요</h2>
+  <p class="muted">단서 두 개를 함께 고르면 하나만 골랐을 때 안 나오던 선물이 나와요.</p>
+  <details class="mixfold"><summary>함께 고른 예시 보기</summary>
   {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
-    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
+    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 이름 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
   </ul>)}
   </details>
 
 
-  <h2>단서 {every.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
-  <p class="muted">AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 매주 한 번씩 4주, 단서마다 24번 물은 GenRank.com 기록({period})이에요. 선물 이름을 누르면 AI마다 한 답을, 브랜드를 누르면 GenRank.com의 그 브랜드 페이지를 볼 수 있어요.</p>
+  <h2>단서 {every.length}가지와 AI 답</h2>
+  <p class="muted">단서마다 GenRank.com 질문이 하나씩 있어요. AI 6곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 매주 한 번씩 4주, 모두 24번 물은 기록이에요.</p>
+  <p class="muted">선물 이름을 누르면 AI별 답이, 브랜드를 누르면 GenRank.com 페이지가 나와요.</p>
   <div id="walls">{AUDS.map((a) => { const walls = GROUPS[a.key].map((gr) => ({ gr, i: gn(gr), list: every.filter((c) => c.group === gr) })).map(({ gr, i, list }) => (
     <details class={`wall g${i}`}><summary><h3>{gr}</h3><span class="wn">{list.length}가지</span><i class="wt">{list.slice(0, 4).map((c) => <Fragment set:html={giftImg(c.key)} />)}</i></summary>
       <ul class={`n${list.length}`}>
@@ -117,13 +117,13 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
             <i class="gp" set:html={giftImg(c.key)} />
             <span class="ct">{c.text}</span>
             <a class="cq" href={`/c/${c.cat}/q/${c.q}`}>{c.label}</a>
-            <span class="brands">{topLine(c).startsWith('공동') ? '공동 1위 ' : '1위 '}<a href={genrankEntityUrl(c.brands[0].slug)}>{c.brands[0].name}</a>{ties(c).length > 1 && ` 외 ${ties(c).length - 1}개`}, {c.tries}번 중 {c.brands[0].hits}번</span>
+            <span class="brands">{topLine(c).startsWith('공동') ? '공동 1위 ' : '1위 '}<a href={genrankEntityUrl(c.brands[0].slug)}>{c.brands[0].name}</a>{ties(c).length > 1 && ` 외 ${ties(c).length - 1}개`}, <span class="nw">{c.tries}번 중 {c.brands[0].hits}번</span></span>
           </li>
         ))}
       </ul>
     </details>
   )); return <details class="wa" data-aud={a.key}><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}</div>
-  <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
+  <p><a href="/c">품목별 AI 추천 브랜드 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData, heads: Object.fromEntries(FACE.map((f) => [f.aud, f.h])) }}>
     // 단서를 누르면 보자기를 다시 싸서, 그 단서 색 조각으로 풀어 보인다
@@ -133,7 +133,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       const i = Number(b.dataset.i), d = tryData[i], $ = (id) => document.getElementById(id);
       document.querySelectorAll('.tc').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       const name = document.createElement('a'); name.textContent = d.name; name.href = d.url;
-      $('tv').textContent = d.label; $('ta').replaceChildren('AI에게 24번 물었더니 ', name, `${d.also}, ${d.hits}번${d.also && '씩'} 나왔어요`);
+      $('tv').textContent = d.label; $('ta').replaceChildren(`AI 답 ${d.also && '공동 '}1위 `, name, `${d.also}, `, Object.assign(document.createElement('span'), { className: 'nw', textContent: `24번 중 ${d.hits}번` }));
       $('hero').classList.add('wrapped');
       window.pbTry.i = i; dispatchEvent(new Event('pb-try'));
     };
@@ -146,9 +146,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     const untie = document.getElementById('untie'), tie = (done) => {
       document.querySelectorAll('.quilt.pre').forEach((e) => { e.hidden = done; });
       document.querySelectorAll('.quilt.post').forEach((e) => { e.hidden = !done; });
-      document.getElementById('qh').textContent = done ? '겹치지 않게 나누면' : '세 사람이 첫 단서대로 샀다면';
-      untie.textContent = done ? '처음으로 되돌리기' : '겹치지 않게 나눠 보기';
-      document.getElementById('qnote').textContent = done ? '셋이 하나씩, 겹침 0개. 보기 편하게 다 펼친 예시예요. 실제 방에서는 각자 자기 선물만 보여요.' : '둘이 같은 선물을 골랐어요. 서로 몰래 골라서 아직 아무도 몰라요.';
+      document.getElementById('qh').textContent = done ? '겹치지 않게 나눈 결과' : '세 사람이 각자 고른 대로 샀다면';
+      untie.textContent = done ? '처음으로 되돌리기' : '겹치지 않게 나누기';
+      document.getElementById('qnote').textContent = done ? '셋을 모두 보여 주는 예시예요. 실제 방에서는 자기 선물만 보여요.' : '둘이 같은 선물을 샀어요.';
     };
     document.querySelector('.qrow').hidden = false; tie(false);
     untie.addEventListener('click', () => tie(untie.textContent !== '처음으로 되돌리기'));
@@ -219,54 +219,55 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .cloth { grid-column: 2; grid-row: 1 / span 4; position: relative; min-height: 500px; } .boj { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .gicon { position: absolute; left: 50%; top: 50%; width: 290px; height: 290px; margin: -152px 0 0 -145px; filter: drop-shadow(0 10px 8px rgba(27, 32, 72, .35)); transition: transform .5s cubic-bezier(.2, .9, .3, 1.3) .75s, opacity .15s .75s; }
   .wrapped .gicon { transform: scale(.3) translateY(30%); opacity: 0; transition: opacity .12s; }
-  .say h1 { margin: 24px 0 10px; } .say .lead { color: var(--ink); font-size: 18px; line-height: 1.5; margin: 0; }
-  .faces { display: flex; margin-top: 18px; } .face { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; } .face + .face { border-left: 0; } .face[aria-pressed='true'] { background: var(--ink); color: #fff; } .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } .tc[hidden], .qbox[hidden], .quilt[hidden], .swap[hidden] { display: none; }
-  .tchips { margin-top: 22px; } .tout { margin: 20px 0 0; } .tout strong { display: block; font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1.15; } .tout p { margin: 2px 0 0; font-size: 16px; }
+  .say h1 { margin: 24px 0 10px; } .say .lead { color: var(--ink); font-size: 17px; line-height: 1.5; margin: 0; }
+  .faces { display: flex; margin-top: 18px; } .face { font: inherit; font-weight: 700; font-size: 17px; min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; } .face + .face { border-left: 0; } .face[aria-pressed='true'] { background: var(--ink); color: #fff; } .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } .tc[hidden], .qbox[hidden], .quilt[hidden], .swap[hidden] { display: none; }
+  .tchips { margin-top: 22px; } .tout { margin: 20px 0 0; } .tout strong { display: block; font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1.15; } .tout p { margin: 2px 0 0; font-size: 17px; }
   .tchips { display: grid; grid-template-columns: 1fr 1fr; } .tc:nth-child(5n) { grid-column: 1 / -1; } .tout a { color: inherit; font-weight: 700; } .patch .a a { color: inherit; }
-  .tc { font: inherit; font-size: 16px; padding: 10px 14px; min-height: 46px; border: 0; background: var(--t); color: var(--ink); cursor: pointer; outline: 1.5px dashed transparent; outline-offset: -5px; }
+  .tc { font: inherit; font-size: 17px; padding: 10px 14px; min-height: 46px; border: 0; background: var(--t); color: var(--ink); cursor: pointer; outline: 1.5px dashed transparent; outline-offset: -5px; }
   .tc[aria-pressed='true'] { background: var(--c); color: var(--on); outline-color: currentColor; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   .cta { justify-self: start; margin: 20px 0 8px; padding: 15px 28px; background: var(--ink); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; border-radius: 4px; }
-  .ctas { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; } .cta2 { font-weight: 700; padding: 12px 0; color: var(--ink); }
+  .ctas { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 16px; } .cta2 { font-weight: 700; padding: 12px 0; color: var(--ink); }
   @media (min-width: 900px) { .cloth + .tout { position: relative; margin-top: -76px; } }
-  @media (min-width: 900px) and (max-height: 900px) { .hero { padding: 0 0 20px; } .faces { margin-top: 8px; } .say h1 { margin: 14px 0 6px; } .tchips { margin-top: 12px; } .tout { margin: 0; } .ask0 { margin: 10px 0 0; } .cloth { min-height: 400px; } .ctas .cta { margin: 10px 0 0; } }
+  @media (min-width: 900px) and (max-height: 900px) { .hero { padding: 0 0 20px; } .faces { margin-top: 8px; } .say h1 { margin: 14px 0 6px; } .tchips { margin-top: 12px; } .tout { margin: 0; } .ask0 { margin: 10px 0 8px; } .cloth { min-height: 400px; } .ctas .cta { margin: 0; } }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; max-width: 760px; } button.alone { font-family: var(--display); font-size: 22px; padding: 14px 24px; border-radius: 4px; border: 2px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; width: 100%; max-width: 360px; } button.alone:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .create { margin: 44px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
-  legend { font-family: var(--display); font-size: 27px; margin-bottom: 12px; padding: 0; }
+  legend { font-family: var(--display); font-size: 28px; margin-bottom: 12px; padding: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { position: relative; } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
   .chip span { display: block; padding: 11px 18px; background: var(--mist); border-radius: 4px; cursor: pointer; font-size: 17px; }
   .chip input:checked + span { background: var(--accent); color: #fff; } .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .chip small { font-size: 14px; opacity: .85; font-variant-numeric: tabular-nums; } .other[hidden] { display: none; }
-  .other { display: block; margin-top: 16px; font-weight: 600; }
-  .other input { font: inherit; font-weight: 400; padding: 10px 2px; border: 0; border-bottom: 2px solid var(--slate); margin-left: 8px; width: 12em; max-width: 60%; background: none; border-radius: 0; } .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
+  .chip small { font-size: 15px; opacity: .85; font-variant-numeric: tabular-nums; } .other[hidden] { display: none; }
+  .other { display: block; margin-top: 20px; font-weight: 700; font-size: 17px; }
+  .other input { font: inherit; font-weight: 400; display: block; padding: 11px 14px; border: 2px solid var(--slate); margin-top: 8px; width: 100%; max-width: 360px; box-sizing: border-box; background: #fff; border-radius: 4px; } .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   button.primary { font-family: var(--display); font-size: 22px; padding: 16px 24px; border-radius: 4px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; } button.primary:disabled { opacity: 0.6; }
   .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; } .err:empty { display: none; } .small { font-size: 15px; margin: 10px 0 0; }
   /* 이어 붙인 세 조각 */
-  .patch.twin { background: #fbdfe6; color: var(--ink); } .patch.lone { background: var(--mist); color: var(--ink); } .tw { background: #a82850; color: #fff; padding: 2px 8px; margin-left: 8px; font-size: 14px; } .quilt.post .patch { animation: untie .45s backwards cubic-bezier(.2, .9, .3, 1.1); } .quilt.post .q1 { animation-delay: .1s; } .quilt.post .q2 { animation-delay: .2s; } @keyframes untie { from { transform: scale(.92) rotate(-2deg); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .quilt.post .patch { animation: none; } }
+  .patch.twin { background: #fbdfe6; color: var(--ink); } .patch.lone { background: var(--mist); color: var(--ink); } .tw { background: #a82850; color: #fff; padding: 2px 8px; margin-left: 8px; font-size: 15px; } .quilt.post .patch { animation: untie .45s backwards cubic-bezier(.2, .9, .3, 1.1); } .quilt.post .q1 { animation-delay: .1s; } .quilt.post .q2 { animation-delay: .2s; } @keyframes untie { from { transform: scale(.92) rotate(-2deg); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .quilt.post .patch { animation: none; } }
   .quilt { display: grid; grid-template-columns: repeat(3, 1fr); text-decoration: none; }
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
-  .patch.q1 { background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi { width: 172px; height: 172px; margin: 14px auto 10px; } .patch .v { font-family: var(--display); font-size: 30px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 14px; margin-top: auto; padding-top: 14px; }
-  .swap { margin: 34px 0 20px; } .swap .st { font-family: var(--display); font-size: 26px; margin: 0 0 10px; } .sr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 760px; } .sr > span { background: var(--c); color: var(--on); padding: 14px 16px; display: grid; grid-template-columns: 104px 1fr; gap: 0 14px; align-items: center; } .sr i { grid-row: 1 / span 2; width: 104px; height: 104px; } .sr b { font-family: var(--display); font-weight: 400; font-size: 24px; align-self: end; } .sr small { font-size: 14px; align-self: start; } .sr a { color: inherit; } .sr em { font-style: normal; font-weight: 700; font-size: 15px; }
-  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; } .mi .gi { width: 168px; height: 168px; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 26px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 14px; }
+  .patch.q1 { background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi { width: 172px; height: 172px; margin: 14px auto 10px; } .patch .v { font-family: var(--display); font-size: 28px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
+  .swap { margin: 34px 0 20px; } .swap .st { font-family: var(--display); font-size: 24px; margin: 0 0 10px; } .sr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 760px; } .sr > span { background: var(--c); color: var(--on); padding: 14px 16px; display: grid; grid-template-columns: 104px 1fr; gap: 0 14px; align-items: center; } .sr i { grid-row: 1 / span 2; width: 104px; height: 104px; } .sr b { font-family: var(--display); font-weight: 400; font-size: 24px; align-self: end; } .sr small { font-size: 15px; align-self: start; } .sr a { color: inherit; } .sr em { font-style: normal; font-weight: 700; font-size: 15px; }
+  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; } .mi .gi { width: 168px; height: 168px; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 24px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
   .steps { list-style: none; padding: 0; margin: 44px 0 0; counter-reset: s; } .steps li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; gap: 0 16px; padding-bottom: 18px; } .steps li::before { content: counter(s); grid-row: 1 / span 2; width: 52px; height: 52px; background: var(--c); color: var(--on); font: 400 26px/52px var(--display); text-align: center; outline: 1.5px dashed currentColor; outline-offset: -5px; }
-  .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .steps span { color: var(--slate); font-size: 16px; }
+  .steps li { align-items: center; } .steps strong { align-self: end; } .steps span { align-self: start; } .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .steps span { color: var(--slate); font-size: 17px; }
   /* 선물 조각 벽: 묶음마다 옅은 천 위에 그림을 크게 이어 붙인다 */
-  .triple { display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; } .triple i { display: flex; } .triple .gi { width: 64px; height: 64px; margin-left: -26px; } .triple .gi:first-child { margin-left: 0; } .triple b { text-wrap: balance; word-break: keep-all; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.25; } .wall { margin: 10px 0 0; } .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); } .wall summary::after { color: inherit; } .wn { white-space: nowrap; } .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 23px; margin: 0; } .wt { display: flex; margin-left: auto; } .wt .gi { width: 56px; height: 56px; } .wall[open] .wt { visibility: hidden; } .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } @media (max-width: 480px) { .wall summary { gap: 8px; padding: 8px 12px; } .wt .gi { width: 40px; height: 40px; } .wt .gi:nth-child(n+4) { display: none; } }
+  .triple { display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; } .triple i { display: flex; } .triple .gi { width: 64px; height: 64px; margin-left: -26px; } .triple .gi:first-child { margin-left: 0; } .triple b { text-wrap: balance; word-break: keep-all; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.25; } .wall { margin: 10px 0 0; } .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); } .wall summary::after { color: inherit; margin-left: 0; padding-left: 0; flex: none; } .wn { white-space: nowrap; } .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0; } .wt { display: flex; margin-left: auto; } .wt .gi { width: 56px; height: 56px; } .wall[open] .wt { visibility: hidden; } .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } @media (max-width: 480px) { .wall summary { gap: 8px; padding: 8px 12px; } .wt .gi { width: 40px; height: 40px; } .wt .gi:nth-child(n+4) { display: none; } }
   #kidage { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; } #agerow label { font-weight: 700; margin-right: 8px; } #agerow .small { display: block; margin-top: 6px; }
   .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
   .wa { margin: 14px 0 0; } .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
   .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); } .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
   @media (min-width: 721px) { .wall .n7 li:nth-child(n+5), .wall .n5 li { grid-column: span 4; } .wall .n5 li:nth-child(n+4) { grid-column: span 6; } }
   .gp { display: block; width: min(100%, 150px); aspect-ratio: 1; margin: 0 auto 8px; }
-  .wall .ct { display: block; font-size: 15px; line-height: 1.4; } .wall .cq { display: inline-block; font-family: var(--display); font-size: 23px; line-height: 1.3; color: var(--ink); } .wall .brands { display: block; font-size: 14px; line-height: 1.5; } .wall .brands a { color: inherit; }
+  .wall .ct { display: block; font-size: 15px; line-height: 1.4; } .wall .cq { display: inline-block; font-family: var(--display); font-size: 22px; line-height: 1.3; color: var(--ink); } .wall .brands { display: block; font-size: 15px; line-height: 1.5; } .wall .brands a { color: inherit; }
+  @media (max-width: 640px) { .wall[open] .wt { display: none; } .wall[open] summary::after { margin-left: auto; } .wt .gi { width: 40px; height: 40px; } }
   .ask0 { margin: 18px 0 -8px; font-weight: 700; font-size: 17px; }
   @media (min-width: 721px) { .say { grid-row: 1; } .tchips { grid-row: 2; } .ctas { grid-row: 3; } .cloth { grid-row: 1 / span 3; } .tout { grid-column: 2; grid-row: 4; margin: 0; text-align: center; } }
   @media (max-width: 720px) {
-    .ask0 { margin: 12px 0 -10px; }
-    .hero { padding: 0 0 26px; } .hin { grid-template-columns: minmax(0, 1fr); } .say h1 { margin: 10px 0 6px; font-size: 37px; } .say .lead { font-size: 16px; }
-    .cloth { grid-column: 1; grid-row: auto; height: 170px; min-height: 0; } .gicon { width: 150px; height: 150px; margin: -80px 0 0 -75px; } .tout { margin: 0; text-align: center; } .tout strong { font-size: 34px; }
+    .ask0 { margin: 20px 0 -8px; }
+    .hero { padding: 0 0 32px; } .hin { grid-template-columns: 136px minmax(0, 1fr); column-gap: 18px; } .say, .tchips, .ctas { grid-column: 1 / -1; min-width: 0; } .say h1 { margin: 20px 0 10px; font-size: 37px; }
+    .cloth { grid-column: 1; grid-row: auto; height: 136px; min-height: 0; margin: 14px 0 0; } .gicon { width: 120px; height: 120px; margin: -64px 0 0 -60px; } .tout { grid-column: 2; align-self: center; margin: 14px 0 0; } .tout strong { font-size: 28px; }
     .tchips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px; scrollbar-width: none; } .tc { flex: none; } .cta { justify-self: stretch; text-align: center; margin: 16px 0 0; }
-    .mixes { grid-template-columns: 1fr; gap: 24px; } .two { grid-template-columns: 1fr; } .two button { max-width: none !important; } .ctas { justify-content: center; } .ctas .cta { flex: 1 1 100%; } 
+    .mixes { grid-template-columns: 1fr; gap: 24px; } .two { grid-template-columns: 1fr; } .two button { max-width: none !important; } .ctas .cta { flex: 1 1 100%; } 
     .sr { grid-template-columns: 1fr; gap: 8px; } .sr em { padding-left: 16px; }
-    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 20px; } .quilt { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 25px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
+    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 20px; } .quilt { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 24px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
   }
 </style>

@@ -24,7 +24,7 @@ describe('gifts', () => {
     expect(fitsBudget(g, 0, 50000)).toBe(true);
     expect(fitsBudget(g, 100000, null)).toBe(true);
     expect(fitsBudget(g, 150000, null)).toBe(false);
-    expect(priceLabel(g)).toBe('대략 5만~10만원');
+    expect(priceLabel(g)).toBe('보통 5만~10만원');
   });
 });
 
@@ -39,7 +39,7 @@ describe('clues', () => {
     for (const c of CLUES) expect(GROUPS[audOf(c.key)]).toContain(c.group);
   });
   it('받는 사람마다 모든 예산에서 맞는 단서가 3개 이상', () => {
-    // 50만 원 넘게는 아이 선물이 게임기뿐이라 더 싼 것도 맡는다
+    // 50만원 넘게는 아이 선물이 게임기뿐이라 더 싼 것도 맡는다
     for (const a of AUDS) for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][]) if (a.key !== 'kid' || hi)
       expect(CLUES.filter((c) => audOf(c.key) === a.key && c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
   });

@@ -190,5 +190,5 @@ export function fitsBudget(g: GiftDef, lo: number, hi: number | null): boolean {
 
 export function priceLabel(g: GiftDef): string {
   const w = (v: number) => (v >= 10000 ? `${v / 10000}만` : `${v}`);
-  return `대략 ${w(g.min)}~${w(g.max)}원`;
+  return `보통 ${w(g.min)}~${w(g.max)}원`;
 }

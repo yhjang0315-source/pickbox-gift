@@ -441,7 +441,7 @@ export const VARIANTS: {
   },
 ];
 
-/** 혼자 쓸 때: 단서 둘이 만나면 열리는 질문. 짝과 문장(why, card)은 pickbox가 골랐고, 답은 GenRank 기록이다. icon은 색 묶음과 그림을 빌리는 단서, pic은 따로 그린 그림. */
+/** 혼자 쓸 때: 단서 둘이 만나면 열리는 질문. 짝과 문장(why, card)은 pickbox가 골랐고, 답은 GenRank.com 기록이다. icon은 색 묶음과 그림을 빌리는 단서, pic은 따로 그린 그림. */
 export interface MixDef {
   key: string;
   /** 질문이 이 날 것이면, 날을 안 정했거나 이 날일 때만 연다 */ occ?: string;
@@ -475,7 +475,7 @@ export const MIXES: MixDef[] = [
     min: 20000,
     max: 80000,
     shop: '과실주',
-    why: '기분 좋은 날의 한 잔을, 이번에는 우리 과일로 빚은 술로 바꿔 드려요.',
+    why: '와인을 좋아하시니, 우리 과일로 빚은 술도 잘 맞아요.',
     ask: '달달한 술이 좋으세요, 새콤한 술이 좋으세요?',
     add: '작은 술잔 두 개',
     card: '우리 과일로 빚은 술이래요. 첫 잔은 같이해요.',
@@ -512,7 +512,7 @@ export const MIXES: MixDef[] = [
     min: 100000,
     max: 500000,
     shop: '호텔 침구',
-    why: '좋은 숙소에서 덮는 바스락한 이불을 집으로 옮겨 드리는 선물이에요.',
+    why: '좋은 숙소에서 덮던 바스락한 이불을 집에서도 쓰실 수 있어요.',
     ask: '숙소 이불 중에 제일 좋았던 데가 어디예요?',
     add: '같은 천의 베갯잇 한 쌍',
     card: '오늘 밤은 여행 온 것처럼 주무세요.',
@@ -533,7 +533,7 @@ export const MIXES: MixDef[] = [
     min: 20000,
     max: 80000,
     shop: '초콜릿',
-    why: '마실 것은 이미 갖추고 계시니, 그 옆에 놓을 것을 드려요.',
+    why: '마실 것은 이미 많으시니, 같이 드실 간식이 좋아요.',
     ask: '초콜릿은 쌉싸름한 게 좋으세요?',
     add: '늘 드시는 차나 커피 한 봉지',
     card: '드시던 잔 옆에 이거 하나 놓아 두세요.',
@@ -571,7 +571,7 @@ export const MIXES: MixDef[] = [
     min: 15000,
     max: 80000,
     shop: '고체 향수',
-    why: '향은 좋아하시는데 병을 들고 다니기는 번거로우니, 가방에 쏙 들어가는 걸로 드려요.',
+    why: '향은 좋아하시는데 병을 들고 다니기는 번거로우니, 가방에 들어가는 작은 걸로 골라요.',
     ask: '향수는 뿌리는 거랑 바르는 거 중에 뭐가 편하세요?',
     add: '작은 손거울',
     card: '나가실 때 가방에 넣어 두세요. 향이 잘 어울리실 것 같아서요.',
@@ -666,7 +666,7 @@ export const MIXES: MixDef[] = [
     min: 50000,
     max: 250000,
     shop: '서큘레이터',
-    why: '더위와 눅눅함을 같이 신경 쓰시면, 방 안의 바람을 돌려 주는 것도 방법이에요.',
+    why: '더위와 눅눅함을 같이 신경 쓰시면, 방 안 공기를 돌려 주는 선풍기가 좋아요.',
     ask: '선풍기 몇 년 쓰셨더라?',
     add: '덮어 둘 선풍기 커버',
     card: '올여름은 좀 더 시원하게 보내세요.',
@@ -686,7 +686,7 @@ export const MIXES: MixDef[] = [
     min: 40000,
     max: 200000,
     shop: '마사지건',
-    why: '한 군데만 되는 마사지기 대신, 여기저기 옮겨 가며 쓰실 수 있는 걸로 드려요.',
+    why: '한 군데만 되는 마사지기보다, 여기저기 옮겨 쓰실 수 있는 게 좋아요.',
     ask: '요즘은 어디가 제일 뻐근하세요?',
     add: '세기를 어디에 맞출지 적은 쪽지',
     card: '손이 안 닿는 데는 저 부르세요.',
@@ -705,7 +705,7 @@ export const MIXES: MixDef[] = [
     min: 10000,
     max: 150000,
     shop: '수면 귀마개',
-    why: '작은 빛에도 깨시면 소리에도 깨실 수 있어요. 잠귀 밝은 사람에게 맞는 걸 찾아봐요.',
+    why: '작은 빛에도 깨시면 소리에도 깨실 수 있어요.',
     ask: '밤에 뭐 때문에 제일 자주 깨세요?',
     add: '침대 옆에 둘 작은 바구니',
     card: '오늘은 아침까지 푹 주무세요.',
@@ -743,7 +743,7 @@ export const MIXES: MixDef[] = [
     min: 60000,
     max: 400000,
     shop: '알러지케어 이불',
-    why: '바닥은 늘 닦으시니, 이번에는 이불에서 나는 먼지를 덜어 드려요.',
+    why: '바닥은 늘 닦으시니, 이번에는 먼지가 덜 나는 이불로 골라요.',
     ask: '이불 털 때 먼지 많이 나요?',
     add: '이불 세탁망 하나',
     card: '이제 이불은 덜 터셔도 돼요.',
@@ -763,7 +763,7 @@ export const MIXES: MixDef[] = [
     min: 20000,
     max: 100000,
     shop: '수건 세트',
-    why: '빨래 냄새까지 챙기시는 분께는, 매일 쓰는 수건을 한꺼번에 새것으로 바꿔 드리는 것도 좋아요.',
+    why: '빨래 냄새까지 챙기시는 분께는, 매일 쓰는 수건을 새것으로 바꿔 드리는 것도 좋아요.',
     ask: '수건은 도톰한 게 좋으세요, 얇은 게 좋으세요?',
     add: '같이 쓰실 비누 하나',
     card: '헌 수건은 걸레로 쓰시고, 이건 꼭 직접 쓰세요.',
@@ -1079,8 +1079,8 @@ export function duelHtml({ duel: x, tries }: ClueView): string {
   const link = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
   const weekly = x.steady ? `AI ${x.ai}곳 중 ${x.steady}곳이 4주 내내 답했어요` : '4주 내내 답한 AI는 없어요';
   if (!x.rival)
-    return `<div class="duel one"><p><b>${link(x.top)}보다 다른 이름을 두 번 이상 더 답한 AI는 없어요.</b> ${weekly}.</p></div>`;
-  return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 이 둘을 견줘 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 이쪽이 더 자주 나왔어요.</span></li></ul></div>`;
+    return `<div class="duel one"><p><b>AI별로 봐도 ${link(x.top)} 답이 가장 많거나, 가장 많은 이름과 한 번 차이예요.</b> ${weekly}.</p></div>`;
+  return `<div class="duel"><p><b>AI마다 자주 답한 이름이 달라요. 둘을 비교해 보세요</b></p><ul><li><strong>${link(x.top)}</strong><span>${tries}번 중 ${x.top.hits}번. ${weekly}.</span></li><li><strong>${link(x.rival)}</strong><span>${tries}번 중 ${x.rival.hits}번. ${x.fans.join(', ')}에서는 더 자주 나왔어요.</span></li></ul></div>`;
 }
 /** Do Hyeon 글꼴에는 한글 2,350자만 있다. 없는 글자(프릳츠의 "릳" 등)가 섞이면 이름 전체를 본문 글꼴로 */
 const KS = new Set(
@@ -1095,9 +1095,9 @@ export const rivalLine = (c: ClueView, { duel: x } = c) =>
   x.rival && [...pickList(c), ...ties(c)].some((b) => b.name === x.rival!.name)
     ? ''
     : x.rival
-      ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.`
+      ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)}도 자주 나왔어요.`
       : c.perAi.filter(([, names]) => names[0]?.[0] === x.top.name).length >= c.perAi.length - 1
-        ? 'AI마다 답이 크게 다르지는 않았어요.'
+        ? 'AI마다 답이 거의 같았어요.'
         : '';
 /** 결과에서 권하는 이름. 답이 갈리면(1위가 3분의 1 이하) 회사가 다른 셋, 공동 1위면 그 이름들, 아니면 하나 */
 export function pickList(c: ClueView) {
@@ -1116,34 +1116,31 @@ export const topFew = (c: ClueView) => ties(c).slice(0, 3);
 /** 덜 흔한 답이 4~5번뿐이면 근거가 얇으니 가장 많이 나온 답을 위에 둔다(solo.ts의 가격 단추 순서도 같다) */
 const rareOrder = (b: ClueBrand, rare: string, top: string) => (b.hits < 6 ? top + rare : rare + top);
 /** 두 이름을 놓은 순서대로 부르고, 덜 흔한 답이 아래면 까닭을 붙인다 */
-const rareLead = (b: ClueBrand, top: string) =>
-  b.hits < 6
-    ? `${top}과 덜 흔한 답이에요. 덜 흔한 답은 ${b.hits}번뿐이라 아래에 뒀어요`
-    : `덜 흔한 답과 ${top}이에요. 마음에 드는 쪽으로 골라요`;
+const rareLead = (b: ClueBrand, top: string) => (b.hits < 6 ? `${top}과 덜 흔한 이름이에요` : `덜 흔한 이름과 ${top}이에요`);
 /** 살 이름 하나와 그 까닭. 배정이 AI 답 없이도 같을 때, AI 답이 실제로 정해 주는 것 */
 export function pickHtml(c: ClueView, rare = false): string {
   if (rare) {
     const li = (b: ClueBrand, t: string) =>
       `<li><small>${t}</small><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
-    return `<div class="pickone many"><span>${rareLead(c.rare[0], '가장 많이 나온 답')}</span><ul>${rareOrder(
+    return `<div class="pickone many"><span>${rareLead(c.rare[0], '가장 많이 나온 이름')}</span><ul>${rareOrder(
       c.rare[0],
-      li(c.rare[0], '덜 흔한 답'),
+      li(c.rare[0], '덜 흔한 이름'),
       topFew(c)
-        .map((b, i, a) => li(b, a.length > 1 ? '공동 1위' : '가장 많이 나온 답'))
+        .map((b, i, a) => li(b, a.length > 1 ? '공동 1위' : '가장 많이 나온 이름'))
         .join(''),
     )}</ul></div>`;
   }
   const x = c.duel,
-    why = `${c.tries}번 중 ${x.top.hits}번, 가장 많이 나온 이름이에요.`;
+    why = `${c.tries}번 중 ${x.top.hits}번 나왔어요.`;
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
   const three = pickList(c),
     top = ties(c);
   // 공동 1위도 하나를 밀지 않는다
   if (three.length > 1)
-    return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : three.at(-1)!.hits >= x.top.hits - 1 ? '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요' : '1위도 많이 모인 답은 아니에요. 함께 견줘 보세요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, ${x.top.hits < c.tries / 3 && b.most && b.most[1] > b.hits / 2 ? `그중 ${b.most[1]}번이 ${b.most[0]}` : `AI ${b.n}곳`}</li>`).join('')}</ul></div>`;
-  return `<div class="pickone"><span>${x.top.hits < c.tries / 2 ? 'AI 답이 한곳에 모이지는 않았지만, 가장 많이 나온 이름은' : 'AI 답으로 하나만 꼽으면'}</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
+    return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 하나를 골라 주세요` : three.at(-1)!.hits >= x.top.hits - 1 ? '횟수가 한 번 차이예요. 하나를 골라 주세요' : 'AI마다 답이 조금 달라요. 비교해 보세요') : 'AI마다 답이 달라요. 이 중에서 골라 주세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, ${x.top.hits < c.tries / 3 && b.most && b.most[1] > b.hits / 2 ? `그중 ${b.most[1]}번이 ${b.most[0]}` : `AI ${b.n}곳`}</li>`).join('')}</ul></div>`;
+  return `<div class="pickone"><span>${x.top.hits < c.tries / 2 ? 'AI마다 답이 조금 다르지만, 가장 많이 나온 이름' : 'AI가 가장 많이 답한 이름'}</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
-/** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만 원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */
+/** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */
 export const LUXE = new Set([
   '티파니',
   '까르띠에',
@@ -1183,10 +1180,10 @@ export const LUXE = new Set([
   '브레빌 바리스타 익스프레스',
   'Breville Barista Express Impress',
 ]);
-/** 향초, 핸드크림, 인형에서 값이 높은 편으로 본 이름. 예산 상한이 5만 원 이하일 때만 뺀다 */
+/** 향초, 핸드크림, 인형에서 값이 높은 편으로 본 이름. 예산 상한이 5만원 이하일 때만 뺀다 */
 export const DEAR = new Set(['딥티크', '조말론', '바이레도', 'Byredo', '르 라보', '르라보', '커들앤카인드']);
 const DEAR_UNDER = 50000;
-/** 장난감, 와인잔, 냄비, 의자, 향수에서 값이 더 높은 편으로 본 이름. 예산 상한이 10만 원 이하일 때 뺀다 */
+/** 장난감, 와인잔, 냄비, 의자, 향수에서 값이 더 높은 편으로 본 이름. 예산 상한이 10만원 이하일 때 뺀다 */
 export const HIGH = new Set([
   '그림스',
   '그림스 빅레인보우',
@@ -1224,12 +1221,12 @@ export function splitLine(c: ClueView, out: string[] = []): string {
     all = c.perAi.length,
     rest = all - rows.slice(0, 3).reduce((s, r) => s + r[1].length, 0);
   if (!rows.length) return '';
-  const lead = out.length ? '예산에 맞는 이름 가운데 AI마다 가장 자주 답한 것은' : 'AI마다 가장 자주 답한 이름은';
+  const lead = out.length ? '예산에 맞는 이름 중 AI별 1위:' : 'AI별 1위:';
   if (rows[0][1].length === all) return `${lead} ${all}곳 모두 <b>${escHtml(rows[0][0])}</b>.`;
   return `${lead} ${rows
     .slice(0, 3)
     .map(([n, ai]) => `<b>${escHtml(n)}</b> ${ai.length}곳${ai.length === 1 ? `(${ai[0]})` : ''}`)
-    .join(', ')}.${rest > 0 ? ` 나머지 ${rest}곳은 다른 답이었어요.` : ''}`;
+    .join(', ')}.${rest > 0 ? ` 나머지 ${rest}곳은 다른 이름이에요.` : ''}`;
 }
 /** AI 한 곳에만 물었다면 권한 이름과 다른 답을 먼저 들었을 AI 수. 그 AI에서 권한 이름이 가장 잦은 답과 같은 횟수면 같은 답으로 본다 */
 export function soloAsk(c: ClueView, picks: string[], out: string[] = []): { ai: number; other: number; who: string[] } {
@@ -1257,7 +1254,7 @@ export function lowPick(c: ClueView) {
       three = rest.filter((b) => b.hits * 2 >= rest[0].hits).slice(0, 3); // 첫 이름의 절반도 안 나온 이름은 나란히 권하지 않는다
     if (!three.length || !shown.some(dear)) return [];
     // 비싼 이름을 빼도 예산 안에 덜 흔한 답이 남아 있으면 그대로 보인다
-    // 맥켈란 12년은 10만 원 안에서 사기 어려워 보여 덜 흔한 답으로 앞세우지 않는다
+    // 맥켈란 12년은 10만원 안에서 사기 어려워 보여 덜 흔한 답으로 앞세우지 않는다
     const rare = c.rare.filter(
         (b) =>
           !dear(b) &&
@@ -1280,7 +1277,7 @@ export function lowPick(c: ClueView) {
         least: three.at(-1)!.hits,
         rare,
         rareHtml: rare.length
-          ? `<div class="pickone many"><span>예산에 맞춰 ${cut}처럼 값이 높은 편인 이름은 뺐어요. ${rareLead(rare[0], '가장 많이 나온 답')}</span><ul>${rareOrder(rare[0], li(rare[0]).replace('<li>', '<li><small>덜 흔한 답</small>'), li(three[0]).replace('<li>', '<li><small>예산에 맞는 이름 중 가장 많이 나온 답</small>'))}</ul></div>`
+          ? `<div class="pickone many"><span>${cut}처럼 비싼 이름은 뺐어요. ${rareLead(rare[0], '가장 많이 나온 이름')}</span><ul>${rareOrder(rare[0], li(rare[0]).replace('<li>', '<li><small>덜 흔한 이름</small>'), li(three[0]).replace('<li>', '<li><small>예산 안에서 가장 많이 나온 이름</small>'))}</ul></div>`
           : '',
         solo: soloAsk(
           c,
@@ -1295,7 +1292,7 @@ export function lowPick(c: ClueView) {
               .reduce((s, b) => s + b.hits, 0) / 4,
           ) - splitCut(three[0].hits, c.tries),
         split: splitLine(c, outAll),
-        html: `<div class="pickone many"><span>예산에 맞춰 ${cut}처럼 값이 높은 편인 이름은 빼고 골랐어요${three[0].hits * 2 < c.tries ? `. 남은 이름은 ${clearOf(three[0].hits / c.tries, three[0].n)}` : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
+        html: `<div class="pickone many"><span>${cut}처럼 비싼 이름은 뺐어요${three[0].hits * 2 < c.tries ? `. 남은 이름은 ${clearOf(three[0].hits / c.tries, three[0].n)}` : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
       },
     ];
   });
@@ -1334,14 +1331,14 @@ export const shopWord = (c: ClueDef) => SHOP[c.key] ?? c.label;
 /** AI 답이 얼마나 모였는지: 1위가 24번 중 절반 이상이면 또렷, 3분의 1 미만이면 갈림 */
 export const clearOf = (h: number, ais = 6) => {
   // 여섯 곳 가운데 절반만 꼽은 이름은 횟수가 많아도 또렷하다고 하지 않는다
-  if (ais <= 3 && h >= 1 / 2) return 'AI 답이 어느 정도 모여요';
+  if (ais <= 3 && h >= 1 / 2) return 'AI 답이 조금 비슷해요';
   return h >= 3 / 4
-    ? 'AI 답이 아주 또렷해요'
+    ? 'AI 답이 거의 같아요'
     : h >= 1 / 2
-      ? 'AI 답이 또렷한 편이에요'
+      ? 'AI 답이 비슷한 편이에요'
       : h < 1 / 3
-        ? 'AI 답이 갈려요'
-        : 'AI 답이 어느 정도 모여요';
+        ? 'AI마다 답이 달라요'
+        : 'AI 답이 조금 비슷해요';
 };
 export const clarity = (c: ClueView) => clearOf(c.brands[0].hits / c.tries, c.brands[0].n);
 /** 가장 많이 나온 이름. 횟수가 같으면 1위라고 하지 않고 모두 함께 적는다 */

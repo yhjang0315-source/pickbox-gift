@@ -17,26 +17,26 @@ const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: 
 const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueScore(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, duel: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, rare: undefined, rareHtml: undefined })) ?? null, split: splitLine(c), solo: soloAsk(c, pickList(c).map((b) => b.name)), perAi: undefined, picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
 const BUDGETS = [
-  { label: '3만 원 이하', lo: 0, hi: 30000 },
-  { label: '3~5만 원', lo: 30000, hi: 50000 },
-  { label: '5~10만 원', lo: 50000, hi: 100000 },
-  { label: '10~20만 원', lo: 100000, hi: 200000 },
-  { label: '20~50만 원', lo: 200000, hi: 500000 },
-  { label: '50만 원 이상', lo: 500000, hi: null },
+  { label: '3만원 이하', lo: 0, hi: 30000 },
+  { label: '3~5만원', lo: 30000, hi: 50000 },
+  { label: '5~10만원', lo: 50000, hi: 100000 },
+  { label: '10~20만원', lo: 100000, hi: 200000 },
+  { label: '20~50만원', lo: 200000, hi: 500000 },
+  { label: '50만원 이상', lo: 500000, hi: null },
 ];
 ---
-<Base title="선물방" period={period} description="함께 준비하는 사람끼리 선물이 겹치지 않게 각자 몰래 고르는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
+<Base title="선물방" period={period} description="함께 준비하는 사람끼리 선물이 겹치지 않게 나누는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
   <div id="loading" class="muted">방을 여는 중…</div>
 
   <section id="gone" hidden>
     <h1>방을 찾을 수 없어요</h1>
-    <p class="lead">링크가 잘렸거나, 보관 기간이 지나 지워졌거나, 만든 사람이 지운 방이에요.</p>
+    <p class="lead">링크가 잘렸거나 이미 지워진 방이에요.</p>
     <p><a href="/" class="btn primary">새 선물방 만들기</a></p>
   </section>
 
   <section id="neterr" hidden>
-    <h1>연결이 잠깐 불안정해요</h1>
-    <p class="lead">방은 그대로 있어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>
+    <h1>인터넷에 연결하지 못했어요</h1>
+    <p class="lead">방은 그대로 있어요. 인터넷 연결을 확인하고 다시 열어 주세요.</p>
     <p><button type="button" class="btn primary" onclick="location.reload()">다시 열기</button></p>
   </section>
 
@@ -47,22 +47,22 @@ const BUDGETS = [
     <noscript><p>선물방은 자바스크립트가 있어야 열려요. 브라우저 설정에서 켜고 다시 열어 주세요.</p></noscript>
     <div id="ownsteps" class="ownsteps" hidden></div>
     <div id="demobar" class="notice" hidden>
-      <p><strong>세 사람의 화면을 바꿔 가며 보세요.</strong> 사람은 꾸며 냈지만, 나눈 결과와 AI 답은 실제예요. 진짜 방에서는 자기 화면만 보여요.</p>
+      <p><strong>예시 방이에요.</strong> 이름을 누르면 그 사람의 화면이 나와요. 사람은 가상이고, 나눈 결과와 AI 답은 실제예요.</p>
       <div id="demowho" class="demowho" role="group" aria-label="누구의 화면을 볼까요?"></div>
       <p class="small demoo"><span id="demoother"></span> <a href="/">선물방 만들기</a></p>
     </div>
 
     <!-- 방 만든 사람(방장): 처음 한 번 저장 안내, 나눈 뒤 알리기, 메뉴 -->
     <div id="ownernew" class="notice" hidden>
-      <p><strong>방장 링크를 저장해 주세요.</strong> 나중에 "지금 나누기"를 누를 때 필요해요. 나만 보관하고 다른 사람에게는 보내지 마세요.</p>
+      <p><strong>방장 링크를 저장해 주세요.</strong> 나중에 선물을 나눌 때 필요해요. 다른 사람에게는 보내지 마세요.</p>
       <button type="button" id="ownsave">방장 링크 복사</button>
     </div>
     <p id="savemsg" class="muted small" role="status"></p>
     <div id="donewrap" class="panel share" hidden>
-      <p><strong>다 나눴어요. 초대한 사람들에게 알려 주세요.</strong></p>
+      <p><strong>초대한 사람들에게 알려 주세요.</strong></p>
       <div class="row"><button type="button" id="notify" class="primary">초대한 사람에게 알리기</button><button type="button" id="end">방 파하기</button></div>
       <p id="notifymsg" class="muted small" role="status"></p>
-      <p id="endhint" class="muted small">모두 자기 담당을 확인했으면 방을 파해 주세요. 고른 내용과 결과가 바로 지워져요.</p>
+      <p id="endhint" class="muted small">모두 확인했으면 방을 파해 주세요. 고른 내용과 결과가 바로 지워져요.</p>
     </div>
     <div id="ownerbox" class="panel owner" hidden>
       <h2>방 만든 사람(방장) 메뉴</h2>
@@ -70,14 +70,14 @@ const BUDGETS = [
         <p id="who" class="who"></p>
         <div class="row expect" id="expectrow"><label for="expected">고를 사람 수</label>
           <select id="expected"><option value="">정하지 않음</option>{[2,3,4,5,6,7,8,9,10,11,12].map((n) => <option value={n}>{n}명</option>)}</select>
-          <span class="muted small">정해 두면 "4명 중 3명 골랐어요"처럼 보여요.</span></div>
-        <p class="muted">한 사람에 하나씩 겹치지 않게 나눠요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
-        <details class="fd"><summary>어떻게 나누나요?</summary><p class="small">각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 나눠요. 여럿이 눌렀어도 AI 답이 많이 갈린 선물은 뒤로 밀려 빠질 수 있어요.</p></details>
+          <span class="muted small">정하면 "4명 중 3명이 골랐어요"처럼 보여요.</span></div>
+        <p class="muted">나눈 뒤에는 새로 참여할 수 없어요.</p>
+        <details class="fd"><summary>어떻게 나누나요?</summary><p class="small">예산 안에서, 각자 먼저 고른 단서와 여러 명이 고른 단서부터 나눠요. AI마다 답이 많이 다른 선물은 빠질 수 있어요. <a href="/about">자세히 보기</a></p></details>
         <div class="row" id="assignrow"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
       </div>
       <p id="assignhint" class="muted"></p>
       <details class="fd" id="ownmore"><summary>방장 링크 복사, 방 파하기</summary>
-        <p class="small">방장 링크 하나면 방장 메뉴와 내 기록이 모두 열려요.</p><div class="row" id="ownrow"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
+        <p class="small">방장 링크로 방장 메뉴와 내 기록을 모두 볼 수 있어요.</p><div class="row" id="ownrow"><button type="button" id="ownlink">방장 링크 복사(나만 보관)</button></div>
         <p class="row"><button type="button" id="del" class="danger">방 파하기(모두 지우기)</button></p>
       </details>
       <p id="ownermsg" class="err" role="alert"></p>
@@ -88,8 +88,8 @@ const BUDGETS = [
       <div id="invbox" hidden>
         <h2>함께할 사람 초대하기</h2>
         <details id="invmore" open><summary>더 초대하기</summary>
-        <p class="muted small">단톡방을 만들지 않아도 돼요. 이름을 적으면 이름마다 한 사람만 쓸 수 있는 초대장이 생기고, 초대받은 사람만 이 방에 들어와요. 받을 사람은 초대하지 마세요.</p>
-        <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select><span>먼저 고르면 초대받은 사람 화면에서 그 무렵 모습이 맨 위에 나오고, 나이대가 먼 모습은 순서가 뒤로 가요.</span></p>
+        <p class="muted small">이름마다 초대장이 하나씩 만들어져요. 초대받은 사람만 방에 들어올 수 있어요. 선물 받을 사람은 빼고 초대하세요.</p>
+        <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select><span>고르면 초대받은 사람 화면에도 나이대에 맞는 단서가 먼저 나와요.</span></p>
         <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="90" placeholder="이름 (여럿이면 쉼표로: 민지, 수현)" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
         </details>
         <ul id="invlist" class="invlist"></ul>
@@ -98,30 +98,30 @@ const BUDGETS = [
       <div id="linkshare">
       <p><strong>함께 준비할 사람만 골라 초대하세요.</strong></p>
       <div class="row"><button type="button" id="share" class="primary">사람 골라 초대하기</button><button type="button" id="copy">링크 복사</button></div>
-      <p class="muted small">휴대폰에서는 카카오톡을 누른 다음 보낼 사람을 골라 보내면 돼요. 단톡방이 없어도 되고, 받을 사람은 빼고 고르세요.</p>
+      <p class="muted small">휴대폰에서는 카카오톡에서 보낼 사람을 고르면 돼요. 선물 받을 사람은 빼 주세요.</p>
       <input id="linkbox" class="linkbox" readonly hidden aria-label="복사할 링크" />
       <p id="sharemsg" class="muted small" role="status"></p>
       </div>
     </div>
 
     <div id="uninvited" class="panel" hidden>
-      <div id="noinv"><h2>초대받은 사람만 들어올 수 있어요</h2><p>방장에게 내 이름으로 된 초대장을 부탁해 주세요. 받은 링크가 중간에 잘렸다면 전체를 다시 눌러 주세요.</p></div>
-      <div id="usedinv" hidden><h2>이미 쓴 초대장이에요</h2><p>초대장 하나로 한 사람만 들어올 수 있어요. 내가 쓴 거라면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열어 주세요.</p></div>
+      <div id="noinv"><h2>초대받은 사람만 들어올 수 있어요</h2><p>방장에게 초대장을 달라고 해 주세요. 초대장을 받았다면 링크가 잘리지 않았는지 확인해 주세요.</p></div>
+      <div id="usedinv" hidden><h2>이미 쓴 초대장이에요</h2><p>초대장은 한 사람만 쓸 수 있어요. 내가 쓴 초대장이면 처음 고른 브라우저나 "내 기록 링크"로 열어 주세요.</p></div>
     </div>
 
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
       <ol class="prog" aria-label="진행 단계"><li data-p="1">이름</li><li data-p="2">예산</li><li data-p="3">단서</li></ol>
       <div class="step" data-step="1">
-        <label for="nick" class="q">서로 알아볼 이름을 적어 주세요</label>
+        <label for="nick" class="q">이름이나 별명을 적어 주세요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
-        <p class="muted">뭘 고를지 고민하지 않아도 돼요. 요즘 보고 느낀 것만 눌러 주세요. 누가 무엇을 눌렀는지와 맡은 선물은 서로 안 보여요. 내가 누른 단서를 다른 사람이 맡으면, 그 단서만 이름 없이 그 사람에게 보여요.</p>
-        <details class="fd"><summary>다른 사람에게는 뭐가 보이나요?</summary><p class="small muted">내 이름과 샀는지만 보여요. 넷 이상인 방에서는 나눈 뒤에 같은 단서를 몇 명이 눌렀는지가 그 단서를 누른 사람에게 보여요. 둘이서만 나누면 서로 짐작할 수 있어요.</p></details>
+        <p class="muted">받는 분에게 맞는 단서만 고르면 돼요. 내가 고른 단서와 맡은 선물은 다른 사람에게 안 보여요. 내 단서를 다른 사람이 맡으면, 그 단서만 이름 없이 보여요.</p>
+        <details class="fd"><summary>다른 사람에게는 뭐가 보이나요?</summary><p class="small muted">내 이름과 샀는지만 보여요. 네 명 이상인 방에서는 같은 단서를 몇 명이 골랐는지도 나와요. 둘이서 나누면 서로 짐작할 수 있어요.</p></details>
       </div>
 
       <fieldset class="step" data-step="2" hidden>
-        <legend class="q" tabindex="-1">이번 선물에 얼마까지 쓸 수 있어요?</legend>
-        <p class="muted small">다음에 단서를 고를 때 예산을 넘는 것은 표시해 드려요. 누른 사람 모두에게 비싼 단서는 예산이 맞는 다른 사람에게 넘어갈 수 있어요.</p>
+        <legend class="q" tabindex="-1">예산은 얼마예요?</legend>
+        <p class="muted small">예산을 넘는 단서는 다음 화면에서 표시해 줘요.</p>
         <div class="chips">
           {BUDGETS.map((b, i) => (
             <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
@@ -130,9 +130,9 @@ const BUDGETS = [
       </fieldset>
 
       <fieldset class="step" data-step="3" hidden>
-        <legend class="q" tabindex="-1"><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
-        <p class="muted small">마음 쓰이는 순서로 3개에서 5개. 다시 누르면 빠져요.</p>
-        <p class="small" id="overnote" hidden><span class="ovk" aria-hidden="true"></span> 테두리만 있는 단서는 내 예산보다 비싼 선물이에요.</p>
+        <legend class="q" tabindex="-1"><span><span id="whom">부모님</span>에게 맞는 단서를 골라 주세요</span></legend>
+        <p class="muted small">중요한 순서로 3~5개. 다시 누르면 빠져요.</p>
+        <p class="small" id="overnote" hidden><span class="ovk" aria-hidden="true"></span> 테두리만 있는 단서는 예산보다 비싼 선물이에요.</p>
         <p class="small" id="agehint" hidden></p>
         <nav class="tabs" aria-label="단서 묶음">{AUDS.flatMap((a) => GROUPS[a.key].map((gr, i) => <a href={`#cg${ALL_GROUPS.indexOf(gr)}`} class={`g${i}`} data-aud={a.key} data-t={ALL_GROUPS.indexOf(gr)} hidden={a.key !== 'parents'}>{gr}<b></b></a>))}</nav>
         {ALL_GROUPS.map((gr, i) => (
@@ -150,12 +150,12 @@ const BUDGETS = [
       </fieldset>
 
 
-      <p class="consent small" data-step="3" hidden>이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
+      <p class="consent small" data-step="3" hidden>이름, 예산, 고른 단서는 선물을 나눌 때만 쓰고 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워요. 저장하면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
       <div class="bar" id="bar">
         <p id="err" class="err" role="alert"></p>
         <div class="tray" id="tray" aria-hidden="true"></div>
         <p class="order" id="order" aria-live="polite"></p>
-        <p class="muted small" id="agewarn" role="status" hidden>나이대가 먼 모습이 섞였어요.</p>
+        <p class="muted small" id="agewarn" role="status" hidden>나이대가 먼 단서가 섞였어요.</p>
         <div class="row"><button type="button" id="back" class="ghost" hidden>이전</button><button type="submit" class="primary big" id="go">다음</button><button type="button" id="cancel" class="ghost" hidden>고치기 취소</button></div>
       </div>
     </form>
@@ -168,7 +168,7 @@ const BUDGETS = [
 
 
     <div id="keepbox" class="keep" hidden>
-      <p><strong>내 기록 링크를 나에게 보내 두세요.</strong> 이 링크가 없으면 다른 브라우저에서는 내 담당을 볼 수 없어요.</p><button type="button" id="mylink">내 기록 링크 복사</button>
+      <p><strong>내 기록 링크를 저장해 두세요.</strong> 다른 브라우저에서 내 담당을 볼 때 필요해요.</p><button type="button" id="mylink">내 기록 링크 복사</button>
     </div>
   </section>
 

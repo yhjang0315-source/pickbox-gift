@@ -19,21 +19,21 @@ const parts = [
 const period = weekRange(cats[0].window.from_week, cats[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '선물 품목별 AI 추천 브랜드', url: new URL('/c', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="선물 품목별 AI 추천 브랜드" description={`영양제와 안마기부터 휴지, 그릇, 장난감까지 선물 품목 ${count}가지마다 여러 AI가 함께 꼽은 브랜드를 모았습니다. 품목마다 AI별로 어떤 답을 했는지도 볼 수 있어요.`} period={period} jsonLd={jsonLd} ogImage="/og/items.png">
-  <h1>본 모습으로 찾는 선물 품목 {count}가지</h1>
-  <p class="lead">품목마다 어떤 모습일 때 어울리는지 먼저 적었어요. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
+<Base title="선물 품목별 AI 추천 브랜드" description={`영양제와 안마기부터 휴지, 그릇, 장난감까지 선물 품목 ${count}가지마다 여러 AI가 함께 꼽은 브랜드를 모았어요. AI별 답도 볼 수 있어요.`} period={period} jsonLd={jsonLd} ogImage="/og/items.png">
+  <h1>선물 품목 {count}가지와 AI 추천 브랜드</h1>
+  <p class="lead">AI 6곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 4주 동안 같은 질문을 물어, 함께 꼽은 브랜드를 모았어요.</p>
   <nav class="jump" aria-label="품목 묶음 바로가기">{parts.map((p, i) => <a href={`#part${i}`}>{p.name} <small>{p.rows.length}</small></a>)}</nav>
   {parts.map((p, i) => <><h2 id={`part${i}`}>{p.name}</h2>
   <ul class="glist">
     {p.rows.map(({ g, seen }) => (
       <li>
         <a class="gname" href={`/c/${g.key}`}><i set:html={giftImg(catGift(g.key))} />{seen.length > 0 && <span class="saw">{seen.map((c) => <span>“{c.text}”</span>)}</span>}<strong>{g.label}</strong></a>
-        <span class="tops">{g.top.length ? <>{g.top.map((b, i) => <>{i > 0 && ' '}<span class="tb"><a href={genrankEntityUrl(b.slug)}>{b.name}</a>{i < g.top.length - 1 && ','}</span></>)}</> : 'AI 절반 이상이 꼽은 브랜드가 없어요. 답이 갈리는 품목이에요.'}</span>
-        <span class="muted small">{priceLabel(g)}. <a href={genrankCategoryUrl(g.key)}>GenRank 순위</a></span>
+        <span class="tops">{g.top.length ? <>{g.top.map((b, i) => <>{i > 0 && ' '}<span class="tb"><a href={genrankEntityUrl(b.slug)}>{b.name}</a>{i < g.top.length - 1 && ','}</span></>)}</> : 'AI 절반 이상이 꼽은 브랜드가 없어요.'}</span>
+        <span class="muted small">{priceLabel(g)}. <a href={genrankCategoryUrl(g.key)}>GenRank.com 순위</a></span>
       </li>
     ))}
   </ul></>)}
-  <p>품목을 못 정했다면 <a href="/">각자 눈치챈 단서로 선물방 만들기</a></p>
+  <p>품목을 못 정했다면 <a href="/">선물방 만들기</a></p>
 </Base>
 <style>
   .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; } .jump a { padding: 11px 16px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; } .jump small { font-weight: 400; }
