@@ -491,6 +491,10 @@ details.src li {
   outline: 1.5px dashed currentColor;
   outline-offset: -8px;
 }
+/* 마지막 하나가 남으면 줄을 채운다 */
+.cpatch li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .cpatch i {
   width: 132px;
   height: 132px;

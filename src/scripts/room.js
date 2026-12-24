@@ -505,7 +505,22 @@ function alsoWhy(rank, said) {
             (said.includes('앞에 누른 것은') || said.includes('더 먼저 누른 것도') ? '' : '모두의 선물을 한꺼번에 따지면서')
         : '',
     other = clearOther(true); // 비싸서 빠진 것은 앞 문장에서 말했으니 되풀이하지 않는다
-  return `${late ? ` ${moved() ? '함께' : '가장 먼저'} 누른 “${esc(textOf(first))}”는 ${late} 뒤로 갔어요.` : ''}${other}`;
+  // 먼저 누른 가벼운 선물이 여럿 밀렸으면 그 까닭을 접힌 칸 밖에서도 말한다
+  const small = me.ranking
+      .slice(0, rank)
+      .filter(
+        (k) => byKey[k] && k !== first && byKey[k].max <= me.lo && byKey[me.pick].max > me.lo && !said.includes(esc(textOf(k))),
+      ),
+    // 답이 갈려 뒤로 밀린 단서는 아무도 안 맡을 수 있다. 남이 맡았다고 여기지 않게 한다
+    split = me.ranking.slice(0, rank).find((k) => byKey[k] && !tooDear(k) && rowHits(k) < 8);
+  const more =
+    (small.length ? ` ${small.map((k) => `“${esc(textOf(k))}”`).join(', ')} 쪽은 내 예산보다 가벼운 선물이에요.` : '') +
+    (split
+      ? said.includes(esc(labelOf(split)))
+        ? ' 답이 갈린 단서는 아무도 안 맡을 수도 있어요.' // 앞 문장에서 횟수를 이미 말했다
+        : ` “${esc(textOf(split))}” 쪽은 AI 답이 갈려서(1위 24번 중 ${rowHits(split)}번) 점수가 낮아요. 이런 단서는 아무도 안 맡을 수도 있어요.`
+      : '');
+  return `${late ? ` ${moved() ? '함께' : '가장 먼저'} 누른 “${esc(textOf(first))}”는 ${late} 뒤로 갔어요.` : ''}${other}${more}`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost, same) {
@@ -1360,6 +1375,8 @@ $('invform').addEventListener('submit', async (e) => {
     try {
       await rpc('pb_invite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_name: name });
       made.push(name);
+      if (!invites) $('invlist').textContent = '';
+      $('invlist').insertAdjacentHTML('beforeend', `<li class="muted"><strong>${esc(name)}</strong> 초대장을 만들었어요</li>`); // 여러 장이면 되는 대로 보인다
     } catch (err) {
       const m = err.message || '';
       failed.push(
