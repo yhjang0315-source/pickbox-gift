@@ -467,7 +467,7 @@ function clearOther() {
   if (!k) return '';
   const why =
     me.hi && byKey[k].min >= me.hi ? ' 다만 내 예산보다 비싸요.' : byKey[k].max <= me.lo ? ' 다만 내 예산보다 가벼워요.' : '';
-  return ` AI 답은 함께 누른 ${esc(labelOf(k))} 쪽이 더 모였어요(1위 24번 중 ${topHits(byKey[k])}번, 이 선물은 ${topHits(g)}번).${why}`;
+  return ` AI 답은 함께 누른 ${esc(labelOf(k))} 쪽이 더 모였어요(${lowOf(byKey[k]) || lowOf(g) ? '예산에 맞는 ' : ''}1위 24번 중 ${topHits(byKey[k])}번, 이 선물은 ${topHits(g)}번).${why}`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
@@ -482,7 +482,10 @@ function whyText(rank, n, cnt, lost) {
     if (me.plain && me.plain !== me.pick && mine.includes(me.plain))
       return `<span class="aibadge">AI 답으로 바뀌었어요</span> AI 답이 없었다면 내가 누른 ${q(me.plain)}로 정했을 거예요. AI 답까지 넣어 모두의 선물을 다시 나누니, 다른 사람이 눈치챈 이 선물이 나에게 왔어요.${topHits(g) > topHits(byKey[me.plain]) ? ` AI 답 1위도 ${esc(josa(labelOf(me.plain), '은', '는'))} ${topHits(byKey[me.plain])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번이라 이쪽에 더 모였어요.` : ''}`;
     if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
-    if (lost) return '내가 누른 단서는 겹치거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.';
+    if (lost)
+      return mine.some((k) => dear(k) || light(k))
+        ? '내가 누른 단서는 겹치거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.'
+        : '내가 누른 단서로는 겹치거나 비슷한 선물이 둘 생겨서 다른 사람이 눈치챈 걸 맡았어요.';
     if (free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
     if (free.every((k) => fitOf(k) > 0)) return `내가 누른 단서는 ${month()}월에 철이 지나서, 다른 사람이 눈치챈 걸 맡았어요.`;
     const costly = mine.filter(dear).length;
@@ -510,7 +513,7 @@ function whyText(rank, n, cnt, lost) {
   const was = turned && mine.includes(me.plain) ? me.plain : null;
   const clearer =
     was && !own && topHits(g) > topHits(byKey[was])
-      ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
+      ? ` 24번 물었을 때 ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
     return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ' 모두의 선물이 겹치지 않게 맞추느라 앞에 누른 것은 이번에 뒤로 미뤘어요.'}`;
@@ -610,7 +613,7 @@ function aiDid() {
   // 배정이 안 바뀌었어도 내 단서끼리 AI 답이 얼마나 달랐는지는 접지 않고 한 줄로 보여 준다
   const lineUp =
     same && !best && mine.length > 1 && mine.includes(me.pick) && !clearOther()
-      ? `누른 단서의 1위는 24번 중 ${mine.map((k) => `${esc(labelOf(k))} ${hits(k)}번`).join(', ')}이었어요. `
+      ? `누른 단서의 ${mine.some((k) => lowOf(byKey[k])) ? '내 예산에 맞는 ' : ''}1위는 24번 중 ${mine.map((k) => `${esc(labelOf(k))} ${hits(k)}번`).join(', ')}이었어요. `
       : '';
   // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
   const alone =
@@ -663,7 +666,7 @@ async function family() {
         ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
         : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
       : effect === 0
-        ? '나누기는 AI 답을 빼도 같았어요.'
+        ? '누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.'
         : '';
   return `<p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
@@ -760,7 +763,7 @@ async function showMine() {
   if (me.status === 'open') {
     const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
-      <h2>${ready ? '초대한 사람은 모두 골랐어요' : '나누기를 기다리는 중이에요'}</h2>
+      <h2>${ready ? '이제 나누기만 남았어요' : '나누기를 기다리는 중이에요'}</h2>
       <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서 보려면 방장 메뉴의 “방장 링크 복사”를 먼저 해 두세요.' : '초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 노란 상자의 “내 기록 링크 복사”를 먼저 해 두세요.'}</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;

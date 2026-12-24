@@ -674,7 +674,6 @@ export const MORE_MIXES: (MixDef & { tip: string })[] = [
     key: 'fm-kombucha',
     icon: 'f-tumbler',
     pairs: [
-      ['f-tumbler', 'f-hand'],
       ['f-tumbler', 'f-read'],
       ['f-tumbler', 'f-choco'],
     ],

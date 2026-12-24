@@ -1259,7 +1259,9 @@ export function lowPick(c: ClueView) {
         html: `<div class="pickone many"><span>예산에 맞춰 ${out
           .slice(0, 3)
           .map((b) => escHtml(b.name))
-          .join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>`,
+          .join(
+            ', ',
+          )}처럼 값이 높은 편인 이름은 빼고 골랐어요${three[0].hits * 2 < c.tries ? '. 남은 이름끼리는 AI 답이 갈리는 편이에요' : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
       },
     ];
   });
