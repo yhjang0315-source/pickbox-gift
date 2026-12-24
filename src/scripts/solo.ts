@@ -260,7 +260,7 @@ function paint() {
   document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />겹쳐 보세요' : '본 모습을<br />눌러 보세요';
   $('lead').textContent = uncommon()
     ? '하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.'
-    : '무난한 게 제일 좋을 때도 있어요. 누른 것 가운데 AI 답이 가장 모인 선물부터 보여 드려요. 1개에서 5개까지 눌러 주세요.';
+    : '무난한 게 제일 좋을 때도 있어요. 누른 것 가운데 때에 맞고 AI 답이 많이 모인 선물부터 보여 드려요. 1개에서 5개까지 눌러 주세요.';
   $('swhint').textContent = uncommon()
     ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.'
     : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
@@ -449,7 +449,7 @@ function result(focus = true) {
           ? undefined
           : all.filter((c) => c !== cur && at(c) < at(cur)).sort((a, b) => at(a) - at(b) || b.from.length - a.from.length)[0],
       ahead = was
-        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo && it.max > lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : uncommon() && !was.it.rare.length && it.rare.length ? '덜 흔한 답이 없어서' : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
+        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo && it.max > lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : uncommon() && !was.it.rare.length && it.rare.length ? '덜 흔한 답이 없어서' : cur.season < 0 && was.season >= 0 ? `이쪽이 ${w.o ? w.o.name : `${mon}월`}에 더 어울려서` : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
         : '';
     // 사흘 안에 줘야 하면 배송부터 살피게 한다
     const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,

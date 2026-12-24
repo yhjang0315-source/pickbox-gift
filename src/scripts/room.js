@@ -135,7 +135,7 @@ function timeText(k) {
   if (!f) return '';
   return swapped(k)
     ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.`
-    : fitsOcc(k)
+    : fitsOcc(k) && !ageRank(k)
       ? `${o.name} 선물로 특히 어울려서 조금 먼저 챙겼어요.`
       : f < 0
         ? `${month()}월에 쓰기 좋은 선물이에요.`
@@ -174,6 +174,9 @@ const ageKey = `pb_age_${room}`,
 
 // 방장이 고른 나이대와 두 단계 넘게 떨어진 단서(나이대는 서버로 보내지 않으므로, 보내기 전에 이 브라우저에서 순서를 뒤로 옮긴다)
 const farAge = (k) => !!ageOf() && !!byKey[k] && Math.abs(GROUPS.indexOf(byKey[k].group) - ageOf()) >= 2;
+// 고른 나이대보다 한 단계 큰 아이 모습. 작은 부품이 있을 수 있어 나이가 맞는 모습보다 뒤로 둔다
+const older = (k) => !!ageOf() && !!byKey[k] && GROUPS.indexOf(byKey[k].group) - ageOf() === 1;
+const ageRank = (k) => (farAge(k) ? 2 : older(k) ? 1 : 0);
 const waitText = (n) => `${info.count ? `${info.count}명이 골랐고, ` : ''}초대한 ${n}명을 기다려요.`;
 // 받을 사람이 방 주소만 보고 눈치채지 않게, 초대장도 내 기록도 없으면 누구 선물인지 가린다
 function veil() {
@@ -448,8 +451,23 @@ function lateWhy(k) {
   const light = (x) => byKey[x].max <= me.lo;
   if (light(k)) return light(me.pick) ? '' : '내 예산보다 가벼워서';
   if (farAge(k)) return farAge(me.pick) ? '' : '아이 나이대와 멀어서';
+  if (older(k)) return ageRank(me.pick) ? '' : '조금 큰 아이 모습이라';
   if (fitOf(k) > 0) return fitOf(me.pick) > 0 ? '' : '철이 지나서';
   return homely(k) && !homely(me.pick) ? '이날 선물로는 생활용품에 가까워서' : '';
+}
+// 나이대 때문에 누른 순서를 옮겼으면 몇 번째로 눌렀는지 말하지 않는다
+const moved = () => me.ranking.some((k) => byKey[k] && ageRank(k));
+// 맡은 선물의 AI 답이 갈렸는데 내가 누른 것 중 훨씬 더 모인 것이 있으면 숨기지 않고 알린다. 왜 그것이 아닌지는 내 예산에서 온 것만 적는다
+function clearOther() {
+  const g = byKey[me.pick];
+  if (topHits(g) >= 8) return '';
+  const k = me.ranking
+    .filter((x) => byKey[x] && x !== me.pick && topHits(byKey[x]) >= 12)
+    .sort((a, b) => topHits(byKey[b]) - topHits(byKey[a]))[0];
+  if (!k) return '';
+  const why =
+    me.hi && byKey[k].min >= me.hi ? ' 다만 내 예산보다 비싸요.' : byKey[k].max <= me.lo ? ' 다만 내 예산보다 가벼워요.' : '';
+  return ` AI 답은 함께 누른 ${esc(labelOf(k))} 쪽이 더 모였어요(1위 24번 중 ${topHits(byKey[k])}번, 이 선물은 ${topHits(g)}번).${why}`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
@@ -477,7 +495,7 @@ function whyText(rank, n, cnt, lost) {
   }
   const turned = me.plain && me.plain !== me.pick;
   if (rank === 0)
-    return `내가 가장 먼저 누른 단서예요.${turned ? ' AI 답으로 다른 사람의 담당이 바뀌면서, 먼저 누른 이것이 나에게 돌아왔어요.' : ''}`;
+    return `${moved() ? '내가 누른 단서예요.' : '내가 가장 먼저 누른 단서예요.'}${turned ? ' AI 답으로 다른 사람의 담당이 바뀌면서, 먼저 누른 이것이 나에게 돌아왔어요.' : clearOther()}`;
   // 무엇이 누구에게 갔는지는 서로 비밀이라, 겹쳐서 빠졌다는 것까지만 말한다
   if (lost) return '내가 누른 단서예요. 더 먼저 누른 것도 있지만, 모두의 선물이 겹치지 않게 나누면서 이걸 맡았어요.';
   // AI 답이 밀어낸 것이 있으면 그것과, 아니면 맨 먼저 누른 것과 견준다
@@ -495,7 +513,7 @@ function whyText(rank, n, cnt, lost) {
       ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
-    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 ${rank + 1}번째로 누른 단서예요.${own || clearer || ' 모두의 선물이 겹치지 않게 맞추느라 앞에 누른 것은 이번에 뒤로 미뤘어요.'}`;
+    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ' 모두의 선물이 겹치지 않게 맞추느라 앞에 누른 것은 이번에 뒤로 미뤘어요.'}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
@@ -533,19 +551,21 @@ function pathBox() {
               ? '예산보다 가벼워요'
               : farAge(k)
                 ? '나이대가 멀어요'
-                : fitOf(k) > 0
-                  ? '철이 지났어요'
-                  : homely(k)
-                    ? '이날 선물로는 생활용품에 가까워요'
-                    : mine.indexOf(k) < mine.indexOf(me.pick) && topHits(x) < topHits(byKey[me.pick])
-                      ? me.plain && me.plain !== me.pick
-                        ? 'AI 답이 덜 모였어요'
-                        : '이번에는 뒤로 미뤘어요'
-                      : mine.indexOf(k) < mine.indexOf(me.pick)
-                        ? '이번에는 뒤로 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
-                        : mine.includes(me.pick)
-                          ? '나중에 누른 단서예요'
-                          : '이번에는 뒤로 미뤘어요';
+                : older(k)
+                  ? '조금 큰 아이 모습이에요'
+                  : fitOf(k) > 0
+                    ? '철이 지났어요'
+                    : homely(k)
+                      ? '이날 선물로는 생활용품에 가까워요'
+                      : mine.indexOf(k) < mine.indexOf(me.pick) && topHits(x) < topHits(byKey[me.pick])
+                        ? me.plain && me.plain !== me.pick
+                          ? 'AI 답이 덜 모였어요'
+                          : '이번에는 뒤로 미뤘어요'
+                        : mine.indexOf(k) < mine.indexOf(me.pick)
+                          ? '이번에는 뒤로 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
+                          : mine.includes(me.pick)
+                            ? '나중에 누른 단서예요'
+                            : '이번에는 뒤로 미뤘어요';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !(me.hi && x.min >= me.hi) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
     .join('')}</ol></details></section>`;
@@ -557,7 +577,9 @@ function ageText() {
     gap = a ? Math.abs(i - a) : 0,
     who = i > a ? '큰' : '어린';
   if (gap >= 2) return `<p><b>“${GROUPS[a]}”보다 ${who} 아이에게 맞는 선물이에요.</b> 권장 나이를 먼저 확인해 주세요.</p>`;
-  return gap ? `<p>“${GROUPS[a]}”보다 조금 ${who} 아이 모습에서 나온 선물이에요. 권장 나이를 한 번 확인해 주세요.</p>` : '';
+  return gap
+    ? `<p>${who === '큰' ? '<b>' : ''}“${GROUPS[a]}”보다 조금 ${who} 아이 모습에서 나온 선물이에요.${who === '큰' ? '</b> 작은 부품이 없는지, 권장 나이가 맞는지 먼저 확인해 주세요.' : ' 권장 나이를 한 번 확인해 주세요.'}</p>`
+    : '';
 }
 // 사흘 안에 줘야 하면 배송부터 살피게 한다
 function soonText() {
@@ -909,11 +931,14 @@ function refreshPicks() {
   // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
   const ages = order.map((k) => GROUPS.indexOf(byKey[k]?.group)).filter((i) => i >= 8);
   const age = ageOf(),
-    far = age && ages.some((i) => Math.abs(i - age) >= 2);
-  $('agewarn').hidden = !(far || (ages.length && Math.max(...ages) - Math.min(...ages) >= 2));
+    far = age && ages.some((i) => Math.abs(i - age) >= 2),
+    big = order.some(older) && order.some((k) => !ageRank(k));
+  $('agewarn').hidden = !(far || big || (ages.length && Math.max(...ages) - Math.min(...ages) >= 2));
   $('agewarn').textContent = far
     ? `이번 선물은 “${GROUPS[age]}”에게 드려요. 나이대가 먼 모습은 순서를 맨 뒤로 옮겼어요.`
-    : '나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.';
+    : big
+      ? '조금 큰 아이 모습은 순서를 뒤로 옮겼어요.'
+      : '나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.';
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
     ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
@@ -925,7 +950,7 @@ document.querySelectorAll('.pick').forEach((b) =>
       i = order.indexOf(k);
     if (i >= 0) order.splice(i, 1);
     else order.push(k);
-    order.sort((a, b) => farAge(a) - farAge(b)); // 나이대가 먼 모습은 나중에 누른 것으로 친다
+    order.sort((a, b) => ageRank(a) - ageRank(b)); // 나이대가 먼 모습과 조금 큰 아이 모습은 나중에 누른 것으로 친다
     refreshPicks();
     saveDraft();
   }),
