@@ -6,6 +6,7 @@ import When from '../components/gift/When.astro';
 import { loadAll } from '../lib/genrank/load';
 import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS, audOf } from '../lib/gift/clues';
 import DEMOS from '../lib/gift/demo.json';
+import { sumHtml } from '../lib/gift/summary.js';
 import { giftImg, mixPic } from '../lib/gift/icons';
 import { genrankEntityUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
@@ -59,8 +60,8 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 
   <ol class="steps">
     <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 사람을 초대해요.</span></li>
-    <li class="g1"><strong>단서 고르기</strong><span>“커피를 자주 드신다” 같은 단서를 각자 3~5개 골라요. 뭘 골랐는지는 서로 안 보여요.</span></li>
-    <li class="g2"><strong>나누기</strong><span>예산과 날짜, AI 답에 맞춰 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 봐요.</span></li>
+    <li class="g1"><strong>단서 고르기</strong><span>“커피를 자주 드신다” 같은 단서를 각자 3~5개 골라요. 누가 뭘 골랐는지는 안 보여요.</span></li>
+    <li class="g2"><strong>나누기</strong><span>예산과 날짜, AI 답에 맞춰 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 보고, 모두의 답은 이름 없이 모아 보여 줘요.</span></li>
   </ol>
 
   <form id="create" class="create">
@@ -80,16 +81,17 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <p class="muted small">실명과 연락처는 받지 않아요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
-  <h2 id="qh">세 사람이 각자 고른 대로 샀다면</h2>
-  {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, first: by(p.me.ranking[0]), c: by(p.me.pick), t: topOf(every.find((x) => x.key === p.me.pick)!, p.me.hi) })), twin = (k: string) => ps.filter((p) => p.first.key === k).length > 1; return <div class="qbox" data-aud={f.aud} hidden={!!n}>
-    <div class="quilt pre" hidden>{ps.map((p) => (
-      <span class={`patch ${twin(p.first.key) ? 'twin' : 'lone'}`}><span class="k">“{p.first.text}”</span><i class="pi" set:html={giftImg(p.first.key)} /><span class="v">{p.first.label}</span><span class="w">{p.who}{twin(p.first.key) && <b class="tw">겹쳐요</b>}</span></span>))}</div>
-    <div class="quilt post">{ps.map(({ who, c, t }, i) => (
+  <h2 id="qh">세 사람의 답을 모으면</h2>
+  {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, c: by(p.me.pick), t: topOf(every.find((x) => x.key === p.me.pick)!, p.me.hi) })); return <div class="qbox" data-aud={f.aud} data-who={ps[0].who} hidden={!!n}>
+    <div class="quilt pre sum" hidden set:html={sumHtml(DEMOS[n].people[0].mates.sum, (k: string) => ({ label: by(k).label, img: giftImg(k) }))} />
+    <div class="quilt post">{ps.map(({ who, c, t }, i) => i ? (
+      <span class={`patch g${i} q${i}`}><i class="pi"><img src="/gifts/gift.webp" width="320" height="320" alt="보자기로 싼 선물" loading="lazy" /></i><span class="v">{who}</span><span class="w">본인만 볼 수 있어요</span></span>
+    ) : (
       <span class={`patch g${i} q${i}`}><span class="k">“{c.text}”</span><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span></span></span>
     ))}</div>
   </div>; })}
   <p class="row qrow" hidden><button type="button" id="untie" class="primary">겹치지 않게 나누기</button></p>
-  <p class="muted small" id="qnote" role="status">셋을 모두 보여 주는 예시예요. 실제 방에서는 자기 선물만 보여요.</p>
+  <p class="muted small" id="qnote" role="status">예시예요. 누가 무엇을 골랐는지는 나오지 않아요.</p>
   {SWAP.map((w, n) => <div class="swap" data-aud={w.aud} hidden={!!n}>
     <p class="st">{w.t}</p>
     <div class="sr"><span class="g3"><i set:html={giftImg(w.a.key)} /><b>{w.a.label}</b><small>{topOf(w.a, w.hi).w} <a href={genrankEntityUrl(topOf(w.a, w.hi).slug)}>{topOf(w.a, w.hi).name}</a>, <span class="nw">{w.a.tries}번 중 {topOf(w.a, w.hi).hits}번</span></small></span><em>AI 답을 넣으면</em><span class="g0"><i set:html={giftImg(w.b.key)} /><b>{w.b.label}</b><small>{topOf(w.b, w.hi).w} <a href={genrankEntityUrl(topOf(w.b, w.hi).slug)}>{topOf(w.b, w.hi).name}</a>, <span class="nw">{w.b.tries}번 중 {topOf(w.b, w.hi).hits}번</span></small></span></div>
@@ -143,12 +145,13 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     const carry = (aud, g) => tapped && tapped.aud === aud && !(aud === 'kid' && g) ? { k: tapped.key, b: tapped.b } : {};
     document.getElementById('solo0').addEventListener('click', (e) => { const p = new URLSearchParams(e.currentTarget.hash.slice(1)); for (const [k, v] of Object.entries(carry(p.get('a')))) p.set(k, v); e.currentTarget.hash = p; });
     // 겹친 선물이 풀리는 장면: 첫 단서대로 산 모습에서 실제로 나눈 결과로 바꾼다
+    const josa = (w) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '이' : '가');
     const untie = document.getElementById('untie'), tie = (done) => {
       document.querySelectorAll('.quilt.pre').forEach((e) => { e.hidden = done; });
       document.querySelectorAll('.quilt.post').forEach((e) => { e.hidden = !done; });
-      document.getElementById('qh').textContent = done ? '겹치지 않게 나눈 결과' : '세 사람이 각자 고른 대로 샀다면';
+      document.getElementById('qh').textContent = done ? `나눈 뒤 ${josa(document.querySelector('.qbox:not([hidden])').dataset.who)} 보는 화면` : '세 사람의 답을 모으면';
       untie.textContent = done ? '처음으로 되돌리기' : '겹치지 않게 나누기';
-      document.getElementById('qnote').textContent = done ? '셋을 모두 보여 주는 예시예요. 실제 방에서는 자기 선물만 보여요.' : '둘이 같은 선물을 샀어요.';
+      document.getElementById('qnote').textContent = done ? '다른 사람이 맡은 선물은 보이지 않아요.' : '예시예요. 누가 무엇을 골랐는지는 나오지 않아요.';
     };
     document.querySelector('.qrow').hidden = false; tie(false);
     untie.addEventListener('click', () => tie(untie.textContent !== '처음으로 되돌리기'));
@@ -241,10 +244,10 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   button.primary { font-family: var(--display); font-size: 22px; padding: 16px 24px; border-radius: 4px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; } button.primary:disabled { opacity: 0.6; }
   .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; } .err:empty { display: none; } .small { font-size: 15px; margin: 10px 0 0; }
   /* 이어 붙인 세 조각 */
-  .patch.twin { background: #fbdfe6; color: var(--ink); } .patch.lone { background: var(--mist); color: var(--ink); } .tw { background: #a82850; color: #fff; padding: 2px 8px; margin-left: 8px; font-size: 15px; } .quilt.post .patch { animation: untie .45s backwards cubic-bezier(.2, .9, .3, 1.1); } .quilt.post .q1 { animation-delay: .1s; } .quilt.post .q2 { animation-delay: .2s; } @keyframes untie { from { transform: scale(.92) rotate(-2deg); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .quilt.post .patch { animation: none; } }
-  .quilt { display: grid; grid-template-columns: repeat(3, 1fr); text-decoration: none; }
+  .quilt.post .patch { animation: untie .45s backwards cubic-bezier(.2, .9, .3, 1.1); } .quilt.post .q1 { animation-delay: .1s; } .quilt.post .q2 { animation-delay: .2s; } @keyframes untie { from { transform: scale(.92) rotate(-2deg); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .quilt.post .patch { animation: none; } }
+  .quilt.post { display: grid; grid-template-columns: repeat(3, 1fr); text-decoration: none; }
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
-  .patch.q1 { background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi { width: 172px; height: 172px; margin: 14px auto 10px; } .patch .v { font-family: var(--display); font-size: 28px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
+  .patch.q1 { background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi img { display: block; width: 100%; height: 100%; object-fit: contain; } .pi { width: 172px; height: 172px; margin: 14px auto 10px; } .patch .v { font-family: var(--display); font-size: 28px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
   .swap { margin: 34px 0 20px; } .swap .st { font-family: var(--display); font-size: 24px; margin: 0 0 10px; } .sr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 760px; } .sr > span { background: var(--c); color: var(--on); padding: 14px 16px; display: grid; grid-template-columns: 104px 1fr; gap: 0 14px; align-items: center; } .sr i { grid-row: 1 / span 2; width: 104px; height: 104px; } .sr b { font-family: var(--display); font-weight: 400; font-size: 24px; align-self: end; } .sr small { font-size: 15px; align-self: start; } .sr a { color: inherit; } .sr em { font-style: normal; font-weight: 700; font-size: 15px; }
   .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; } .mi .gi { width: 168px; height: 168px; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 24px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
   .steps { list-style: none; padding: 0; margin: 44px 0 0; counter-reset: s; } .steps li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; gap: 0 16px; padding-bottom: 18px; } .steps li::before { content: counter(s); grid-row: 1 / span 2; width: 52px; height: 52px; background: var(--c); color: var(--on); font: 400 26px/52px var(--display); text-align: center; outline: 1.5px dashed currentColor; outline-offset: -5px; }
@@ -268,6 +271,6 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     .tchips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px; scrollbar-width: none; } .tc { flex: none; } .cta { justify-self: stretch; text-align: center; margin: 16px 0 0; }
     .mixes { grid-template-columns: 1fr; gap: 24px; } .two { grid-template-columns: 1fr; } .two button { max-width: none !important; } .ctas .cta { flex: 1 1 100%; } 
     .sr { grid-template-columns: 1fr; gap: 8px; } .sr em { padding-left: 16px; }
-    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 20px; } .quilt { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 24px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
+    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 20px; } .quilt.post { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 24px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
   }
 </style>

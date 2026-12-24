@@ -2,6 +2,7 @@
 import { mountBojagi } from './bojagi';
 import { drawResult } from './room-image.js';
 import { cardFor } from './card.js';
+import { sumHtml } from '../lib/gift/summary.js';
 const {
   SUPABASE_URL,
   SUPABASE_KEY,
@@ -751,12 +752,48 @@ function scene(mates, spare) {
       .join('')}</ul>
     <p class="small muted">${mates.length}명 중 ${nb}명이 샀어요</p></section>`;
 }
+// 누가 골랐는지 없는 요약. 둘인 방은 둘 다 동의해야 서버가 준다
+function sumBox({ sum, shared }) {
+  const ask = typeof shared === 'boolean',
+    btn = (t, on) => `<button type="button" id="share2" data-on="${on}">${t}</button>`;
+  if (sum)
+    return `<section class="sum"><h3>모두의 답 모아 보기</h3><p class="small muted">누가 골랐는지는 안 나와요. 예산은 고른 범위의 가운데 값으로 계산했어요.</p>
+      ${sumHtml(sum, (k) => byKey[k] && { label: esc(labelOf(k)), img: byKey[k].img })}
+      ${ask ? `<p class="small muted">둘 다 동의해서 보여요. 취소하면 둘 다 볼 수 없어요.</p>${btn('동의 취소', false)}` : ''}</section>`;
+  if (!ask) return '';
+  return `<section class="sum"><h3>둘의 답 모아 보기</h3><p>예산 평균과 중간값, 둘이 고른 선물을 볼 수 있어요. 두 명이라 상대의 예산과 고른 선물을 서로 알게 돼요. 둘 다 동의할 때만 보여요.</p>
+    ${shared ? `<p role="status"><strong>동의했어요.</strong> 상대도 동의하면 여기에 나와요.</p>${btn('동의 취소', false)}` : btn('요약 보기에 동의', true)}</section>`;
+}
+async function setShared(e) {
+  const b = e.currentTarget;
+  b.disabled = true;
+  const ok = await rpc('pb_set_shared', {
+    p_room: room,
+    p_token: localStorage.getItem(meKey),
+    p_b: b.dataset.on === 'true',
+  }).catch(() => null);
+  if (ok) {
+    const o = await getMates();
+    if (o?.mates && $('sumbox')) {
+      drawSum(o);
+      $('share2')?.focus();
+      return;
+    }
+  }
+  b.disabled = false;
+  alert('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+}
+function drawSum(o) {
+  $('sumbox').innerHTML = sumBox(o);
+  $('share2')?.addEventListener('click', setShared);
+}
 async function family() {
   const o = await getMates();
   if (!o || !o.mates) return '';
   const { mates, effect, spare } = o,
     nb = mates.filter((m) => m.bought).length;
   if ($('saved')) $('saved').innerHTML = scene(mates, spare);
+  if ($('sumbox')) drawSum(o);
   if ($('effline'))
     $('effline').textContent =
       (effect && me?.given ? '처음 나눌 때 기준이에요. ' : '') +
@@ -770,7 +807,7 @@ async function family() {
           : '');
   if ($('didrow')) $('didrow').hidden = effect === 0; // 위에서 이미 말했다
   if (!(effect && mates.length > 3)) showGap();
-  return `<div class="sendbox"><div><p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
+  return `<div class="sendbox"><div><p class="aidid">누가 무엇을 맡았는지는 <strong>본인만</strong> 알아요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요. 방장은 이제 방을 파해도 돼요.</p>' : ''}
     <button type="button" class="primary" id="famimg">결과 그림 보내기</button> <p class="small muted">그림에 선물 이름은 없어요.</p></div><img id="fampre" class="fampre" alt="보낼 그림 미리보기. 이름과 준비 상태만 있고 선물 이름은 없어요" hidden /></div>`;
 }
@@ -911,7 +948,7 @@ async function showMine() {
   if (!me) {
     box.hidden = info.status === 'open';
     box.innerHTML = localStorage.getItem(ownKey)
-      ? `<h2>나누기가 끝났어요</h2><p>다른 분들은 받은 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p><div id="fam">${wait}</div>`
+      ? `<h2>나누기가 끝났어요</h2><p>다른 분들은 받은 링크를 다시 누르면 자기 담당을 볼 수 있어요.</p><div id="sumbox"></div><div id="fam">${wait}</div>`
       : `<h2>이미 나눈 방이에요</h2><p>누가 무엇을 맡았는지는 맡은 사람만 볼 수 있어요. 참여했다면 처음 고른 브라우저나 저장해 둔 "내 기록 링크"로 열면 내 담당이 보여요.</p><p><a href="/">새 선물방 만들기</a></p>`;
     if (localStorage.getItem(ownKey)) showFam();
     return;
@@ -973,8 +1010,8 @@ async function showMine() {
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
-        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
-        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="fam"></div>`
+        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div><div id="sumbox"></div>${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="sumbox"></div><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
     ${g ? '' : `<details class="fd"><summary>숫자는 어디서 왔나요?</summary>${numText(g)}</details>`}</div>`;

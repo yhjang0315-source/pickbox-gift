@@ -45,7 +45,38 @@
       "c-neck": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 190000,
+      "mid": 150000,
+      "picks": [
+       {
+        "key": "c-neck",
+        "n": 3
+       },
+       {
+        "key": "c-coffee",
+        "n": 2
+       },
+       {
+        "key": "c-ginseng",
+        "n": 1
+       },
+       {
+        "key": "c-hike",
+        "n": 1
+       },
+       {
+        "key": "c-tea",
+        "n": 1
+       },
+       {
+        "key": "c-warm",
+        "n": 1
+       }
+      ]
+     },
+     "shared": null
     }
    },
    {
@@ -89,7 +120,38 @@
       "c-coffee": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 190000,
+      "mid": 150000,
+      "picks": [
+       {
+        "key": "c-neck",
+        "n": 3
+       },
+       {
+        "key": "c-coffee",
+        "n": 2
+       },
+       {
+        "key": "c-ginseng",
+        "n": 1
+       },
+       {
+        "key": "c-hike",
+        "n": 1
+       },
+       {
+        "key": "c-tea",
+        "n": 1
+       },
+       {
+        "key": "c-warm",
+        "n": 1
+       }
+      ]
+     },
+     "shared": null
     }
    },
    {
@@ -133,7 +195,38 @@
       "c-tea": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 190000,
+      "mid": 150000,
+      "picks": [
+       {
+        "key": "c-neck",
+        "n": 3
+       },
+       {
+        "key": "c-coffee",
+        "n": 2
+       },
+       {
+        "key": "c-ginseng",
+        "n": 1
+       },
+       {
+        "key": "c-hike",
+        "n": 1
+       },
+       {
+        "key": "c-tea",
+        "n": 1
+       },
+       {
+        "key": "c-warm",
+        "n": 1
+       }
+      ]
+     },
+     "shared": null
     }
    }
   ]
@@ -184,7 +277,42 @@
       "f-glass": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 90000,
+      "mid": 75000,
+      "picks": [
+       {
+        "key": "f-paper",
+        "n": 2
+       },
+       {
+        "key": "f-pot",
+        "n": 2
+       },
+       {
+        "key": "f-decor",
+        "n": 1
+       },
+       {
+        "key": "f-glass",
+        "n": 1
+       },
+       {
+        "key": "f-light",
+        "n": 1
+       },
+       {
+        "key": "f-plant",
+        "n": 1
+       },
+       {
+        "key": "f-whisky",
+        "n": 1
+       }
+      ]
+     },
+     "shared": null
     }
    },
    {
@@ -228,7 +356,42 @@
       "f-pot": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 90000,
+      "mid": 75000,
+      "picks": [
+       {
+        "key": "f-paper",
+        "n": 2
+       },
+       {
+        "key": "f-pot",
+        "n": 2
+       },
+       {
+        "key": "f-decor",
+        "n": 1
+       },
+       {
+        "key": "f-glass",
+        "n": 1
+       },
+       {
+        "key": "f-light",
+        "n": 1
+       },
+       {
+        "key": "f-plant",
+        "n": 1
+       },
+       {
+        "key": "f-whisky",
+        "n": 1
+       }
+      ]
+     },
+     "shared": null
     }
    },
    {
@@ -272,7 +435,42 @@
       "f-light": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 90000,
+      "mid": 75000,
+      "picks": [
+       {
+        "key": "f-paper",
+        "n": 2
+       },
+       {
+        "key": "f-pot",
+        "n": 2
+       },
+       {
+        "key": "f-decor",
+        "n": 1
+       },
+       {
+        "key": "f-glass",
+        "n": 1
+       },
+       {
+        "key": "f-light",
+        "n": 1
+       },
+       {
+        "key": "f-plant",
+        "n": 1
+       },
+       {
+        "key": "f-whisky",
+        "n": 1
+       }
+      ]
+     },
+     "shared": null
     }
    }
   ]
@@ -323,7 +521,30 @@
       "k-first": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 90000,
+      "mid": 75000,
+      "picks": [
+       {
+        "key": "k-doll",
+        "n": 3
+       },
+       {
+        "key": "k-figure",
+        "n": 2
+       },
+       {
+        "key": "k-first",
+        "n": 2
+       },
+       {
+        "key": "k-magnet",
+        "n": 2
+       }
+      ]
+     },
+     "shared": null
     }
    },
    {
@@ -367,7 +588,30 @@
       "k-magnet": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 90000,
+      "mid": 75000,
+      "picks": [
+       {
+        "key": "k-doll",
+        "n": 3
+       },
+       {
+        "key": "k-figure",
+        "n": 2
+       },
+       {
+        "key": "k-first",
+        "n": 2
+       },
+       {
+        "key": "k-magnet",
+        "n": 2
+       }
+      ]
+     },
+     "shared": null
     }
    },
    {
@@ -411,7 +655,30 @@
       "k-figure": 1
      },
      "lost": null,
-     "pool": null
+     "pool": null,
+     "sum": {
+      "avg": 90000,
+      "mid": 75000,
+      "picks": [
+       {
+        "key": "k-doll",
+        "n": 3
+       },
+       {
+        "key": "k-figure",
+        "n": 2
+       },
+       {
+        "key": "k-first",
+        "n": 2
+       },
+       {
+        "key": "k-magnet",
+        "n": 2
+       }
+      ]
+     },
+     "shared": null
     }
    }
   ]

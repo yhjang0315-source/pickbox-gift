@@ -698,3 +698,54 @@ td a,
 .cpatch .nw {
   display: inline;
 }
+/* 이름 없는 요약(방 화면, 첫 화면 예시) */
+.sum {
+  margin: 28px 0;
+  padding: 22px 20px;
+  background: var(--mist);
+}
+.sum h3 {
+  margin-top: 0 !important;
+}
+.sum h4 {
+  margin: 22px 0 4px;
+  font-size: 17px;
+}
+.sum-n {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+}
+.sum-n dt {
+  font-size: 15px;
+  color: var(--slate);
+}
+.sum-n dd {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 1.2;
+}
+.sum-l {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 28px;
+}
+.sum-l li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #c9d6d8;
+}
+.sum-l img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}

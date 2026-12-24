@@ -202,6 +202,22 @@ describe('pb_assign을 실제로 실행', () => {
     const can = async (f: string) => (await db.query<{ r: boolean }>('select has_function_privilege(\'anon\', $1, \'execute\') as r', [f])).rows[0].r;
     expect([await can('public.pb_swap(text, uuid)'), await can('public.pb_costs(text)'), await can('public.pb_swaps_left(bigint)')]).toEqual([true, false, false]);
   });
+  it('나눈 뒤 이름 없는 요약: 셋부터 모두에게, 둘이면 둘 다 동의할 때 두 사람에게만', async () => {
+    const mates = (r: any, t: string) => one('public.pb_mates($1, $2)', [r.id, t]), share = (r: any, t: string, b: boolean) => one('public.pb_set_shared($1, $2, $3)', [r.id, t, b]);
+    const r = await room([['가', ['c-tea', 'c-coffee', 'c-neck'], 50000, 100000], ['나', ['c-tea', 'c-herb', 'c-neck'], 100000, 200000], ['다', ['c-tea', 'c-wine', 'c-hike'], 500000, null as any]]);
+    expect(await mates(r, r.owner)).toBeNull(); await r.assign(); // 나누기 전에는 없다
+    const o = await mates(r, r.tokens[0]);
+    expect(o.sum).toEqual({ avg: 240000, mid: 150000, picks: [{ key: 'c-tea', n: 3 }, { key: 'c-neck', n: 2 }, { key: 'c-coffee', n: 1 }, { key: 'c-herb', n: 1 }, { key: 'c-hike', n: 1 }, { key: 'c-wine', n: 1 }] });
+    expect(o.shared).toBeNull(); expect((await mates(r, r.owner)).sum).toEqual(o.sum);
+    const s = await room([['가', ['c-tea', 'c-coffee', 'c-neck'], 0, 30000], ['나', ['c-tea', 'c-herb', 'c-neck'], 30000, 50000]]);
+    await expect(share(s, s.tokens[0], true)).rejects.toThrow('not allowed'); await s.assign(); await expect(share(s, s.owner, true)).rejects.toThrow('not allowed');
+    expect(await mates(s, s.tokens[0])).toMatchObject({ sum: null, shared: false });
+    await share(s, s.tokens[0], true); expect(await mates(s, s.tokens[0])).toMatchObject({ sum: null, shared: true });
+    const other = await mates(s, s.tokens[1]); expect(other).toMatchObject({ sum: null, shared: false }); // 상대가 동의했다는 것은 알리지 않는다
+    await share(s, s.tokens[1], true); expect((await mates(s, s.tokens[1])).sum).toMatchObject({ avg: 30000, mid: 30000 }); expect((await mates(s, s.owner)).sum).toBeNull();
+    await share(s, s.tokens[0], false); expect((await mates(s, s.tokens[1])).sum).toBeNull();
+    await db.query('update public.rooms set summed = false where id = $1', [r.id]); expect((await mates(r, r.tokens[0])).sum).toBeNull(); // 전에 만든 방
+  });
   it('supabase/functions.sql이 지금 도는 함수와 같다', async () => {
     expect(readFileSync('supabase/functions.sql', 'utf8')).toBe(await dumpFunctions());
   }, 60000);
