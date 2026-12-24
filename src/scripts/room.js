@@ -198,7 +198,7 @@ async function load(focus) {
       ? info.waiting
         ? waitText(info.waiting)
         : all
-          ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? '이제 나눠도 돼요.' : '방장이 나누면 돼요.'}`
+          ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : '방장이 나누면 돼요.'}`
           : owner
             ? '함께 준비할 사람을 초대해 주세요.'
             : '방장이 사람들을 초대하는 중이에요.'
@@ -243,7 +243,7 @@ async function load(focus) {
   }
   // 고르는 중이면 공유 상자를 폼 아래로
   // 방장도 아직 안 골랐으면 고르기 칸이 먼저 오게 한다
-  const fold = owner && open && !me && !ownerIn;
+  const fold = owner && open && !me && !ownerIn && !all; // 다 모였으면 접지 않고 나누기를 맨 위에 둔다
   $('ownerfold').hidden = !fold;
   if (!fold) $('demobar').after($('ownernew'), $('savemsg'));
   if (!owner) $('room').appendChild($('sharebox'));
@@ -367,6 +367,9 @@ function whyText(rank, n, cnt, lost) {
     free = mine.filter((k) => !dear(k));
   const q = (k) => `“${esc(textOf(k))}”`;
   if (rank < 0) {
+    // AI 답이 없었다면 내 단서를 맡았을 사람: 겹침 탓이 아니라 AI 답 때문이라고 바로 적는다
+    if (me.plain && me.plain !== me.pick && mine.includes(me.plain))
+      return `<span class="aibadge">AI 답으로 바뀌었어요</span> AI 답이 없었다면 내가 누른 ${q(me.plain)}로 정했을 거예요. AI 답까지 넣어 모두의 선물을 다시 나누니, 다른 사람이 눈치챈 이 선물이 나에게 왔어요.${g.brands[0].hits > byKey[me.plain].brands[0].hits ? ` AI 답 1위도 ${esc(josa(labelOf(me.plain), '은', '는'))} ${byKey[me.plain].brands[0].hits}번, ${esc(josa(g.label, '은', '는'))} ${g.brands[0].hits}번이라 이쪽에 더 모였어요.` : ''}`;
     if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
     if (lost) return '내가 누른 단서는 겹치거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.';
     if (free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
@@ -445,7 +448,7 @@ function aiRole() {
   }
   if (mine.length < 2 || !mine.includes(me.pick)) return '';
   const hits = (k) => byKey[k].brands[0].hits, best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
-  return best === me.pick ? '' : `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. ${esc(josa(labelOf(best), '은', '는'))} 다른 사람이 맡았을 수 있으니 바꿔 사지는 마세요.</p>`;
+  return best === me.pick ? '' : `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. 누가 무엇을 맡았는지는 비밀이라, 바꿔 사면 겹칠 수 있어요.</p>`;
 }
 // 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
 function cardOf(g) {

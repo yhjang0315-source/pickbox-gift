@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { drawResult, toneOf } from '../../src/scripts/room-image.js';
 import { AUDS, OCCASIONS, buildClues, pickHtml, rareGlyph } from '../../src/lib/gift/clues';
@@ -36,3 +37,14 @@ it('1위가 3분의 1 미만이거나 공동 1위면 하나로 정하지 않고 
 });
 
 it('제목 글꼴에 없는 글자를 알아본다', () => { expect(rareGlyph('프릳츠')).not.toBe(''); expect(rareGlyph('정관장 LG 틔운')).toBe(''); });
+
+// 까닭 문구는 화면 코드(room.js)에 있어, 그 함수만 떼어 실제로 불러 본다
+it('AI 답이 없었다면 내 단서를 맡았을 사람에게 겹침 탓이라고 하지 않는다', () => {
+  const src = readFileSync('src/scripts/room.js', 'utf8'), at = src.indexOf('function whyText('), body = src.slice(at, src.indexOf('\n}\n', at) + 2);
+  const g = (label: string, hits: number) => ({ label, min: 10000, max: 90000, brands: [{ hits }] });
+  const byKey = { a: g('전통주', 7), b: g('온수매트', 24), c: g('커피', 9) }, me = { pick: 'b', plain: 'a', ranking: ['a', 'c'], lo: 30000, hi: 100000 };
+  const run = (m: object) => new Function('byKey', 'me', 'esc', 'textOf', 'josa', 'labelOf', 'fitOf', 'month', `${body}; return whyText(-1, 1, {}, null);`)(byKey, m, String, (k: string) => k, (w: string, a: string) => w + a, (k: 'a') => byKey[k].label, () => 0, () => 2);
+  expect(run(me)).toContain('AI 답으로 바뀌었어요');
+  expect(run(me)).not.toContain('겹치거나');
+  expect(run({ ...me, plain: 'b' })).toContain('겹치거나');
+});

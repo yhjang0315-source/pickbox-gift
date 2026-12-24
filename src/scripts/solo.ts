@@ -231,7 +231,7 @@ function paint() {
   // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
   const ages = audNow() === 'kid' ? order.map((k) => clue(k).gt) : [];
   if (ages.length && Math.max(...ages) - Math.min(...ages) >= 2)
-    $('open').insertAdjacentHTML('beforeend', ' <small>나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.</small>');
+    $('open').insertAdjacentHTML('beforeend', '<small class="age">나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.</small>');
   const w = when.get();
   $('sum').textContent =
     `${who()} · ${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
@@ -443,7 +443,7 @@ function result(focus = true) {
       <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
       </div></div>
       <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
-        ${it.duel ? `<p class="small rv">${it.duel}</p>` : ''}${uncommon() && !rareFirst ? '<p class="small muted">덜 흔하면서도 네 번 넘게 나온 이름이 없어서 많이 나온 답을 보여 드려요.</p>' : ''}
+        ${it.duel && (rareFirst || it.picks.length > 1) ? `<p class="small rv">${it.duel}</p>` : ''}${uncommon() && !rareFirst ? '<p class="small muted">덜 흔하면서도 네 번 넘게 나온 이름이 없어서 많이 나온 답을 보여 드려요.</p>' : ''}
         ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 답 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">${rareFirst ? '덜 나왔다고 더 좋다는 뜻은 아니에요. ' : ''}사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
       <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}</p>

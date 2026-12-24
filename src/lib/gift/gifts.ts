@@ -38,8 +38,8 @@ export const MORE_GIFTS: (GiftDef & { aud: 'friend' | 'kid' })[] = [
 ];
 
 // 브랜드가 아닌 잡음 행
-// 브랜드가 아닌 인증마크·기관 이름과, 같은 브랜드의 다른 표기는 화면에서 뺀다(GenRank 원본에는 그대로 있음)
-export const NOT_BRANDS = new Set(['USP Verified Mark', 'NSF 인증', 'NSF Certified for Sport', 'NSF International', '식품안전나라', '식품의약품안전처', 'KGC인삼공사 정관장', 'NSF (인증 기관)', 'ConsumerLab']);
+// 브랜드가 아닌 인증마크·기관·가게 이름과, 같은 브랜드의 다른 표기는 화면에서 뺀다(GenRank 원본에는 그대로 있음)
+export const NOT_BRANDS = new Set(['USP Verified Mark', 'NSF 인증', 'NSF Certified for Sport', 'NSF International', '식품안전나라', '식품의약품안전처', 'KGC인삼공사 정관장', 'NSF (인증 기관)', 'ConsumerLab', '당근', '카카오톡 선물하기', 'CU']);
 
 // GenRank가 영문으로 돌려주는 이름을 화면에서 한국어로 보여 준다(링크는 GenRank 원래 slug 그대로).
 export const KO_NAME: Record<string, string> = {

@@ -170,5 +170,5 @@ export const MORE_SAME: Record<string, string> = {
   'AT-LP60XBT': '오디오테크니카 AT-LP60XBT', 'PS-LX310BT': '소니 PS-LX310BT', '카쿠노': '파이롯트 카쿠노', 'Fujifilm instax mini Link 3': '후지필름 인스탁스 미니 링크 3', 'Canon SELPHY QX20': '캐논 셀피 QX20', '캐논 SELPHY CP1500': '캐논 셀피 CP1500', 'Kodak Mini3 Retro P300R': '코닥 미니3 레트로', 'Kodak Mini 2 Retro': '코닥 미니2 레트로', 'Canon Inspic P2': '캐논 인스픽 P2', Hermès: '에르메스', Dior: '디올',
   "브라운체리 하우스블렌드 '꼬숩'": '브라운체리 꼬숩 하우스 블렌드', '티젠 콤부차': '티젠', 'Grimm’s': '그림스', Ostheimer: '오스트하이머', HABA: '하바', 'LEGO building system': '레고', 'Zingo!': '징고', 'Outfoxed!': '아웃폭스드', 'ThinkFun Rush Hour': '러시아워', Qwirkle: '쿼클', 'New Hamster S coding robot': '햄스터 S 코딩로봇', 'Osmo Coding Starter Kit': '오스모 코딩 스타터 키트', '노르잇 투명독서대 PR01A': '노르잇 PR01A',
 };
-/** 살 수 있는 물건이 아닌 답(무료 프로그램)은 선물 후보에서 뺀다. 질문 페이지의 최근 주 원문에는 남는다 */
-export const NOT_GOODS = new Set(['말랑하니 뒤집는 수유등', '말랑하니 뒤집으면 꺼지는 수유등', '엔트리', 'Scratch', 'Brazil Cerrado coffee bean', '브라질 세하도 원두', '브라질', '브라질 산토스', '인도네시아 만델링', '수마트라 만델링', '콜롬비아', '콜롬비아 수프리모', '과테말라', '과테말라 안티구아', '코디 시카 로션']); // 제품이 아닌 것(산지 이름 등)
+/** 살 수 있는 물건이 아닌 답(무료 프로그램, 사고파는 앱)은 선물 후보에서 뺀다. 질문 페이지의 최근 주 원문에는 남는다 */
+export const NOT_GOODS = new Set(['당근', '카카오톡 선물하기', '말랑하니 뒤집는 수유등', '말랑하니 뒤집으면 꺼지는 수유등', '엔트리', 'Scratch', 'Brazil Cerrado coffee bean', '브라질 세하도 원두', '브라질', '브라질 산토스', '인도네시아 만델링', '수마트라 만델링', '콜롬비아', '콜롬비아 수프리모', '과테말라', '과테말라 안티구아', '코디 시카 로션']); // 제품이 아닌 것(산지 이름 등)

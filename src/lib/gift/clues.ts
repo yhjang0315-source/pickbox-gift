@@ -245,6 +245,9 @@ export const rivalLine = (c: ClueView, { duel: x } = c) => x.rival && [...pickLi
 export function pickList(c: ClueView) {
   const top = ties(c), each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i);
   if (top.length > 1 && top[0].hits >= c.tries / 3) return top.slice(0, 3);
+  // 1위와 한 번 차이면 우열을 가리지 않고 셋까지 나란히 둔다
+  const near = c.brands.filter((b) => b.hits >= top[0].hits - 1);
+  if (near.length > 1 && top[0].hits >= c.tries / 3) return near.slice(0, 3);
   return c.brands[0].hits < c.tries / 3 ? (each.length > 1 ? each : c.brands).slice(0, 3) : c.brands.slice(0, 1);
 }
 /** 공동 1위면 셋까지, 아니면 하나 */
@@ -255,11 +258,11 @@ export function pickHtml(c: ClueView, rare = false): string {
     const li = (b: ClueBrand, t: string) => `<li><small>${t}</small><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`;
     return `<div class="pickone many"><span>덜 흔한 답과 가장 많이 나온 답이에요. 마음에 드는 쪽으로 골라요</span><ul>${li(c.rare[0], '덜 흔한 답')}${topFew(c).map((b, i, a) => li(b, a.length > 1 ? '공동 1위' : '가장 많이 나온 답')).join('')}</ul></div>`;
   }
-  const x = c.duel, why = `4주 동안 나온 이름 ${c.named}가지 가운데 가장 많이, ${c.tries}번 중 ${x.top.hits}번 나왔고, 가장 최근 주에는 ${x.recent ? `AI ${x.asked}곳 중 ${x.recent}곳이 답했어요` : '답한 AI가 없었어요'}.`;
+  const x = c.duel, why = `4주 동안 ${c.tries}번 물어 ${x.top.hits}번 나온, 가장 많이 나온 이름이에요.`;
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
   const three = pickList(c), top = ties(c);
   // 공동 1위도 하나를 밀지 않는다
-  if (three.length > 1) return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
+  if (three.length > 1) return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** 이 브랜드가 답으로 나온 단서들(품목 안에서) */

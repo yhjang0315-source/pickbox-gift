@@ -25,7 +25,7 @@
 ```bash
 git clone https://github.com/yhjang0315-source/ai-hapui.git
 cd ai-hapui
-npm ci
+npm ci            # Node 22.12 이상
 npm test          # 단위 테스트, 메모리 Postgres로 실제 나누기, 빌드 검사(약 3분). dist/ 를 다시 만듭니다
 npm run build     # dist/ 에 정적 사이트(약 1,180쪽: 선물 품목 42개, 브랜드, 질문별 페이지) 생성
 npm run preview   # http://localhost:4321
