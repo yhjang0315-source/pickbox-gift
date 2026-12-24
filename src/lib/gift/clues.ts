@@ -922,9 +922,11 @@ export const clean = (name: string) => {
 const maker = (n: string) =>
   /^(산리오|시나모롤|마이멜로디|쿠로미|폼폼푸린|헬로키티|포차코)/.test(n)
     ? '산리'
-    : /^아토오겔/.test(n)
-      ? '아토오겔'
-      : n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
+    : /^(포켓몬|피카츄|이브이|잠만보|꼬부기|파이리|메타몽)/.test(n)
+      ? '포켓'
+      : /^아토오겔/.test(n)
+        ? '아토오겔'
+        : n.replace(/[\s-]/g, '').slice(0, 2).toLowerCase();
 
 /** 단서마다 질문 하나를 AI 6곳에 4주 동안 되풀이해 물은 결과에서, 두 곳 이상이 답한 것을 많이 나온 순으로 4개까지 붙인다. */
 export function buildClues(cats: LoadedCategory[], file = 'data/clue_cells.json'): ClueView[] {
@@ -1230,9 +1232,10 @@ export function splitLine(c: ClueView, out: string[] = []): string {
     .join(', ')}.${rest > 0 ? ` 나머지 ${rest}곳은 다른 답이었어요.` : ''}`;
 }
 /** AI 한 곳에만 물었다면 권한 이름과 다른 답을 먼저 들었을 AI 수. 그 AI에서 권한 이름이 가장 잦은 답과 같은 횟수면 같은 답으로 본다 */
-export function soloAsk(c: ClueView, picks: string[], out: string[] = []): { ai: number; other: number } {
-  const rows = c.perAi.map(([, names]) => names.filter(([n]) => !out.includes(n))).filter((n) => n.length);
-  return { ai: rows.length, other: rows.filter((n) => !n.some(([x, h]) => h === n[0][1] && picks.includes(x))).length };
+export function soloAsk(c: ClueView, picks: string[], out: string[] = []): { ai: number; other: number; who: string[] } {
+  const rows = c.perAi.map(([ai, names]) => [ai, names.filter(([n]) => !out.includes(n))] as const).filter(([, n]) => n.length),
+    others = rows.filter(([, n]) => !n.some(([x, h]) => h === n[0][1] && picks.includes(x)));
+  return { ai: rows.length, other: others.length, who: others.map(([ai, n]) => `${ai}: ${n[0][0]}`) };
 }
 /** 예산 상한이 낮은 순서대로, 그 상한에서 권하지 않을 이름과 대신 권할 이름. 상한이 낮을수록 더 많이 뺀다 */
 export function lowPick(c: ClueView) {

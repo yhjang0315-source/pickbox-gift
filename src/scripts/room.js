@@ -343,6 +343,11 @@ async function load(focus) {
   else if (me && !editing && (info.waiting || info.count >= 2))
     $('mine').after($('sharebox'), $('ownerbox')); // 초대를 보낸 뒤에는 내가 고른 것이 먼저
   else $('savemsg').after($('ownerbox'), $('sharebox'));
+  if (owner && open) {
+    // 초대 목록을 다시 받기 전에도 방장이 할 일은 맨 위에 있어야 한다
+    $('status').after($('ownsteps'));
+    if (all && !$('assigntop')) ownSteps(invites?.length ? invites.map((v) => ({ ...v, done: true })) : [{ done: true }]);
+  }
   if (me) $('mine').after($('donewrap')); // 내 선물이 먼저, 알리기와 파하기는 그다음
   if (me && open && !localStorage.getItem(`pb_kept_${room}`))
     $('mine').before($('keepbox')); // 고른 직후에는 맨 위에서 권한다
@@ -513,7 +518,24 @@ function alsoWhy(rank, said) {
       ),
     // 답이 갈려 뒤로 밀린 단서는 아무도 안 맡을 수 있다. 남이 맡았다고 여기지 않게 한다
     split = me.ranking.slice(0, rank).find((k) => byKey[k] && !tooDear(k) && rowHits(k) < 8);
+  // 이 선물보다 AI 답이 더 모였는데도 밀린 앞 단서. 남의 담당은 말하지 않고 한꺼번에 나눈 탓이라고만 한다
+  const fuller = other
+    ? undefined
+    : me.ranking
+        .slice(0, rank)
+        .find(
+          (k) =>
+            byKey[k] &&
+            k !== first &&
+            !tooDear(k) &&
+            !lateWhy(k) &&
+            topHits(byKey[k]) > topHits(byKey[me.pick]) &&
+            !said.includes(esc(textOf(k))),
+        );
   const more =
+    (fuller
+      ? ` “${esc(textOf(fuller))}” 쪽은 AI 답이 더 모였지만(1위 24번 중 ${rowHits(fuller)}번), 모두의 선물을 한꺼번에 나누면서 뒤로 갔어요.`
+      : '') +
     (small.length ? ` ${small.map((k) => `“${esc(textOf(k))}”`).join(', ')} 쪽은 내 예산보다 가벼운 선물이에요.` : '') +
     (split
       ? said.includes(esc(labelOf(split)))
@@ -660,7 +682,7 @@ function aiDid() {
 function aloneText() {
   const g = fitLow(byKey[me.pick]);
   return g.solo?.other > 1
-    ? `<p class="small">한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.</p>`
+    ? `<p class="small">한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요${g.solo.other <= 3 && g.solo.who ? `(${esc(g.solo.who.join(', '))})` : ''}.</p>`
     : '';
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
