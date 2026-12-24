@@ -20,6 +20,7 @@ interface Item {
   tries: number;
   top: Brand[];
   picks: string[];
+  next: Brand[];
   duel: string;
   pick: string;
   pickRare: string;
@@ -135,7 +136,7 @@ function candidates(): Cand[] {
   const { lo, hi } = budget(),
     over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? 2 : 0),
     skip = uncommon();
-  const vague = (i: Item) => (i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
+  const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
   const singles = order.map((k, n) => {
     const it = dated(k),
       season = seasonOf(it);
@@ -350,7 +351,7 @@ function result(focus = true) {
       : it.max <= lo
         ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.'
         : hi && it.max > hi
-          ? ' 이 이름의 제품이 예산을 넘을 수도 있어요. “예산 안 가격”이 비어 있으면 아래 다른 답을 보세요.'
+          ? ' 이 이름의 제품이 예산을 넘을 수도 있어요. “예산 안 가격”이 비어 있으면 다른 이름을 보세요.'
           : '';
     const time = it.tag
       ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.`
@@ -417,6 +418,7 @@ function result(focus = true) {
     // 위 상자에 이미 나온 이름은 아래에서 되풀이하지 않는다
     const rareFirst = uncommon() && it.rare.length > 0,
       names = rareFirst ? [it.rare[0].name, ...it.top.slice(0, 3).map((b) => b.name)] : it.picks,
+      next = hi && it.max > hi ? it.next.filter((b) => !names.includes(b.name)).slice(0, 2) : [],
       left = it.rare.filter((b) => !names.includes(b.name)),
       few = left.length
         ? `<p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${left.map((b) => row(it, b)).join('')}</ul>`
@@ -425,7 +427,7 @@ function result(focus = true) {
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
-      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p></div>
+      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${next.map((b) => `<p>${esc(b.name)} <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">예산 안 가격</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'} ${time}${plainOnly}</p>

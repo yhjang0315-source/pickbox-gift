@@ -27,9 +27,9 @@ it('사람에게 안 맞는 날은 보이지 않는다', () => {
   expect(days('연인')).toContain('love'); expect(days('선생님')).toContain('teacher');
 });
 
-it('1위가 3분의 1 이하이거나 공동 1위면 하나로 정하지 않고 후보를 나란히 둔다', () => {
+it('1위가 3분의 1 미만이거나 공동 1위면 하나로 정하지 않고 후보를 나란히 둔다', () => {
   for (const c of buildClues(loadAll())) {
-    const split = c.brands[0].hits <= c.tries / 3, tied = c.brands[1]?.hits === c.brands[0].hits;
+    const split = c.brands[0].hits < c.tries / 3, tied = c.brands[1]?.hits === c.brands[0].hits;
     expect(pickHtml(c).includes('이 중에서 골라'), c.key).toBe(split && c.brands.length > 1);
     expect(pickHtml(c).includes('공동 1위가'), c.key).toBe(!split && tied);
   }

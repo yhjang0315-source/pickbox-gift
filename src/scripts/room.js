@@ -383,7 +383,9 @@ function whyText(rank, n, cnt, lost) {
   const own = light(over) && !light(me.pick) ? ` 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이에요.` : '';
   const hit = (x) => `${esc(x.lead)}, 24번 중 ${x.brands[0].hits}번`;
   // 내가 누른 두 단서끼리만 견주므로 남이 무엇을 눌렀는지는 드러나지 않는다
-  const clearer = turned && !own && g.ai > byKey[over].ai && g.brands[0].hits > byKey[over].brands[0].hits ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(over), '은', '는'))} ${byKey[over].brands[0].hits}번, ${esc(josa(g.label, '은', '는'))} ${g.brands[0].hits}번이라 답이 더 모인 쪽이에요.` : '';
+  // AI 답이 없었다면 맡았을 것과만 견준다. 다른 단서와 견주면 아래 '온 길'의 말과 어긋난다
+  const was = turned && mine.includes(me.plain) ? me.plain : null;
+  const clearer = was && !own && g.brands[0].hits > byKey[was].brands[0].hits ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${byKey[was].brands[0].hits}번, ${esc(josa(g.label, '은', '는'))} ${g.brands[0].hits}번이라 답이 더 모인 쪽이에요.` : '';
   if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${own}${clearer}`;
   const by = {
     votes: n - (cnt[over] || 0),
@@ -405,7 +407,7 @@ function whyText(rank, n, cnt, lost) {
 // 모두 내 것끼리만 견준 말이라 남이 무엇을 눌렀고 맡았는지는 드러나지 않는다
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]), rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<div class="path"><h3>이 선물이 나에게 온 길</h3><p id="votes"></p><ol>${rows
+  return `<details class="fd path"><summary>이 선물이 나에게 온 길 보기</summary><ol>${rows
     .map((k) => {
       const x = byKey[k], top = x.brands[0], on = k === me.pick;
       const note = on
@@ -419,9 +421,9 @@ function pathBox() {
               : fitOf(k) > 0
                 ? '철이 지났어요'
                 : '';
-      return `<li class="${on ? 'on' : ''}"><span class="pt"${on ? ' id="ctext"' : ''}>“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
+      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
- .join('')}</ol><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${plainText()}${aiRole()}</div>`;
+ .join('')}</ol>${plainText()}${aiRole()}</details>`;
 }
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
@@ -577,12 +579,12 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    ${g ? `${pathBox()}` : ''}
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p></div>` : ''}
     <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}</div>` : ''}
     <div id="saved"></div></div>
     ${
       g
-        ? `${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
+        ? `${pathBox()}${timeText(me.pick) ? `<p class="muted">${timeText(me.pick)}</p>` : ''}
     ${askBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
     }
