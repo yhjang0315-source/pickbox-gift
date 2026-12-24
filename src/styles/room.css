@@ -886,6 +886,10 @@ legend:focus {
   .buybox:has(> .small:first-child) {
     grid-template-rows: repeat(6, auto) 1fr;
   }
+  /* 이름이 하나면 왼쪽이 짧다. 아래만 비지 않게 가운데에 둔다 */
+  .buybox:not(:has(> .nextbuy)) > .pickone {
+    align-self: center;
+  }
   .buybox > .small:first-child + .pickone {
     grid-row: 2 / span 6;
   }
