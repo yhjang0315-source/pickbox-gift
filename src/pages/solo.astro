@@ -4,7 +4,7 @@ import WhoChips from '../components/gift/WhoChips.astro';
 import When from '../components/gift/When.astro';
 import '../styles/room.css';
 import { loadAll } from '../lib/genrank/load';
-import { ties, rareGlyph, pickList, rivalLine, pickHtml, lowPick, buildClues, buildVariants, buildMixes, SEASON, COMMON, clueScore, shopWord, ALL_GROUPS, AUDS, OCC_FIT } from '../lib/gift/clues';
+import { ties, rareGlyph, pickList, rivalLine, pickHtml, lowPick, buildClues, buildVariants, buildMixes, SEASON, MIX_SEASON, COMMON, clueScore, shopWord, ALL_GROUPS, AUDS, OCC_FIT } from '../lib/gift/clues';
 import { TOUCH, MIX_TIP, MIX_WHY } from '../lib/gift/touch';
 import { giftImg, mixPic } from '../lib/gift/icons';
 import { SITE_NAME, SITE_URL } from '../site.config';
@@ -16,7 +16,7 @@ const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
   mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, occ: m.occ, why: m.why, whys: MIX_WHY[m.key], tip: MIX_TIP[m.key], ask: m.ask, add: m.add, card: m.card, img: giftImg(mixPic(m)) })),
-  SEASON, COMMON, OCC_FIT, AUDS, from: clues[0].from, to: clues[0].to,
+  SEASON: { ...SEASON, ...MIX_SEASON }, COMMON, OCC_FIT, AUDS, from: clues[0].from, to: clues[0].to,
 };
 const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['5~10만 원', 50000, 100000], ['10~20만 원', 100000, 200000], ['20만 원 이상', 200000, 0]] as const;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };

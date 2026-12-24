@@ -274,15 +274,15 @@
     "me": {
      "nickname": "이모",
      "ranking": [
-      "k-clothes",
-      "k-block",
-      "k-magnet"
+      "k-doll",
+      "k-figure",
+      "k-first"
      ],
-     "lo": 30000,
-     "hi": 50000,
+     "lo": 50000,
+     "hi": 100000,
      "status": "done",
-     "pick": "k-magnet",
-     "plain": "k-block",
+     "pick": "k-figure",
+     "plain": "k-doll",
      "bought": false
     },
     "mates": {
@@ -304,9 +304,9 @@
      "spare": 1,
      "votes": 1,
      "mine": {
-      "k-clothes": 1,
-      "k-block": 1,
-      "k-magnet": 1
+      "k-doll": 1,
+      "k-figure": 1,
+      "k-first": 1
      },
      "lost": null,
      "pool": null
@@ -316,14 +316,14 @@
     "me": {
      "nickname": "삼촌",
      "ranking": [
-      "k-clothes",
-      "k-sound",
-      "k-all"
+      "k-doll",
+      "k-first",
+      "k-magnet"
      ],
      "lo": 30000,
      "hi": 50000,
      "status": "done",
-     "pick": "k-sound",
+     "pick": "k-first",
      "plain": null,
      "bought": false
     },
@@ -346,9 +346,9 @@
      "spare": 1,
      "votes": 1,
      "mine": {
-      "k-clothes": 1,
-      "k-sound": 1,
-      "k-all": 1
+      "k-doll": 1,
+      "k-first": 1,
+      "k-magnet": 1
      },
      "lost": null,
      "pool": null
@@ -358,14 +358,14 @@
     "me": {
      "nickname": "고모",
      "ranking": [
-      "k-wear",
-      "k-clothes",
-      "k-doll"
+      "k-magnet",
+      "k-doll",
+      "k-figure"
      ],
      "lo": 100000,
      "hi": 200000,
      "status": "done",
-     "pick": "k-clothes",
+     "pick": "k-magnet",
      "plain": null,
      "bought": false
     },
@@ -388,9 +388,9 @@
      "spare": 1,
      "votes": 1,
      "mine": {
-      "k-wear": 1,
-      "k-clothes": 1,
-      "k-doll": 1
+      "k-magnet": 1,
+      "k-doll": 1,
+      "k-figure": 1
      },
      "lost": null,
      "pool": null

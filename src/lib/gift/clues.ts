@@ -401,6 +401,12 @@ export const SEASON: Record<string, { on: number[]; off: number[] }> = {
   'f-hand': { on: [10, 11, 12, 1, 2], off: [6, 7, 8] },
   'f-scarf': { on: [10, 11, 12, 1, 2], off: [4, 5, 6, 7, 8] },
 };
+/** 겹친 답의 철. 선물방 나누기에는 겹친 답이 없어 서버에는 두지 않는다. 초콜릿은 더운 달에 오는 길에서 녹기 쉽다 */
+export const MIX_SEASON: typeof SEASON = {
+  'm-choco': { on: [], off: [7, 8] },
+  'm-dchoco': { on: [], off: [7, 8] },
+  'fm-choco': { on: [], off: [7, 8] },
+};
 /** 같은 단서라도 때가 맞으면 GenRank의 다른 질문으로 바꿔 답을 보여 준다. */
 export type VariantTag = 'holiday' | 'party';
 export const VARIANTS: {

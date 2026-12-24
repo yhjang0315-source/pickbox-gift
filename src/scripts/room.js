@@ -561,7 +561,7 @@ function miniBars() {
   return `<p class="mbt">내가 누른 단서의 AI 답<small>${low ? '내 예산에 맞는 ' : ''}1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${mine
     .map((k) => {
       const h = rowHits(k);
-      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span>${esc(labelOf(k))}${tooDear(k) ? '<small>예산보다 비싸요</small>' : ''}</span><i aria-hidden="true"><b style="width:${Math.round((h / byKey[k].tries) * 100)}%"></b></i><span class="mn">${h}번</span></div>`;
+      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span>${esc(labelOf(k))}${tooDear(k) ? '<small>예산보다 비싸요, 전체 1위</small>' : ''}</span><i aria-hidden="true"><b style="width:${Math.round((h / byKey[k].tries) * 100)}%"></b></i><span class="mn">${h}번</span></div>`;
     })
     .join('')}</div>`;
 }
@@ -570,7 +570,7 @@ function miniBars() {
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path">${miniBars()}<p class="role">${aiRole()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? '단서마다 1위와 까닭 보기' : '내 선물에 AI 답이 모인 정도'}</summary><p>${aiDid()}</p><ol>${rows
+  return `<section class="path">${miniBars()}<p class="role">${aiRole()} <span id="effline"></span>${aloneText()}</p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? '단서마다 1위와 까닭 보기' : '내 선물에 AI 답이 모인 정도'}</summary><p>${aiDid()}</p><ol>${rows
     .map((k) => {
       const x = byKey[k],
         l = lowOf(x),
@@ -640,14 +640,16 @@ function aiDid() {
     mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
-  // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
-  const alone =
-    g.solo?.other > 1 ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
   const named =
     topHits(byKey[me.pick]) < 8
       ? `${lowOf(byKey[me.pick]) ? '내 예산에 맞는 이름끼리는' : '이 선물은'} AI 답이 갈려서 하나로 좁히지 않고, 많이 나온 이름 ${g.picks.length}개를 나란히 뒀어요.`
-      : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
+      : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
   return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
+}
+// AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러나므로 접지 않는다
+function aloneText() {
+  const g = fitLow(byKey[me.pick]);
+  return g.solo?.other > 1 ? ` 한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
 function aiRole() {

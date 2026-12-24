@@ -244,13 +244,14 @@ function candidates(): Cand[] {
       it,
       from: [...p],
       over: over(it) === 40,
-      season: it.on ? -0.75 : 0,
+      season: it.on ? -0.75 : Math.max(0, seasonOf(it)),
       cost:
         ageCost(p) +
         Math.min(...p.map((k) => order.indexOf(k))) -
         3 -
         (lowOf(it)?.ai ?? it.ai) / 8 +
         over(it) * (it.max < lo * 0.7 ? 4 : 1) +
+        (seasonOf(it) > 0 ? 24 : 0) + // 더운 달의 초콜릿
         vague(it) +
         (mixChore(it.key, p) || it.key === 'm-stick' || it.key === 'm-grain' ? 14 : 0) +
         // 날에 맞춘 답이라도 겹친 답보다 AI 답이 훨씬 덜 모였으면 앞세우지 않는다
@@ -476,8 +477,8 @@ function result(focus = true) {
                 ? `${w.o.name} 선물로는 생활용품에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
                 : sameDay(it.question, w.o.name)
                   ? `${w.o.name}에 맞는 질문의 답이에요.`
-                  : '철을 타지 않는 선물이에요.'
-              : mon && D.SEASON[it.key]
+                  : ''
+              : mon && D.SEASON[it.key]?.on.length
                 ? `${mon}월에 꼭 맞는 철은 아니지만, 철이 지난 것도 아니에요.`
                 : '';
     const first = order.map((k) => all.find((c) => c.from.length === 1 && c.from[0] === k)).find((c) => c),

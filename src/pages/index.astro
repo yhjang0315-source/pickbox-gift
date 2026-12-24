@@ -29,7 +29,7 @@ const TRY = FACE.flatMap((f) => f.keys.map((k) => ({ ...by(k), aud: f.aud })));
 const tryData = TRY.map((c) => ({ aud: c.aud, label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, also: ties(c).slice(1).map((b) => `, ${b.name}`).join(''), img: giftImg(c.key, true) }));
 // 예시 방과 같은 결과를 쓴다(실제 나누기 함수의 결과, demo.json)
 const SWAP = DEMOS.map((r) => { const m = r.people[0].me; return { aud: r.aud, title: r.title, a: every.find((c) => c.key === m.plain)!, b: every.find((c) => c.key === m.pick)!, hi: m.hi,
-  ...({ parents: { t: '큰딸은 원래 등산화였어요', who: '큰딸이' }, friend: { t: '민지는 원래 인테리어 소품이었어요', who: '민지가' }, kid: { t: '이모는 원래 첫 블록이었어요', who: '이모가' } } as Record<string, { t: string; who: string }>)[r.aud] }; });
+  ...({ parents: { t: '큰딸은 원래 등산화였어요', who: '큰딸이' }, friend: { t: '민지는 원래 인테리어 소품이었어요', who: '민지가' }, kid: { t: '이모는 원래 봉제인형이었어요', who: '이모가' } } as Record<string, { t: string; who: string }>)[r.aud] }; });
 /** 예시 방 사람의 예산에 맞춘 1위. 방 화면과 같은 수가 나와야 한다 */
 const topOf = (c: (typeof every)[number], hi: number | null) => { const l = hi ? lowPick(c)?.find((x) => hi <= x.under) : undefined, b = l && [...c.brands, ...c.rare].find((x) => x.name === l.picks[0]); return l && b ? { w: '예산에 맞는 1위', name: b.name, slug: b.slug, hits: l.hits } : { w: '1위', ...c.brands[0] }; };
 const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-choco', 'km-wood', 'km-five', 'km-code'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
