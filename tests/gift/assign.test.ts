@@ -13,6 +13,7 @@ const one = async (sql: string, args: unknown[] = []) => (await db.query<{ r: an
 async function room(who: Who[], occ: string | null = null, day: string | null = null, aud = 'parents') {
   await db.exec('delete from public.hits');
   const { room: id, owner } = await one('public.pb_create_room($1, $2, $3, $4)', ['시험 선물', occ, day, aud]);
+  if (!occ && !day) await db.query("update public.rooms set created_at = '2027-09-10' where id = $1", [id]); // 시험하는 달에 따라 결과가 바뀌지 않게 한다
   const tokens: string[] = [];
   for (const [n, k, lo, hi] of who) tokens.push((await one('public.pb_join($1, $2, $3, $4, $5)', [id, n, k, lo, hi])).token);
   return { id, owner, tokens, assign: () => one('public.pb_assign($1, $2)', [id, owner]) as Promise<number>,
@@ -57,6 +58,10 @@ describe('pb_assign을 실제로 실행', () => {
     expect(rows[0]).toMatchObject({ pick: 'c-warm', plain: 'c-hike' });
     expect((await one('public.pb_mates($1, $2)', [r.id, r.owner])).effect).toBe(Math.min(1, rows.filter((x) => x.pick !== x.plain).length));
     expect((await one('public.pb_me($1, $2)', [r.id, r.tokens[0]])).plain).toBe('c-hike'); // 내가 누른 둘만 견줘 설명되는 까닭은 알려 준다
+  });
+  it('때도 날도 안 정한 방은 만든 달로 철을 보고, 때만 정한 방은 달을 모른다', async () => {
+    const fit = async (occ: string | null, at: string) => { const r = await room([['가', ['c-hot', 'c-tea', 'c-neck'], 0, 100000]], occ, null); await db.query('update public.rooms set created_at = $2 where id = $1', [r.id, at]); return (await db.query<{ fit: number }>("select fit from public.pb_room_gifts($1) where key = 'c-hot'", [r.id])).rows[0].fit; };
+    expect(await fit(null, '2026-12-24')).toBe(3); expect(await fit(null, '2027-07-01')).toBe(-0.75); expect(await fit('birthday', '2026-12-24')).toBe(0);
   });
   it('셋인 방에서는 남의 선물이 짐작되는 "AI 답이 없었다면"을 주지 않고, 넷이면 준다', async () => {
     const hit = async (id: string, k: string) => (await db.query<{ ai: number }>('select ai from public.pb_room_gifts($1) where key = $2', [id, k])).rows[0].ai;

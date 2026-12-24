@@ -115,6 +115,8 @@ const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY
 /** 아이가 풀어 보는 날에는 로션이나 샴푸 같은 생활용품을 뒤로 보낸다 */
 const PLAY = ['xmas', 'child', 'bday'], CARE = ['k-lotion', 'km-bath', 'k-wear'];
 const chore = (k: string, o = when.get().o?.key) => !!o && ((SWEET.includes(o) && DAILY.includes(k)) || (PLAY.includes(o) && CARE.includes(k)));
+/** 겹친 답은 답 자체가 생활용품일 때 뒤로 보낸다. 연인의 날에는 재료가 살림이어도 뒤로 보낸다 */
+const mixChore = (k: string, p: string[]) => chore(k) || (SWEET.includes(when.get().o?.key ?? '') && p.some((x) => chore(x)));
 /** 겹쳐 보라고 권할 짝: 철과 날은 물론 예산과도 맞아야 한다 */
 const worth = (m: Item) => fits(m) && !(budget().hi && m.min >= budget().hi!) && !chore(m.key);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
@@ -175,7 +177,7 @@ function candidates(): Cand[] {
       from: [...p],
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
-      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + ([it.key, ...p].some((k) => chore(k)) ? 14 : 0),
+      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (mixChore(it.key, p) ? 14 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -386,7 +388,7 @@ function result(focus = true) {
     const at = (c: Cand) => Math.min(...c.from.map((k) => order.indexOf(k))),
       was = lead || cur !== all[0] ? undefined : all.filter((c) => c !== cur && at(c) < at(cur)).sort((a, b) => at(a) - at(b) || b.from.length - a.from.length)[0],
       ahead = was
-        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : [was.it.key, ...was.from].some((k) => chore(k)) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
+        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
         : '';
     // 사흘 안에 줘야 하면 배송부터 살피게 한다
     const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,

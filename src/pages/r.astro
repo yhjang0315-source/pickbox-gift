@@ -86,7 +86,7 @@ const BUDGETS = [
         <h2>함께할 사람 초대하기</h2>
         <details id="invmore" open><summary>더 초대하기</summary>
         <p class="muted small">단톡방을 만들지 않아도 돼요. 이름을 적으면 이름마다 한 사람만 쓸 수 있는 초대장이 생기고, 초대받은 사람만 이 방에 들어와요. 받을 사람은 초대하지 마세요.</p>
-        <p id="agetip" class="small" hidden>아이 나이대를 함께 알려 주세요. 돌 무렵인지 초등학생인지에 따라 눌러야 할 단서가 달라요.</p>
+        <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select> 먼저 고르면 초대받은 사람 화면에서 그 무렵 모습이 맨 위에 나와요.</p>
         <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="90" placeholder="이름 (여럿이면 쉼표로: 민지, 수현)" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
         </details>
         <ul id="invlist" class="invlist"></ul>
@@ -119,6 +119,7 @@ const BUDGETS = [
       <fieldset class="step" data-step="2" hidden>
         <legend class="q" tabindex="-1"><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
         <p class="muted small">마음 쓰이는 순서로 3개에서 5개. 다시 누르면 빠져요.</p>
+        <p class="small" id="agehint" hidden></p>
         <nav class="tabs" aria-label="단서 묶음">{AUDS.flatMap((a) => GROUPS[a.key].map((gr, i) => <a href={`#cg${ALL_GROUPS.indexOf(gr)}`} class={`g${i}`} data-aud={a.key} data-t={ALL_GROUPS.indexOf(gr)} hidden={a.key !== 'parents'}>{gr}<b></b></a>))}</nav>
         {ALL_GROUPS.map((gr, i) => (
           <div class={`cg g${i % 4}`} id={`cg${i}`} role="group" aria-label={gr} data-aud={AUDS[Math.floor(i / 4)].key} hidden={i > 3}>

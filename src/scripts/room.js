@@ -59,7 +59,8 @@ const meKey = `pb_me_${room}`,
 const link = `${location.origin}/r?id=${room}`;
 const byKey = Object.fromEntries(clues.map((g) => [g.key, g]));
 // 언제 드리는지에 맞춰 단서 표를 바꾼다(서버의 pb_room_gifts와 같은 규칙)
-const month = () => (info && info.day ? Number(info.day.slice(5, 7)) : 0);
+// 때도 날도 안 정했으면 지금 달로 본다. 생신처럼 때만 있고 날이 비면 달을 모른다
+const month = () => (info && info.day ? Number(info.day.slice(5, 7)) : info && !info.occ ? new Date().getMonth() + 1 : 0);
 const occOf = () => (info ? OCCASIONS.find((o) => o.key === info.occ) : null);
 const swapped = (k) => !!(byKey[k] && byKey[k].tag);
 const fitsOcc = (k) => !!(info && info.occ && (OCC_FIT[info.occ] || []).includes(k));
@@ -98,7 +99,7 @@ function applyTime() {
 function timeText(k) {
   const o = occOf(),
     f = fitOf(k);
-  if (!o || !f) return '';
+  if (!f) return '';
   return swapped(k)
     ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.`
     : fitsOcc(k)
@@ -125,6 +126,7 @@ const whom = () => {
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.get('k')) localStorage.setItem(meKey, h.get('k'));
 if (/^[0-9a-f-]{36}$/.test(h.get('i') || '')) localStorage.setItem(invKey, h.get('i'));
+if (/^(8|9|10|11)$/.test(h.get('g') || '')) localStorage.setItem(`pb_age_${room}`, h.get('g'));
 if (h.get('o')) localStorage.setItem(ownKey, h.get('o'));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 let info = null,
@@ -214,6 +216,7 @@ async function load(focus) {
   $('linkshare').hidden = !!info.invite;
   $('expectrow').hidden = !!info.invite;
   $('agetip').hidden = info.aud !== 'kid';
+  showAge();
   if (owner && info.invite) {
     drawInvites();
     if (!info.waiting && info.count < 2) $('ownerfold').open = true;
@@ -405,7 +408,7 @@ function whyText(rank, n, cnt, lost) {
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
   if (top === 'budget') return `내가 누른 단서예요. 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이라 이걸로 정했어요.`;
   if (top === 'time')
-    return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 ${occOf().name}${month() ? `(${month()}월)` : ''}에 더 잘 맞아서 이걸로 정했어요.`;
+    return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 ${occOf() ? `${occOf().name}${month() ? `(${month()}월)` : ''}` : `${month()}월`}에 더 잘 맞아서 이걸로 정했어요.`;
   if (top === 'votes') return `내가 누른 단서예요. 먼저 누른 ${q(over)}보다 더 많은 사람이 눈치채서 이걸로 정했어요.`;
   if (me.plain && me.plain === me.pick)
     return `내가 누른 단서예요. 먼저 누른 건 ${q(over)}였지만, 여럿이 누른 수와 AI 답까지 함께 보고 이걸로 정했어요.`;
@@ -429,7 +432,7 @@ function pathBox() {
               ? '예산보다 가벼워요'
               : fitOf(k) > 0
                 ? '철이 지났어요'
-                : '';
+                : '함께 따져 보니 뒤로 갔어요';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
@@ -448,7 +451,7 @@ function aiDid() {
   const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
   const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
-  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named || (best ? '' : 'AI 답은 살 이름을 좁히는 데 썼어요.')}`;
+  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named || (best || (me.plain && me.plain !== me.pick) ? '' : 'AI 답은 살 이름을 좁히는 데 썼어요.')}`;
 }
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
@@ -552,7 +555,7 @@ async function showMine() {
   if (me.status === 'open') {
     const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
-      <h2>${ready ? '모두 골랐어요' : '나누기를 기다리는 중이에요'}</h2>
+      <h2>${ready ? '초대한 사람은 모두 골랐어요' : '나누기를 기다리는 중이에요'}</h2>
       <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서 보려면 방장 메뉴의 “방장 링크 복사”를 먼저 해 두세요.' : '초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.'}</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
@@ -581,7 +584,7 @@ async function showMine() {
     });
     return;
   }
-  const g = byKey[me.pick];
+  const g = fitLow(byKey[me.pick]);
   const rank = me.ranking.indexOf(me.pick);
   const seenKey = `pb_seen_${room}`,
     seen = DEMO || localStorage.getItem(seenKey);
@@ -870,7 +873,23 @@ $('share').addEventListener('click', async () => {
   copyText(`${shareText()} ${link}`, '초대 문구를 복사했어요. 초대할 사람과의 채팅에 붙여 넣어 주세요.');
 });
 // 초대장: 이름마다 링크가 따로 있고, 한 사람이 쓰면 끝난다
-const inviteLink = (t) => `${link}#i=${t}`;
+// 아이 나이대는 서버에 두지 않고 초대 링크에만 싣는다
+const ageKey = `pb_age_${room}`,
+  ageOf = () => (info && info.aud === 'kid' && /^(8|9|10|11)$/.test(localStorage.getItem(ageKey) || '') ? Number(localStorage.getItem(ageKey)) : 0);
+const inviteLink = (t) => `${link}#i=${t}${ageOf() ? `&g=${ageOf()}` : ''}`;
+$('agesel').addEventListener('change', () => {
+  localStorage.setItem(ageKey, $('agesel').value);
+  showAge();
+});
+// 방장이 알려 준 나이대를 맨 앞에 둔다
+function showAge() {
+  const a = ageOf(), first = document.querySelector('.cg');
+  $('agesel').value = a || '';
+  $('agehint').hidden = !a;
+  if (!a) return;
+  $('agehint').textContent = `이번 선물은 “${GROUPS[a]}”에게 드려요. 그 무렵 모습을 맨 위에 뒀어요.`;
+  first.before($(`cg${a}`));
+}
 const refresh = () => ($('join').hidden ? load(false) : drawInvites()); // 고르는 중이면 고르던 칸은 그대로 둔다
 async function drawInvites() {
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
