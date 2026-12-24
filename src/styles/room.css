@@ -238,9 +238,6 @@ legend:focus {
   color: var(--slate);
   box-shadow: inset -2px 0 0 #fff;
 }
-.prog li:nth-child(2) {
-  flex: 1.7;
-}
 .prog li.did {
   background: #d8ede7;
   color: var(--knot);
@@ -1476,4 +1473,12 @@ legend:focus {
 .nextbuy .nm,
 .nextbuy .muted {
   grid-column: 1;
+}
+
+.nickrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 10px 0 18px;
 }

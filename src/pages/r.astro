@@ -88,7 +88,7 @@ const BUDGETS = [
       <div id="invbox" hidden>
         <h2>함께할 사람 초대하기</h2>
         <details id="invmore" open><summary>더 초대하기</summary>
-        <p class="muted small">이름마다 초대장이 하나씩 만들어져요. 초대받은 사람만 방에 들어올 수 있어요. 선물 받을 사람은 빼고 초대하세요.</p>
+        <p class="muted small">이름마다 초대장이 하나씩 만들어져요. 초대받은 사람만 방에 들어올 수 있어요. 선물 받을 사람은 빼고 초대하세요. 여기 적은 이름은 방장에게만 보이고, 방에서는 각자 닉네임을 써요.</p>
         <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select><span>고르면 초대받은 사람 화면에도 나이대에 맞는 단서가 먼저 나와요.</span></p>
         <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="90" placeholder="이름 (여럿이면 쉼표로: 민지, 수현)" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
         </details>
@@ -111,12 +111,13 @@ const BUDGETS = [
 
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
-      <ol class="prog" aria-label="진행 단계"><li data-p="1">이름</li><li data-p="2">예산</li><li data-p="3">단서</li></ol>
+      <ol class="prog" aria-label="진행 단계"><li data-p="1">닉네임</li><li data-p="2">예산</li><li data-p="3">단서</li></ol>
       <div class="step" data-step="1">
-        <label for="nick" class="q">이름이나 별명을 적어 주세요</label>
+        <label for="nick" class="q">이 방에서 쓸 닉네임이에요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
+        <p class="nickrow"><button type="button" id="reroll">다른 닉네임</button> <span class="muted small">아무거나 골라 뒀어요. 그대로 써도 되고 직접 고쳐도 돼요.</span> <span id="nicksaid" class="sr-only" role="status"></span></p>
         <p class="muted">받는 분에게 맞는 단서만 고르면 돼요. 누가 무엇을 골랐는지와 맡은 선물은 다른 사람에게 안 보여요.</p>
-        <details class="fd"><summary>다른 사람에게는 뭐가 보이나요?</summary><p class="small muted">내 이름과 샀는지가 보여요. 나눈 뒤에는 모두의 예산 평균과 중간값, 고른 선물과 고른 사람 수가 이름 없이 나와요. 사람이 적으면 누구의 답인지 짐작될 수 있어요. 두 명인 방에서는 둘 다 동의할 때만 나와요. 내 단서를 맡은 사람에게는 그 단서의 문장도 이름 없이 보여요.</p></details>
+        <details class="fd"><summary>다른 사람에게는 뭐가 보이나요?</summary><p class="small muted">내 닉네임과 샀는지가 보여요. 나눈 뒤에는 모두의 예산 평균과 중간값, 고른 선물과 고른 사람 수가 이름 없이 나와요. 사람이 적으면 누구의 답인지 짐작될 수 있어요. 두 명인 방에서는 둘 다 동의할 때만 나와요. 내 단서를 맡은 사람에게는 그 단서의 문장도 이름 없이 보여요.</p></details>
       </div>
 
       <fieldset class="step" data-step="2" hidden>

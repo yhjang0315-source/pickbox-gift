@@ -388,7 +388,6 @@ async function load(focus) {
     $('mine').hidden = true;
     return;
   }
-  if (inv && !$('nick').value) $('nick').value = inv.name;
   if (ownerIn) {
     $('join').hidden = true;
     $('mine').hidden = false;
@@ -399,6 +398,42 @@ async function load(focus) {
   if (focus) $('title').focus();
 }
 
+// 닉네임은 아무거나 골라 두고, 바꾸고 싶은 사람만 바꾼다
+const NICK_A = ['졸린', '신난', '느긋한', '씩씩한', '반가운', '배고픈', '조용한', '동그란', '포근한', '명랑한', '수줍은', '바쁜'];
+const NICK_B = [
+  '수달',
+  '고래',
+  '토끼',
+  '다람쥐',
+  '펭귄',
+  '고양이',
+  '강아지',
+  '판다',
+  '부엉이',
+  '거북이',
+  '오리',
+  '여우',
+  '참새',
+  '너구리',
+  '고슴도치',
+  '코알라',
+  '햄스터',
+  '사슴',
+];
+const any = (l) => l[Math.floor(Math.random() * l.length)];
+let autoNick = '';
+function rollNick() {
+  const was = $('nick').value;
+  do autoNick = `${any(NICK_A)} ${any(NICK_B)}`;
+  while (autoNick === was);
+  $('nick').value = autoNick;
+}
+$('reroll').addEventListener('click', () => {
+  $('err').textContent = '';
+  rollNick();
+  saveDraft();
+  $('nicksaid').textContent = `새 닉네임: ${autoNick}`;
+});
 function showForm() {
   $('join').hidden = false;
   $('mine').hidden = true;
@@ -409,6 +444,7 @@ function showForm() {
     if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
     $('cancel').hidden = false;
   } else if (!order.length) loadDraft();
+  if (!$('nick').value) rollNick();
   refreshPicks();
   goStep(1, false);
 }
@@ -1232,7 +1268,7 @@ $('join').addEventListener('submit', async (e) => {
   const nick = $('nick').value.trim();
   if (!nick) {
     if (step !== 1) goStep(1);
-    $('err').textContent = '이름을 넣어 주세요.';
+    $('err').textContent = '닉네임을 넣어 주세요.';
     $('nick').focus();
     return;
   }
@@ -1292,9 +1328,14 @@ $('join').addEventListener('submit', async (e) => {
     await load(true);
   } catch (err) {
     const m = err.message || '';
-    if (/name taken/.test(m)) goStep(1);
+    if (/name taken/.test(m)) {
+      goStep(1);
+      if (nick === autoNick) rollNick();
+    }
     $('err').textContent = /name taken/.test(m)
-      ? '이 방에 같은 이름이 있어요. 서로 구별할 수 있게 다른 이름을 적어 주세요.'
+      ? nick === $('nick').value
+        ? '이 방에 같은 닉네임이 있어요. 다른 닉네임으로 바꿔 주세요.'
+        : '이 방에 같은 닉네임이 있어서 새로 골랐어요. 다음을 눌러 저장해 주세요.'
       : /owner joined/.test(m)
         ? '방장님은 다른 브라우저에서 이미 골랐어요. 새로고침하면 초대와 나누기를 할 수 있어요.'
         : /room full/.test(m)
@@ -1403,11 +1444,11 @@ async function drawInvites() {
   const came = list.filter((v) => v.done).length;
   if (info.status === 'open' && came > info.count && synced !== came) {
     synced = came;
-    if ($('join').hidden || (!order.length && !$('nick').value)) return load(false);
+    if ($('join').hidden || (!order.length && (!$('nick').value || $('nick').value === autoNick))) return load(false);
     info.count = came;
   }
   // 방금 만든 초대장으로 누가 들어왔으면 "보내기를 눌러 주세요"를 거둔다
-  if (justMade.some((n) => list.some((v) => v.name === n && v.done))) {
+  if (justMade.some((n) => !list.some((v) => v.name === n && !v.done))) {
     justMade = [];
     $('invmsg').textContent = '';
   }
