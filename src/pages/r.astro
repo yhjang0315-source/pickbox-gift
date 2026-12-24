@@ -44,6 +44,7 @@ const BUDGETS = [
     <h1 id="title" tabindex="-1"></h1>
     <p id="when" class="when" hidden></p>
     <p id="status" class="status" aria-live="polite"></p>
+    <div id="ownsteps" class="ownsteps" hidden></div>
     <div id="demobar" class="notice" hidden>
       <p><strong>세 사람의 화면을 바꿔 가며 보세요.</strong> 사람은 꾸며 냈지만, 나눈 결과와 AI 답은 실제예요. 진짜 방에서는 자기 화면만 보여요.</p>
       <div id="demowho" class="demowho" role="group" aria-label="누구의 화면을 볼까요?"></div>
@@ -86,7 +87,7 @@ const BUDGETS = [
         <h2>함께할 사람 초대하기</h2>
         <details id="invmore" open><summary>더 초대하기</summary>
         <p class="muted small">단톡방을 만들지 않아도 돼요. 이름을 적으면 이름마다 한 사람만 쓸 수 있는 초대장이 생기고, 초대받은 사람만 이 방에 들어와요. 받을 사람은 초대하지 마세요.</p>
-        <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select> 먼저 고르면 초대받은 사람 화면에서 그 무렵 모습이 맨 위에 나와요.</p>
+        <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select> 먼저 고르면 초대받은 사람 화면에서 그 무렵 모습이 맨 위에 나오고, 나이대가 먼 모습은 순서가 뒤로 가요.</p>
         <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="90" placeholder="이름 (여럿이면 쉼표로: 민지, 수현)" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
         </details>
         <ul id="invlist" class="invlist"></ul>

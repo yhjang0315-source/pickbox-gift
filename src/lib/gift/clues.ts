@@ -218,9 +218,9 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 더 자주 나온 이름과 같은 회사, 회사마다 두 번째 것은 뺀다.
     const few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set(list.filter((b) => b.hits > few).map((b) => maker(b.name)));
     const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits >= RARE_MIN && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
-    // 견줘 볼 둘: 1위보다 다른 이름을 더 자주 답한 AI가 있으면, 그런 AI가 가장 많은 이름 하나를 고른다
+    // 견줘 볼 둘: 1위보다 다른 이름을 두 번 이상 더, 그리고 가장 많이 답한 AI가 있으면, 그런 AI가 가장 많은 이름 하나를 고른다
     const topPer = by.get(brands[0].name)!.per, models = Object.keys(d.trials);
-    const fansOf = (n: string) => models.filter((m) => (by.get(n)!.per[m] ?? 0) >= (topPer[m] ?? 0) + 2).map((m) => shortModelName(m, m));
+    const fansOf = (n: string) => models.filter((m) => per(n, m) >= (topPer[m] ?? 0) + 2 && list.every((o) => per(o.name, m) <= per(n, m))).map((m) => shortModelName(m, m));
     const r = list.slice(1).map((b) => ({ b, fans: fansOf(b.name) })).filter((x) => x.fans.length)  // 다른 회사 이름을 먼저 견준다
       .sort((x, y) => Number(maker(x.b.name) === maker(brands[0].name)) - Number(maker(y.b.name) === maker(brands[0].name)) || y.fans.length - x.fans.length || y.b.hits - x.b.hits)[0];
     // 가장 최근 주에도 같은 이름을 답한 AI 수
@@ -304,7 +304,7 @@ export function lowPick(c: ClueView) {
       rest = pool.filter((b) => !dear(b)).filter((b, i, all) => all.findIndex((o) => maker(o.name) === maker(b.name)) === i),
       three = rest.filter((b) => b.hits * 2 >= rest[0].hits).slice(0, 3); // 첫 이름의 절반도 안 나온 이름은 나란히 권하지 않는다
     if (!three.length || !shown.some(dear)) return [];
-    return [{ under, out: out.map((b) => b.name), picks: three.map((b) => b.name), next: rest.filter((b) => !three.includes(b) && b.hits * 3 >= rest[0].hits).slice(0, 2), hits: three[0].hits, ai: Math.round(pool.filter((b) => !dear(b)).slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4), split: splitLine(c, out.map((b) => b.name)), html: `<div class="pickone many"><span>예산에 맞춰 ${out.slice(0, 3).map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` }];
+    return [{ under, out: out.map((b) => b.name), picks: three.map((b) => b.name), next: rest.filter((b) => !three.includes(b) && b.hits * 3 >= rest[0].hits).slice(0, 2), hits: three[0].hits, least: three.at(-1)!.hits, ai: Math.round(pool.filter((b) => !dear(b)).slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4), split: splitLine(c, out.map((b) => b.name)), html: `<div class="pickone many"><span>예산에 맞춰 ${out.slice(0, 3).map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` }];
   });
   // 위 단계와 빼는 이름이 같으면 하나로 합친다
   const low = tiers.filter((t, i) => tiers[i + 1]?.out.join() !== t.out.join());

@@ -1,5 +1,6 @@
 // 혼자 쓰기: 서버에 아무것도 보내지 않고 이 화면에서 후보를 정한다. 고른 내용은 주소의 # 뒤에만 남는다.
 import { mountBojagi } from './bojagi';
+import { cardFor } from './card.js';
 interface Brand {
   name: string;
   slug: string;
@@ -36,7 +37,7 @@ interface Item {
   pairs?: [string, string][];
   on?: number[] | null;
   occ?: string;
-  low?: { under: number; picks: string[]; next: Brand[]; html: string; ai: number; hits: number }[];
+  low?: { under: number; picks: string[]; next: Brand[]; html: string; ai: number; hits: number; least: number }[];
   tag?: string;
 }
 interface Occ {
@@ -116,8 +117,8 @@ const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY
 /** 아이가 풀어 보는 날에는 로션이나 샴푸 같은 생활용품을 뒤로 보낸다 */
 const PLAY = ['xmas', 'child', 'bday'], CARE = ['k-lotion', 'km-bath', 'k-wear'];
 const chore = (k: string, o = when.get().o?.key) => !!o && ((SWEET.includes(o) && DAILY.includes(k)) || (PLAY.includes(o) && CARE.includes(k)));
-/** 겹친 답은 답 자체가 생활용품일 때 뒤로 보낸다. 연인의 날에는 재료가 살림이어도 뒤로 보낸다 */
-const mixChore = (k: string, p: string[]) => chore(k) || (SWEET.includes(when.get().o?.key ?? '') && p.some((x) => chore(x)));
+/** 겹친 답은 답 자체가 생활용품일 때 뒤로 보낸다. 재료 가운데 하나가 그래도 뒤로 보낸다 */
+const mixChore = (k: string, p: string[]) => chore(k) || p.some((x) => chore(x));
 /** 겹쳐 보라고 권할 짝: 철과 날은 물론 예산과도 맞아야 한다 */
 const worth = (m: Item) => fits(m) && !(budget().hi && m.min >= budget().hi!) && !chore(m.key);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
@@ -159,15 +160,15 @@ function candidates(): Cand[] {
       season,
       over: over(it) === 40,
       why:
-        chore(k)
-          ? '이날 선물로는 생활용품에 가까워 뒤로 갔어요'
+        !(hi && it.min >= hi) && it.max <= lo
+          ? '예산보다 가벼워요'
           : season > 0
           ? '철이 지나서 뒤로 갔어요'
+          : chore(k)
+          ? '이날 선물로는 생활용품에 가까워 뒤로 갔어요'
           : skip && D.COMMON.includes(k)
             ? '흔한 선물이라 뒤로 갔어요'
-            : it.max <= lo
-              ? '예산보다 가벼워요'
-              : vague(it)
+            : vague(it)
                 ? 'AI 답이 갈려서 뒤로 갔어요'
                 : skip && !it.rare.length
                   ? '덜 흔한 답이 없어서 뒤로 갔어요'
@@ -460,7 +461,7 @@ function result(focus = true) {
     // 위 상자에 이미 나온 이름은 아래에서 되풀이하지 않는다
     const rareFirst = uncommon() && it.rare.length > 0,
       names = rareFirst ? [it.rare[0].name, ...it.top.slice(0, 3).map((b) => b.name)] : it.picks,
-      next = hi && it.max > hi ? it.next.filter((b) => !names.some((n) => n.split(' ')[0] === b.name.split(' ')[0])).slice(0, 2) : [],
+      next = hi && it.max > hi ? it.next.filter((b) => !names.includes(b.name)).slice(0, 2) : [],
       left = it.rare.filter((b) => !names.includes(b.name)),
       few = left.length
         ? `<p class="muted small">AI 두 곳 이상이 꼽았지만 ${it.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요.</p><ul class="blist">${left.map((b) => row(it, b)).join('')}</ul>`
@@ -469,14 +470,14 @@ function result(focus = true) {
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
-      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>${!low && !rareFirst && next[0].hits >= it.low1 ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div>` : ''}</div>
+      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>
       ${hint}
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>
-      <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
+      <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(cardFor(it.card, w.o?.key ?? ''))}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
       </div></div>
       <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
         ${it.duel && (rareFirst || it.picks.length > 1) ? `<p class="small rv">${it.duel}</p>` : ''}${uncommon() && !rareFirst ? '<p class="small muted">네 번 이상 나온 이름 가운데 1위의 절반을 넘지 않는 덜 흔한 이름이 없어서 많이 나온 답을 보여 드려요.</p>' : ''}

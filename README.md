@@ -67,6 +67,8 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **화면 조각** | `src/components/data/`(표), `src/components/page/`(머리말, 꼬리말, 날짜) |
 | **데이터** | `data/raw/<품목>/`(수집 원본), `data/clue_cells.json`(단서별 4주 기록), `data/sample/`(테스트용) |
 | **서버** | `supabase/migrations/`(번호 순서), `supabase/setup.sql`(한 번에 설치) |
+| 표 8개 | `rooms`(방), `members`(참여자, 단서와 맡은 선물), `invites`(초대장), `gifts`·`gift_variants`·`gift_occ`·`gift_low`(단서표, 그날의 질문, 날과 어울리는 것, 예산별 점수), `hits`(남용 막기). 모두 직접 읽기는 막고 `pb_` 함수로만 다룸 |
+| 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0034 철과 예산 계산 손질. 지금 함수는 `supabase/functions.sql`만 보면 됨 |
 | **스크립트** | `scripts/data/`(수집), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
 | **테스트** | `tests/gift/`(실제로 나눠 보기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
 | **그림, 글꼴** | `public/gifts/`, `public/fonts/`, `assets/fonts/` |

@@ -1,6 +1,7 @@
 // 선물방 화면. 방의 상태는 서버(supabase의 pb_* 함수)에만 있고, 여기서는 받아서 그리기만 한다.
 import { mountBojagi } from './bojagi';
 import { drawResult } from './room-image.js';
+import { cardFor } from './card.js';
 const { SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS } = JSON.parse(
   document.getElementById('roomdata').textContent,
 );
@@ -149,6 +150,8 @@ let info = null,
 const ageKey = `pb_age_${room}`,
   ageOf = () => (info && info.aud === 'kid' && /^(8|9|10|11)$/.test(localStorage.getItem(ageKey) || '') ? Number(localStorage.getItem(ageKey)) : 0);
 
+// 방장이 고른 나이대와 두 단계 넘게 떨어진 단서(나이대는 서버로 보내지 않으므로, 보내기 전에 이 브라우저에서 순서를 뒤로 옮긴다)
+const farAge = (k) => !!ageOf() && !!byKey[k] && Math.abs(GROUPS.indexOf(byKey[k].group) - ageOf()) >= 2;
 const waitText = (n) => `${info.count ? `${info.count}명이 골랐고, ` : ''}초대한 ${n}명을 기다려요.`;
 async function load(focus) {
   let netErr = false;
@@ -217,7 +220,7 @@ async function load(focus) {
         : all
           ? `${info.host ? `방장까지 모두 골랐어요(${info.count}명)` : `초대한 사람이 모두 골랐어요(${info.count}명)`}. ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : info.host ? '방장이 나누면 결과가 나와요.' : '방장은 아직 고르지 않았어요. 방장이 나누면 결과가 나와요.'}`
           : owner
-            ? me || ownerIn ? '함께 준비할 사람을 초대해 주세요.' : '내 이름부터 적어도 되고, 아래에서 초대부터 해도 돼요.'
+            ? me || ownerIn ? '함께 준비할 사람을 초대해 주세요.' : '방을 만들었어요. 이제 세 가지만 하면 돼요.'
             : '방장이 사람들을 초대하는 중이에요.'
       : info.expected
         ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}`
@@ -451,6 +454,8 @@ function pathBox() {
             ? '예산보다 비싸요'
             : x.max <= me.lo
               ? '예산보다 가벼워요'
+              : farAge(k)
+                ? '나이대가 멀어요'
               : fitOf(k) > 0
                 ? '철이 지났어요'
                 : homely(k)
@@ -506,12 +511,7 @@ function aiRole() {
   const hits = (k) => topHits(byKey[k]), best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
   return best === me.pick ? '' : `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. 누가 무엇을 맡았는지는 비밀이라, 바꿔 사면 겹칠 수 있어요.</p>`;
 }
-// 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
-function cardOf(g) {
-  const fits = /새 자리/.test(g.card) ? ['job', 'open', 'leave'] : /새집|새 집|집들이/.test(g.card) ? ['house', 'wedding'] : null;
-  if (!fits || fits.includes(info.occ)) return g.card;
-  return '매일 쓰는 거라 좋은 걸로 골랐어요.';
-}
+const cardOf = (g) => cardFor(g.card, info.occ);
 function plainText() {
   if (!me.plain || me.plain === me.pick || me.ranking.includes(me.plain)) return ''; // 그대로면 '어떻게 나눴는지'에만 적는다
   return `<p class="plain"><span>AI 답 없이 나눴다면</span> <s>${esc(labelOf(me.plain))}</s> <span>AI 답까지 보니</span> <strong>${esc(labelOf(me.pick))}</strong></p>`;
@@ -569,9 +569,8 @@ const priceLink = (n, g) => {
   return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? `${won(me.hi)}원까지 보기` : '가격 보기'}</a>`;
 };
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
-const maker = (n) => n.split(' ')[0]; // 같은 회사 이름을 대안이라고 내놓지 않는다
 const nextBuy = (g) => {
-  const more = me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1) ? (g.nextb ?? g.brands).filter((b) => !g.picks.some((n) => maker(n) === maker(b.name))).slice(0, 2) : [];
+  const more = me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1) ? (g.nextb ?? g.brands).filter((b) => !g.picks.includes(b.name)).slice(0, 2) : [];
   return more.length ? `<div class="nextbuy"><p class="small"><b>${more[0].hits >= Math.min(...g.picks.map((n) => g.brands.concat(g.rare).find((b) => b.name === n)?.hits ?? 99)) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
 };
 async function showMine() {
@@ -773,7 +772,7 @@ function refreshPicks() {
     far = age && ages.some((i) => Math.abs(i - age) >= 2);
   $('agewarn').hidden = !(far || (ages.length && Math.max(...ages) - Math.min(...ages) >= 2));
   $('agewarn').textContent = far
-    ? `이번 선물은 “${GROUPS[age]}”에게 드려요. 나이대가 먼 모습을 눌렀으니 한 번 더 봐 주세요.`
+    ? `이번 선물은 “${GROUPS[age]}”에게 드려요. 나이대가 먼 모습은 순서를 맨 뒤로 옮겼어요.`
     : '나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.';
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
@@ -786,6 +785,7 @@ document.querySelectorAll('.pick').forEach((b) =>
       i = order.indexOf(k);
     if (i >= 0) order.splice(i, 1);
     else order.push(k);
+    order.sort((a, b) => farAge(a) - farAge(b)); // 나이대가 먼 모습은 나중에 누른 것으로 친다
     refreshPicks();
     saveDraft();
   }),
@@ -948,15 +948,28 @@ function showAge() {
   document.querySelector('.tabs').prepend(document.querySelector(`.tabs a[data-t="${a}"]`));
 }
 const refresh = () => ($('join').hidden ? load(false) : drawInvites()); // 고르는 중이면 고르던 칸은 그대로 둔다
+// 방장이 할 일 셋을 화면 순서대로 보이고, 지금 할 것을 짚어 준다
+function ownSteps(list) {
+  const left = list.filter((v) => !v.done).length,
+    todo = [
+      ['내 단서 고르기', !!me, '바로 아래에서 골라요. 초대부터 먼저 해도 돼요.'],
+      ['초대장 보내기', list.length > 0, '아래 초대 칸에 이름을 적으면, 그 사람만 쓰는 초대장이 생겨요.'],
+      ['지금 나누기', false, left ? `${left}명이 고르기를 기다리고 있어요.` : info.count > 1 ? '모두 골랐어요. 이제 나눠도 돼요.' : '두 명부터 나눌 수 있어요.'],
+    ],
+    at = todo.findIndex((t) => !t[1]);
+  $('ownsteps').hidden = info.status !== 'open';
+  $('ownsteps').innerHTML = `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol><p class="small">${todo[at][2]}</p>`;
+}
 async function drawInvites() {
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
   if (!list) {
     $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.';
     return;
   }
+  ownSteps(list);
   const sent = JSON.parse(localStorage.getItem(sentKey) || '[]'),
     left = list.filter((v) => !v.done).length;
-  if (info.status === 'open' && (left || info.count < 2)) $('status').textContent = left ? waitText(left) : me ? '함께 준비할 사람을 초대해 주세요.' : '내 이름부터 적어도 되고, 아래에서 초대부터 해도 돼요.';
+  if (info.status === 'open' && (left || info.count < 2)) $('status').textContent = left ? waitText(left) : me ? '함께 준비할 사람을 초대해 주세요.' : '방을 만들었어요. 이제 세 가지만 하면 돼요.';
   if (list.length && info.status === 'open') {
     $('ownerbox').classList.remove('quiet');
     $('ownernew').hidden = q.get('new') !== '1' || !!localStorage.getItem(`pb_saved_${room}`);
