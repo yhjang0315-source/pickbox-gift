@@ -529,7 +529,7 @@ function result(focus = true) {
     const first = order.map((k) => all.find((c) => c.from.length === 1 && c.from[0] === k)).find((c) => c),
       lead =
         !uncommon() && cur === all[0] && first && first !== cur && hitsOf(it) > hitsOf(first.it)
-          ? ` 먼저 누른 ${first.it.label}보다 ${(tightFor(first.it, hi) && !tightFor(it, hi)) || (first.it.max <= lo && it.max > lo) ? '예산에 더 맞고 AI 답도' : 'AI 답이'} 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${hitsOf(it)}번, ${first.it.label} 1위는 ${hitsOf(first.it)}번).`
+          ? ` 먼저 누른 ${first.it.label}보다 ${(tightFor(first.it, hi) && !tightFor(it, hi)) || (first.it.max <= lo && it.max > lo) ? '예산에 더 맞고 AI 답도' : 'AI 답이'} 더 모여서 앞에 뒀어요(${lowOf(it) || lowOf(first.it) ? '예산에 맞는 이름 가운데 ' : ''}1위가 ${it.tries}번 중 ${hitsOf(it)}번, ${first.it.label} 1위는 ${hitsOf(first.it)}번).`
           : '';
     // 무난한 답을 찾는데 AI 답이 더 모인 것을 제치고 앞에 왔으면, 날 때문이라고 밝힌다
     const passed =
@@ -539,7 +539,7 @@ function result(focus = true) {
               .sort((a, b) => hitsOf(b.it) - hitsOf(a.it))[0]
           : undefined,
       day = passed
-        ? ` AI 답은 ${passed.it.label} 쪽이 더 모였지만(${passed.it.tries}번 중 ${hitsOf(passed.it)}번), ${w.o ? w.o.name : `${mon}월`}에 더 어울리는 이쪽을 앞에 뒀어요.`
+        ? ` AI 답은 ${passed.it.label} 쪽이 더 모였지만(${lowOf(passed.it) ? '예산에 맞는 1위가 ' : ''}${passed.it.tries}번 중 ${hitsOf(passed.it)}번), ${w.o ? w.o.name : `${mon}월`}에 더 어울리는 이쪽을 앞에 뒀어요.`
         : '';
     // 먼저 누른 모습의 후보가 밀렸으면 까닭을 적는다
     const at = (c: Cand) => Math.min(...c.from.map((k) => order.indexOf(k))),

@@ -4,7 +4,7 @@ import '../styles/room.css';
 import { loadAll } from '../lib/genrank/load';
 import { weekRange } from '../lib/genrank/period';
 import { GIFTS } from '../lib/gift/gifts';
-import { pickList, buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, splitLine, soloAsk, lowPick, clueScore, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
+import { COMMON, pickList, buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, splitLine, soloAsk, lowPick, clueScore, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
 import { giftImg } from '../lib/gift/icons';
 import DEMOS from '../lib/gift/demo.json';
@@ -172,6 +172,6 @@ const BUDGETS = [
     </div>
   </section>
 
-  <script type="application/json" id="roomdata" set:html={JSON.stringify({ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS }).replace(/</g, '\\u003c')} />
+  <script type="application/json" id="roomdata" set:html={JSON.stringify({ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS, COMMON }).replace(/</g, '\\u003c')} />
   <script>import '../scripts/room.js';</script>
 </Base>

@@ -2,8 +2,21 @@
 import { mountBojagi } from './bojagi';
 import { drawResult } from './room-image.js';
 import { cardFor } from './card.js';
-const { SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS } =
-  JSON.parse(document.getElementById('roomdata').textContent);
+const {
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  clues,
+  variants,
+  OCCASIONS,
+  SEASON,
+  legacy,
+  GROUPS,
+  AUDS,
+  OCC_FIT,
+  SPARE_CARD,
+  DEMOS,
+  COMMON,
+} = JSON.parse(document.getElementById('roomdata').textContent);
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -308,7 +321,7 @@ async function load(focus) {
   $('ownerbox').classList.toggle('quiet', fresh);
   $('assignhint').innerHTML =
     open && !fresh && info.count < 2
-      ? '두 사람 이상 고르면 여기에 “지금 나누기”가 나와요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.'
+      ? '두 사람 이상 고르면 맨 위에 “지금 나누기”가 나와요. 혼자 준비한다면 <a href="/solo">혼자 고르기</a>가 더 잘 맞아요.'
       : '';
   if (owner && open) {
     $('who').textContent = info.count ? '고른 사람을 불러오는 중…' : '아직 고른 사람이 없어요.';
@@ -638,7 +651,9 @@ function pathBox(g) {
         top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0];
       return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span><b>${esc(labelOf(k))}</b></span><i aria-hidden="true"><b style="width:${Math.round((top.hits / x.tries) * 100)}%"></b></i><span class="mn">${top.hits}번</span><small>${noteOf(k, mine)}, <a href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}</a></small></div>`;
     })
-    .join('')}</div><p class="role">${aiDid()}</p><p class="mbt">이 숫자는 어떻게 나왔나요?</p>${numText(g)}</details></section>`;
+    .join(
+      '',
+    )}</div><p class="role" id="didrow">${aiDid()}</p><p class="mbt">이 숫자는 어떻게 나왔나요?</p>${numText(g)}</details></section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -706,7 +721,7 @@ function plainText() {
 function gapLine() {
   const mine = (me?.ranking ?? []).filter((k) => byKey[k]).sort((a, b) => rowHits(b) - rowHits(a));
   if (mine.length < 2 || rowHits(mine[0]) - rowHits(mine.at(-1)) < 4) return '';
-  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고${tooDear(mine[0]) ? '(다만 내 예산보다 비싸요)' : ''}, ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요.`;
+  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고${tooDear(mine[0]) ? '(다만 내 예산보다 비싸요)' : ''}, ${labelOf(mine.at(-1))} 쪽이 가장 ${rowHits(mine.at(-1)) < 8 ? '갈렸어요' : '덜 모였어요'}.`;
 }
 // 까닭 문장이 이미 AI 답을 견줬으면 같은 말을 되풀이하지 않는다. 까닭과 이 줄은 따로 도착하므로 둘 다 그린 뒤에 맞춘다
 function showGap() {
@@ -751,6 +766,7 @@ async function family() {
         : effect === 0
           ? `${me && byKey[me.pick] ? aiDid() : '무엇을 살지는 AI 답으로 골랐어요.'} 누가 맡을지는 AI 답을 빼도 같았어요.`
           : '');
+  if ($('didrow')) $('didrow').hidden = effect === 0; // 위에서 이미 말했다
   if (!(effect && mates.length > 3)) showGap();
   return `<div class="sendbox"><div><p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
@@ -806,6 +822,13 @@ const nextOf = (g) =>
     ? (g.nextb ?? g.brands).filter((b) => !g.picks.includes(b.name)).slice(0, 2)
     : [];
 const nextNames = (g) => nextOf(g).map((b) => b.name);
+// 홍삼처럼 흔한 선물을 맡았으면 덜 흔한 이름을 접지 않고 알려 준다
+const rareTip = (g) => {
+  const l = COMMON.includes(me.pick) ? g.rare.filter((b) => !g.picks.includes(b.name)).slice(0, 2) : [];
+  return l.length
+    ? `<p class="small">흔한 선물이라 마음에 걸리면, 덜 흔한 답도 있어요: ${l.map((b) => `<a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>(24번 중 ${b.hits}번)`).join(', ')}</p>`
+    : '';
+};
 const nextBuy = (g) => {
   const more = nextOf(g);
   const top = Math.min(...g.picks.map((n) => g.brands.concat(g.rare).find((b) => b.name === n)?.hits ?? 99)),
@@ -910,7 +933,7 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g) || '.'} 가격 단추는 네이버 쇼핑 검색으로 가요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '이걸 보고 하나를 고르세요' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g) || '.'} 가격 단추는 네이버 쇼핑 검색으로 가요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 주문하고 가게에서 직접 받는 곳인지, 가까운 매장에 있는지 먼저 보세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
@@ -1346,7 +1369,7 @@ $('invlist').addEventListener('click', async (e) => {
   if (!b) return;
   const name = li.querySelector('strong').textContent;
   if (b.classList.contains('send')) {
-    const text = `${name}님을 초대해요. ${shareText()}`,
+    const text = `${name}님을 초대해요. ${shareText()} 예산을 고르고 모습을 3개에서 5개 누르면 끝나요.`,
       url = inviteLink(li.dataset.t);
     const mark = () => {
       localStorage.setItem(

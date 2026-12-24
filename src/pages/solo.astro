@@ -27,9 +27,9 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
       <h1 tabindex="-1">본 모습 두 개를<br />이어 보세요</h1>
       <p class="lead" id="lead">하나만 보면 흔한 선물이 나와요. 둘을 이으면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
       <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.</small></span></label>
+      <p id="soloage" hidden><label for="age">아이 나이대</label> <select id="age" name="age"><option value="">안 정했어요</option>{ALL_GROUPS.map((gr, i) => i > 7 && <option value={i}>{gr}</option>)}</select></p>
       <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
         <fieldset><legend>누구 선물인가요?</legend><WhoChips /></fieldset>
-        <p id="soloage" hidden><label for="age">아이 나이대</label> <select id="age" name="age"><option value="">안 정했어요</option>{ALL_GROUPS.map((gr, i) => i > 7 && <option value={i}>{gr}</option>)}</select></p>
         <When />
       </details>
       <fieldset class="bud"><legend>얼마까지 쓸 수 있어요?</legend>
