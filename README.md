@@ -34,9 +34,9 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0031을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0032을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (필수) 만료된 방과 접속 기록 지우기: 개인정보처리방침에서 약속한 일이라 꼭 켭니다. SQL Editor에서 `create extension if not exists pg_cron; select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
-4. 꼭 바꿔 주세요. `.env`를 비워 두면 `npm run dev`에서는 방 만들기가 막히고, `npm run build`로 만든 사이트는 운영 중인 pickbox 데이터베이스를 씁니다. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
+4. 꼭 바꿔 주세요. `.env`를 비워 두면 `npm run dev`든 `npm run build`든 방 만들기가 막힙니다(시험 방이 운영 데이터베이스에 생기지 않게. 운영 배포만 `vercel.json`의 `PUBLIC_PICKBOX_LIVE=1`로 엽니다). 예시 방과 혼자 고르기는 그대로 됩니다. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
 ## 데이터 다시 받기
 

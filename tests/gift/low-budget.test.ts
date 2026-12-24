@@ -16,6 +16,7 @@ it('예산이 낮으면 선물방 결과에서도 값이 높은 편인 이름을
     expect(fitLow(g, g.low.under + 10000)).toBe(g); expect(fitLow(g, null)).toBe(g);
   }
   expect(lowPick(views.find((c) => c.key === 'f-candle')!)!.picks).not.toContain('딥티크');
+  expect(lowPick(views.find((c) => c.key === 'f-whisky')!)!.picks.join()).not.toMatch(/블루 라벨|로얄 살루트|21년/);
   // 살 것 상자를 그리는 곳이 이 규칙을 지나야 한다
   expect(room).toContain('const g = fitLow(byKey[me.pick]);\n  const rank');
 });

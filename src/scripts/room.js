@@ -90,11 +90,21 @@ function applyTime() {
             ? `오늘이 ${josa(o.name, '이에요', '예요')}`
             : `${o.name}(${dayText()}) 선물`;
   }
+  markPicks();
+}
+function markPicks() {
+  const o = occOf(),
+    [, hi] = budget();
   document.querySelectorAll('.pick').forEach((b) => {
     b.querySelector('.now').textContent =
-      fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) || fitsOcc(b.dataset.key) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : '';
+      hi && step === 3 && byKey[b.dataset.key] && byKey[b.dataset.key].min >= hi ? '내 예산보다 비싸요' : fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) || fitsOcc(b.dataset.key) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : '';
   });
 }
+// 서버(pb_room_gifts)가 뒤로 보내는 생활용품
+const homely = (k) =>
+  !!(info && info.occ) &&
+  ((['xmas', 'child', 'bday'].includes(info.occ) && ['k-lotion', 'k-wear'].includes(k)) ||
+    (['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'].includes(info.occ) && ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon', 'f-pot', 'f-bowl'].includes(k)));
 // 결과 화면에 적는 때 이야기
 function timeText(k) {
   const o = occOf(),
@@ -322,14 +332,16 @@ function goStep(n, focus = true) {
     if (p === n) x.setAttribute('aria-current', 'step');
     else x.removeAttribute('aria-current');
   });
-  $('bar').classList.toggle('still', n === 1);
+  $('bar').classList.toggle('still', n < 3);
+  if (n === 3) markPicks(); // 앞에서 고른 예산에 맞춰 표시한다
   $('back').hidden = n === 1;
-  $('tray').hidden = n !== 2;
-  $('order').hidden = n !== 2;
+  $('tray').hidden = n !== 3;
+  $('order').hidden = n !== 3;
   $('go').textContent = n < 3 ? '다음' : editing ? '고친 내용 저장' : '다 골랐어요';
   if (focus) {
     $('join').scrollIntoView({ block: 'start' });
     (n === 1 ? $('nick') : document.querySelector(`#join [data-step="${n}"] legend`)).focus({ preventScroll: true });
+    spy(); // 스크롤이 없어도 첫 탭을 켠다
   }
 }
 
@@ -432,7 +444,9 @@ function pathBox() {
               ? '예산보다 가벼워요'
               : fitOf(k) > 0
                 ? '철이 지났어요'
-                : '함께 따져 보니 뒤로 갔어요';
+                : homely(k)
+                  ? '이날 선물로는 생활용품에 가까워요'
+                  : '함께 따져 보니 뒤로 갔어요';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
@@ -447,7 +461,7 @@ function soonText() {
 const fitLow = (g) => (g && g.low && me.hi && me.hi <= g.low.under ? { ...g, picks: g.low.picks, duel: g.low.html, nextb: g.low.next } : g);
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
-  const g = fitLow(byKey[me.pick]), hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
+  const g = fitLow(byKey[me.pick]), hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
   const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
@@ -603,7 +617,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}<p>${aiDid()}</p></div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}</div>` : ''}
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}<p class="small muted">AI에게 물은 말: “${esc(g.question)}”</p></div>` : ''}
     <div id="saved"></div></div>
     ${
       g
@@ -755,11 +769,11 @@ tabs.forEach((a) =>
   }),
 );
 const spy = () => {
-  if (step !== 2) return;
-  let on = tabs.findIndex((t) => !t.hidden);
-  tabs.forEach((t, i) => {
-    if (!t.hidden && $(`cg${i}`).getBoundingClientRect().top < 160) on = i;
-  });
+  if (step !== 3) return;
+  // 나이대를 고르면 묶음 순서가 바뀌므로 화면에서 160px 위로 지나간 것 가운데 가장 아래 것을 고른다
+  const seen = tabs.map((t, i) => ({ i, top: t.hidden ? Infinity : $(`cg${i}`).getBoundingClientRect().top })),
+    past = seen.filter((x) => x.top < 160).sort((a, b) => b.top - a.top)[0],
+    on = (past ?? seen.sort((a, b) => a.top - b.top)[0]).i;
   tabs.forEach((a, i) => {
     if (i === on) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
@@ -785,13 +799,13 @@ $('join').addEventListener('submit', async (e) => {
     goStep(2);
     return;
   }
-  if (order.length < 3) {
-    if (step !== 2) goStep(2);
-    $('err').textContent = '단서를 3개 이상 눌러 주세요.';
-    return;
-  }
   if (step === 2) {
     goStep(3);
+    return;
+  }
+  if (order.length < 3) {
+    if (step !== 3) goStep(3);
+    $('err').textContent = '단서를 3개 이상 눌러 주세요.';
     return;
   }
   const [lo, hi] = budget();
@@ -888,7 +902,8 @@ function showAge() {
   $('agehint').hidden = !a;
   if (!a) return;
   $('agehint').textContent = `이번 선물은 “${GROUPS[a]}”에게 드려요. 그 무렵 모습을 맨 위에 뒀어요.`;
-  first.before($(`cg${a}`));
+  if (first !== $(`cg${a}`)) first.before($(`cg${a}`));
+  document.querySelector('.tabs').prepend(document.querySelector(`.tabs a[data-t="${a}"]`));
 }
 const refresh = () => ($('join').hidden ? load(false) : drawInvites()); // 고르는 중이면 고르던 칸은 그대로 둔다
 async function drawInvites() {

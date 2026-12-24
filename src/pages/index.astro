@@ -97,9 +97,11 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 
   <h2>혼자라면, 본 모습 두 개를 겹쳐요</h2>
   <p class="muted">여럿이면 사람마다 하나씩 나누지만, 혼자면 내 단서끼리 만나요. 둘이 만나면 하나씩은 안 나오던 질문이 열려요.</p>
+  <details class="mixfold"><summary>겹쳐서 열리는 답 보기</summary>
   {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
     <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
   </ul>)}
+  </details>
 
 
   <h2>단서 {every.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
@@ -235,6 +237,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .steps strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .steps span { color: var(--slate); font-size: 16px; }
   /* 선물 조각 벽: 묶음마다 옅은 천 위에 그림을 크게 이어 붙인다 */
   .triple { display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; } .triple i { display: flex; } .triple .gi { width: 64px; height: 64px; margin-left: -26px; } .triple .gi:first-child { margin-left: 0; } .triple b { text-wrap: balance; word-break: keep-all; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.25; } .wall { margin: 10px 0 0; } .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); } .wall summary::after { color: inherit; } .wn { white-space: nowrap; } .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 23px; margin: 0; } .wt { display: flex; margin-left: auto; } .wt .gi { width: 56px; height: 56px; } .wall[open] .wt { visibility: hidden; } .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } @media (max-width: 480px) { .wall summary { gap: 8px; padding: 8px 12px; } .wt .gi { width: 40px; height: 40px; } .wt .gi:nth-child(n+4) { display: none; } }
+  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
   .wa { margin: 14px 0 0; } .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
   .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); } .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
   @media (min-width: 721px) { .wall .n7 li:nth-child(n+5), .wall .n5 li { grid-column: span 4; } .wall .n5 li:nth-child(n+4) { grid-column: span 6; } }

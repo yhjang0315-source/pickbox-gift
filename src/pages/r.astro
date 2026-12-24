@@ -108,7 +108,7 @@ const BUDGETS = [
 
     <!-- 고르기 -->
     <form id="join" class="panel" hidden novalidate>
-      <ol class="prog" aria-label="진행 단계"><li data-p="1">이름</li><li data-p="2">단서</li><li data-p="3">예산</li></ol>
+      <ol class="prog" aria-label="진행 단계"><li data-p="1">이름</li><li data-p="2">예산</li><li data-p="3">단서</li></ol>
       <div class="step" data-step="1">
         <label for="nick" class="q">서로 알아볼 이름을 적어 주세요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
@@ -117,6 +117,16 @@ const BUDGETS = [
       </div>
 
       <fieldset class="step" data-step="2" hidden>
+        <legend class="q" tabindex="-1">이번 선물에 얼마까지 쓸 수 있어요?</legend>
+        <p class="muted small">다음에 단서를 고를 때 예산을 넘는 것은 표시해 드려요. 누른 사람 모두에게 비싼 단서는 예산이 맞는 다른 사람에게 넘어갈 수 있어요.</p>
+        <div class="chips">
+          {BUDGETS.map((b, i) => (
+            <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="3" hidden>
         <legend class="q" tabindex="-1"><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
         <p class="muted small">마음 쓰이는 순서로 3개에서 5개. 다시 누르면 빠져요.</p>
         <p class="small" id="agehint" hidden></p>
@@ -135,15 +145,6 @@ const BUDGETS = [
         ))}
       </fieldset>
 
-      <fieldset class="step" data-step="3" hidden>
-        <legend class="q" tabindex="-1">이번 선물에 얼마까지 쓸 수 있어요?</legend>
-        <p class="muted small">단서와 안 맞아도 괜찮아요. 누른 사람 모두에게 비싼 단서는 예산이 맞는 다른 사람에게 넘어갈 수 있어요.</p>
-        <div class="chips">
-          {BUDGETS.map((b, i) => (
-            <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
-          ))}
-        </div>
-      </fieldset>
 
       <p class="consent small" data-step="3" hidden>이름·예산·누른 단서를 선물 나누기에만 쓰고 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워요. 누르면 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에 동의하는 것으로 봐요.</p>
       <div class="bar" id="bar">

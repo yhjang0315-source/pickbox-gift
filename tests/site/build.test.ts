@@ -7,11 +7,14 @@ import { genrankEntityUrl } from '../../src/lib/genrank/links';
 const all = loadGiftCats();
 const html = (p: string) => readFileSync(`dist/${p}`, 'utf8');
 
-beforeAll(() => { execSync('npx astro build', { stdio: 'ignore' }); }, 180_000);
+beforeAll(() => { execSync('npx astro build', { stdio: 'ignore', env: { ...process.env, PUBLIC_PICKBOX_LIVE: '1' } }); }, 180_000);
 
 describe('built site', () => {
   it('index has 출처 link to GenRank home', () => {
     expect(html('index.html')).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr"[^>]*>출처: GenRank\.com<\/a>/);
+  });
+  it('운영 배포는 서버 주소를 여는 표시를 단다', () => {
+    expect(JSON.parse(readFileSync('vercel.json', 'utf8')).buildCommand).toBe('PUBLIC_PICKBOX_LIVE=1 npm run build');
   });
   it('빌드한 사이트에는 방을 만들 서버 주소가 들어 있고 개발 경고는 없다', () => {
     for (const f of ['index.html', 'r/index.html']) { expect(html(f)).toMatch(/"?SUPABASE_URL"?\s*[:=]\s*"https:\/\//); expect(html(f)).not.toContain('개발 모드:'); }

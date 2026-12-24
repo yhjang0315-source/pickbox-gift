@@ -266,9 +266,9 @@ export function pickHtml(c: ClueView, rare = false): string {
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만 원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */
-export const LUXE = new Set(['티파니', '까르띠에', 'Cartier', '반클리프아펠', '불가리', '구찌', 'Gucci', '에르메스', 'Hermès', '루이비통', '루이 비통', '샤넬', '버버리', '디올', '프라다', '아크네 스튜디오']);
-/** 향초, 핸드크림, 원목 장난감에서 값이 높은 편으로 본 이름. 예산 상한이 5만 원 이하일 때만 뺀다 */
-export const DEAR = new Set(['딥티크', '조말론', '바이레도', 'Byredo', '르 라보', '르라보', '그림스', '그림스 빅레인보우']);
+export const LUXE = new Set(['티파니', '까르띠에', 'Cartier', '반클리프아펠', '불가리', '구찌', 'Gucci', '에르메스', 'Hermès', '루이비통', '루이 비통', '샤넬', '버버리', '디올', '프라다', '아크네 스튜디오', '조니 워커 블루 라벨', '로얄 살루트 21년', '발렌타인 21년', '발렌타인 17년']);
+/** 향초, 핸드크림, 장난감, 와인잔에서 값이 높은 편으로 본 이름. 예산 상한이 5만 원 이하일 때만 뺀다 */
+export const DEAR = new Set(['딥티크', '조말론', '바이레도', 'Byredo', '르 라보', '르라보', '그림스', '그림스 빅레인보우', '커들앤카인드', '잘토']);
 const DEAR_UNDER = 50000;
 export const LUXE_UNDER = 200000;
 export function lowPick(c: ClueView) {

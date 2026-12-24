@@ -155,6 +155,15 @@ describe('pb_assign을 실제로 실행', () => {
     expect(await one('public.pb_assign($1, $2)', [id, owner])).toBe(2);
     expect(await one('public.pb_delete_room($1, $2)', [id, owner])).toBe(true); expect(await open(a) ?? null).toBeNull();
   });
+  it('아이가 풀어 보는 날에는 로션과 내의를, 연인의 날에는 살림을 뒤로 보낸다', async () => {
+    const fit = async (occ: string | null, aud: string, keys: string[], k: string) => {
+      const r = await room([['가', keys, 0, 100000]], occ, null, aud);
+      return Number((await db.query<{ fit: number }>('select fit from public.pb_room_gifts($1) where key = $2', [r.id, k])).rows[0].fit);
+    };
+    const kid = ['k-lotion', 'k-doll', 'k-wear'], home = ['f-paper', 'f-glass', 'f-candle'];
+    for (const k of ['k-lotion', 'k-wear']) { expect(await fit('child', 'kid', kid, k)).toBeGreaterThan(2); expect(await fit('dol', 'kid', kid, k)).toBeLessThanOrEqual(0); }
+    expect(await fit('white', 'friend', home, 'f-paper')).toBeGreaterThan(2); expect(await fit('house', 'friend', home, 'f-paper')).toBeLessThanOrEqual(0);
+  }, 60000);
   it('supabase/functions.sql이 지금 도는 함수와 같다', async () => {
     expect(readFileSync('supabase/functions.sql', 'utf8')).toBe(await dumpFunctions());
   }, 60000);

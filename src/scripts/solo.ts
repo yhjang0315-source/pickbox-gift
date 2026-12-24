@@ -43,6 +43,7 @@ interface Occ {
   key: string;
   name: string;
   aud: string[];
+  who?: string[];
   tag?: string;
   day: string | null;
 }
@@ -278,7 +279,7 @@ const next = (o: Occ) => {
       ? o.key !== 'couple'
       : a === 'kid'
         ? ['child', 'xmas'].includes(o.key)
-        : o.key === 'xmas' || (LOVE.includes(o.key) && ['연인', '남편·아내'].includes(who())))
+        : o.key === 'xmas' || (LOVE.includes(o.key) && ['연인', '남편·아내'].includes(who()) && (!o.who || o.who.includes(who()))))
   );
 };
 function later(used: string[]) {
