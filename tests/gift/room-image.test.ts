@@ -43,7 +43,7 @@ it('AI 답이 없었다면 내 단서를 맡았을 사람에게 겹침 탓이라
   const src = readFileSync('src/scripts/room.js', 'utf8'), at = src.indexOf('function whyText('), body = src.slice(at, src.indexOf('\n}\n', at) + 2);
   const g = (label: string, hits: number) => ({ label, min: 10000, max: 90000, brands: [{ hits }] });
   const byKey = { a: g('전통주', 7), b: g('온수매트', 24), c: g('커피', 9) }, me = { pick: 'b', plain: 'a', ranking: ['a', 'c'], lo: 30000, hi: 100000 };
-  const run = (m: object) => new Function('byKey', 'me', 'esc', 'textOf', 'josa', 'labelOf', 'fitOf', 'month', `${src.match(/const lowOf = .*;/)![0]} ${src.match(/const fitLow = .*;/)![0]} ${src.match(/const topHits = [\s\S]*?\n};/)![0]} ${body}; return whyText(-1, 1, {}, null);`)(byKey, m, String, (k: string) => k, (w: string, a: string) => w + a, (k: 'a') => byKey[k].label, () => 0, () => 2);
+  const run = (m: object) => new Function('byKey', 'me', 'esc', 'textOf', 'josa', 'labelOf', 'fitOf', 'month', `${src.match(/const lowOf = .*;/)![0]} ${src.match(/const fitLow = [\s\S]*?\n};/)![0]} ${src.match(/const topHits = [\s\S]*?\n};/)![0]} ${body}; return whyText(-1, 1, {}, null);`)(byKey, m, String, (k: string) => k, (w: string, a: string) => w + a, (k: 'a') => byKey[k].label, () => 0, () => 2);
   expect(run(me)).toContain('AI 답으로 바뀌었어요');
   expect(run(me)).not.toContain('겹치거나');
   expect(run({ ...me, plain: 'b' })).toContain('겹치거나');

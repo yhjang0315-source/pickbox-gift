@@ -4,7 +4,7 @@ import { DEAR, HIGH, LUXE, buildClues, buildVariants, lowPick, splitLine } from 
 import { loadAll } from '../../src/lib/genrank/load';
 
 const room = readFileSync('src/scripts/room.js', 'utf8');
-const fitLow = (g: unknown, hi: number | null) => new Function('g', 'me', `${room.match(/const lowOf = .*;/)![0]} ${room.match(/const fitLow = .*;/)![0]} return fitLow(g);`)(g, { hi });
+const fitLow = (g: unknown, hi: number | null) => new Function('g', 'me', `${room.match(/const lowOf = .*;/)![0]} ${room.match(/const fitLow = [\s\S]*?\n};/)![0]} return fitLow(g);`)(g, { hi });
 
 it('예산이 낮으면 선물방 결과에서도 값이 높은 편인 이름을 빼고, 넉넉하면 그대로 둔다', () => {
   const views = buildClues(loadAll()), low = views.filter((c) => lowPick(c));

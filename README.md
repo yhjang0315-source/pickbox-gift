@@ -6,6 +6,29 @@
 - 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) API. 브랜드·품목마다 GenRank.com 원래 페이지로 링크합니다.
 - 2027 GenRank.com 개발 공모전 출품작.
 
+## 다섯 줄 요약
+
+- Astro로 만든 정적 사이트이고, 선물방만 Supabase 함수를 부릅니다.
+- GenRank 답변은 `data/`에 모아 두고, 사이트를 만들 때 단서(본 모습)와 이어 줍니다.
+- 선물을 나누는 일은 데이터베이스 함수 `pb_assign` 하나가 합니다.
+- 화면은 자기 열쇠로 자기 것만 받아 오고, 표를 직접 읽는 길은 막혀 있습니다.
+- 혼자 고르기(`/solo`)는 서버 없이 브라우저 안에서만 돕니다.
+
+```
+GenRank API ──(npm run fetch)──> data/ ──(astro build)──> 정적 페이지 1,180쪽
+                                                             ├─ /c 품목, 질문, 브랜드
+                                                             ├─ /solo  브라우저에서만 계산
+                                                             └─ /r  선물방 ──(열쇠)──> Supabase 함수
+                                                                                      초대, 고르기, 나누기, 파하기
+```
+
+| 고치고 싶은 것 | 파일 |
+|---|---|
+| 단서와 질문 | `src/lib/gift/clues.ts`, `clues-more.ts` |
+| 선물방 화면 | `src/pages/r.astro`, `src/scripts/room.js` |
+| 혼자 고르기 | `src/pages/solo.astro`, `src/scripts/solo.ts` |
+| 나누는 식 | `supabase/functions.sql`(완성본), `supabase/migrations/`(바뀐 순서) |
+
 ## 어떻게 동작하나
 
 1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음). 방은 초대받은 사람만 들어옵니다. 방장이 이름을 적으면 `pb_invite`가 한 사람만 쓸 수 있는 초대장을 만들고, 초대장 링크는 `/r?id=<방>#i=<초대장>`입니다(`0019_invites_secret.sql`). 초대 목록과 거두기는 `pb_invites`, `pb_uninvite`.
