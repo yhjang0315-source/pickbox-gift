@@ -442,6 +442,14 @@ function askBlock(g) {
 function cardBlock(g) {
   return `    <details class="fd"><summary>함께 넣을 것과 카드 한마디</summary><div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드에 적는다면</strong><span id="cardline">“${esc(cardOf(g))}”</span></div></div></details>`;
 }
+// 먼저 누른 단서가 밀린 까닭 가운데 내 예산과 날, 나이대만으로 알 수 있는 것. 막대 옆의 말과 같은 순서로 본다
+function lateWhy(k) {
+  const light = (x) => byKey[x].max <= me.lo;
+  if (light(k)) return light(me.pick) ? '' : '내 예산보다 가벼워서';
+  if (farAge(k)) return farAge(me.pick) ? '' : '아이 나이대와 멀어서';
+  if (fitOf(k) > 0) return fitOf(me.pick) > 0 ? '' : '철이 지나서';
+  return homely(k) && !homely(me.pick) ? '이날 선물로는 생활용품에 가까워서' : '';
+}
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
   const g = byKey[me.pick],
@@ -475,7 +483,8 @@ function whyText(rank, n, cnt, lost) {
   const over = free.find((k) => mine.indexOf(k) < rank && turned && k === me.plain) ?? free.find((k) => mine.indexOf(k) < rank);
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   // 셋 이하인 방에서는 남이 무엇을 눌렀는지 짐작되는 말은 빼고, 내 예산에서 온 까닭만 짚는다
-  const own = light(over) && !light(me.pick) ? ` 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이에요.` : '';
+  const late = lateWhy(over);
+  const own = late ? ` 먼저 누른 ${q(over)}는 ${late} 뒤로 미뤘어요.` : '';
   const hit = (x) => `${lowOf(x) ? `예산에 맞는 1위 ${esc(lowOf(x).picks[0])}` : esc(x.lead)}, 24번 중 ${topHits(x)}번`;
   // 내가 누른 두 단서끼리만 견주므로 남이 무엇을 눌렀는지는 드러나지 않는다
   // AI 답이 없었다면 맡았을 것과만 견준다. 다른 단서와 견주면 아래 '온 길'의 말과 어긋난다
@@ -485,7 +494,7 @@ function whyText(rank, n, cnt, lost) {
       ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번이라 답이 더 모인 쪽이에요.`
       : '';
   if (lost === null)
-    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 모두의 선물이 겹치지 않게 나누면서 누른 순서와 예산, AI 답을 함께 봤어요.${own}${clearer}`;
+    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 ${rank + 1}번째로 누른 단서예요.${own || clearer || ' 모두의 선물이 겹치지 않게 맞추느라 앞에 누른 것은 이번에 뒤로 미뤘어요.'}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
@@ -530,13 +539,15 @@ function pathBox() {
                     : mine.indexOf(k) < mine.indexOf(me.pick) && topHits(x) < topHits(byKey[me.pick])
                       ? me.plain && me.plain !== me.pick
                         ? 'AI 답이 덜 모였어요'
-                        : '함께 나누면서 넘어갔어요'
+                        : '이번에는 뒤로 미뤘어요'
                       : mine.indexOf(k) < mine.indexOf(me.pick)
-                        ? '함께 나누면서 넘어갔어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
-                        : '';
+                        ? '이번에는 뒤로 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
+                        : mine.includes(me.pick)
+                          ? '나중에 누른 단서예요'
+                          : '이번에는 뒤로 미뤘어요';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !(me.hi && x.min >= me.hi) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
-    .join('')}</ol>${plainText()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p>${rows.length > 1 ? '<p class="small muted">인형 둘, 옷 둘처럼 닮은 선물도 한 방에서 함께 나가지 않게 피해요.</p>' : ''}</section>`;
+    .join('')}</ol>${plainText()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p></section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -552,7 +563,7 @@ function soonText() {
   const t = new Date(),
     left = info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : 99;
   return left >= 0 && left <= 3 && !me.bought
-    ? `<p class="small"><b>${left ? `${left}일 남았어요.` : '오늘이에요.'}</b> 배송이 늦을 수 있으니 가까운 매장에서 바로 살 수 있는지 먼저 보세요.</p>`
+    ? `<p class="small"><b>${left > 1 ? `${left}일 남았어요.` : left ? '내일이에요.' : '오늘이에요.'}</b> 배송이 늦을 수 있으니 가까운 매장에서 바로 살 수 있는지 먼저 보세요.</p>`
     : '';
 }
 // 예산이 낮으면 명품을 뺀 이름을 권한다
@@ -574,28 +585,17 @@ function aiDid() {
   const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
-  const alone = g.solo?.other > 1
-    ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.`
-    : '';
+  const alone =
+    g.solo?.other > 1 ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
   const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
   return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
 }
+// 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
 function aiRole() {
-  const g = byKey[me.pick],
-    mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
-  if (me.plain && me.plain !== me.pick) {
-    // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
-    const p = byKey[me.plain];
-    return p && mine.includes(me.pick) && topHits(p) >= topHits(g)
-      ? `AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요.`
-      : '';
-  }
-  if (mine.length < 2 || !mine.includes(me.pick)) return '';
-  const hits = (k) => topHits(byKey[k]),
-    best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
-  if (best === me.pick) return '';
-  if (farAge(best)) return `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나이대가 멀어서 뒤로 보냈어요.`;
-  return `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요.`;
+  const p = me.plain && me.plain !== me.pick && byKey[me.plain];
+  return p && me.ranking.includes(me.pick) && topHits(p) >= topHits(byKey[me.pick])
+    ? `AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요.`
+    : '';
 }
 const cardOf = (g) => cardFor(g.card, info.occ);
 function plainText() {
@@ -785,7 +785,7 @@ async function showMine() {
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
-    <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. "AI마다 가장 자주 답한 이름"은 한 AI가 네 번 중 두 번 이상 답한 것 가운데 고르고, 횟수가 같으면 전체에서 더 많이 나온 이름으로 세요. 품질 평가나 구매 권유가 아니에요.</p></details></div>`;
+    <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. "AI마다 가장 자주 답한 이름"은 한 AI가 네 번 중 두 번 이상 답한 것 가운데 고르고, 횟수가 같으면 전체에서 더 많이 나온 이름으로 세요. 품질 평가나 구매 권유가 아니에요.</p><p class="small muted">나눌 때는 ${info.aud === 'kid' ? '인형 둘, 옷 둘' : info.aud === 'friend' ? '냄비와 프라이팬' : '마사지기 둘, 이불 둘'}처럼 닮은 선물도 한 방에서 함께 나가지 않게 피해요.</p></details></div>`;
   if (g && g.picks.length > 1)
     box
       .querySelectorAll('.buybox .many li')
@@ -1114,6 +1114,7 @@ function ownSteps(list) {
     `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}`;
 }
 async function drawInvites() {
+  if (!invites && !$('invlist').children.length) $('invlist').innerHTML = '<li class="muted">초대한 사람을 불러오는 중…</li>';
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
   if (!list) {
     $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.';

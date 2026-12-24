@@ -410,7 +410,8 @@ function result(focus = true) {
       { lo, hi } = budget(),
       mon = month(),
       rest = all.filter((c) => c !== cur),
-      plan = later(from);
+      plan = later(from),
+      idle = order.filter((k) => !from.includes(k) && !gone.includes(k) && !plan.some((p) => p.it.key === k));
     const over = cur.over
       ? ` ${all.every((c) => c.over) ? '누른 모습 중에는 예산에 맞는 후보가 없어요. 다른 분과 나눠 내거나 다른 모습을 더 눌러 보세요.' : '예산보다 비싼 편이에요.'}`
       : it.max <= lo
@@ -453,7 +454,7 @@ function result(focus = true) {
     const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,
       soon =
         due >= 0 && due <= 3
-          ? ` ${due ? `${due}일 뒤라` : '오늘이라'} 배송이 늦을 수 있어요. 가까운 매장에서 바로 살 수 있는지 먼저 보세요.`
+          ? ` ${due > 1 ? `${due}일 뒤라` : due ? '내일이라' : '오늘이라'} 배송이 늦을 수 있어요. 가까운 매장에서 바로 살 수 있는지 먼저 보세요.`
           : '';
     const plainOnly =
       uncommon() && D.COMMON.includes(it.key) && cur === all[0]
@@ -566,7 +567,7 @@ function result(focus = true) {
         <p class="small muted">${rareFirst ? '덜 나왔다고 더 좋다는 뜻은 아니에요. ' : ''}사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>${aside ? '</details>' : ''}
       <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}</p>
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
-      ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요. 지금 보이는 AI 답은 ${D.to} 주까지의 기록이니, 브랜드는 그때 GenRank.com에서 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
+      ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요.${idle.length ? ` ${idle.map((k) => esc(clue(k).label)).join(', ')} 쪽은 가까운 기념일에 맞는 날이 없어서 비워 뒀어요.` : ''} 지금 보이는 AI 답은 ${D.to} 주까지의 기록이니, 브랜드는 그때 GenRank.com에서 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">단서 다시 고르기</button></p>
       <p class="small muted">같이 준비하는 사람이 있다면 <a href="/#create">선물방</a>에서 겹치지 않게 나눠 보세요. 측정 기간 ${D.from} 주부터 ${D.to} 주까지. 곁들임과 문장, 겹치는 짝은 pickbox가 직접 정한 것이고 GenRank.com 데이터가 아니에요.</p>`;
     if (names.length > 1)
