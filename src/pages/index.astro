@@ -17,11 +17,11 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
 const by = (k: string) => every.find((c) => c.key === k)!;
 /** 첫 화면은 누구 선물인지에 따라 통째로 바뀐다: 제목, 눌러 볼 모습, 아래 예시 */
 const FACE = [
-  { aud: 'parents', tab: '부모님', h: ['엄마 선물,', '안 겹치게 나눠요'], dup: ['c-ginseng', '홍삼만 세 상자, 이번엔 없게'], lead: '설, 생신, 어버이날 앞두고 초대하고, 각자 눈치챈 걸 몰래 누르면, 한 사람에 하나씩 나눠 드려요.',
+  { aud: 'parents', tab: '부모님', h: ['엄마 선물,', '안 겹치게 나눠요'], dup: ['c-ginseng', '홍삼만 세 상자, 이번엔 없게'], lead: '설, 생신, 어버이날에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요.',
     keys: ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'] },
-  { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일 앞두고 초대하고, 각자 눈치챈 걸 몰래 누르면, 한 사람에 하나씩 나눠 드려요.',
+  { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요.',
     keys: ['f-plant', 'f-coffee', 'f-robot', 'f-glass', 'f-tumbler'] },
-  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날 앞두고 초대하고, 각자 눈치챈 걸 몰래 누르면, 한 사람에 하나씩 나눠 드려요. 이름과 생일은 묻지 않고, 나이대만 원하면 골라요.',
+  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요. 이름과 생일은 묻지 않고, 나이대만 원하면 골라요.',
     keys: ['k-magnet', 'k-sound', 'k-all', 'k-wear', 'k-board'] },
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
@@ -100,7 +100,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   <p class="muted">여럿이면 사람마다 하나씩 나누지만, 혼자면 내 단서끼리 만나요. 둘이 만나면 하나씩은 안 나오던 질문이 열려요.</p>
   <details class="mixfold"><summary>겹쳐서 열리는 답 보기</summary>
   {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
-    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
+    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
   </ul>)}
   </details>
 

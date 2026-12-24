@@ -1,6 +1,7 @@
   .status { font-size: 18px; margin: 0; } .when { display: inline-block; margin: 0 0 10px; padding: 5px 12px; background: var(--accent); color: #fff; font-family: var(--display); font-size: 20px; } .when[hidden] { display: none; }
   .pick .now { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--accent); } .g1 .pick .now { color: #7a4b00; } .g2 .pick .now { color: var(--knot); } .g3 .pick .now { color: #a92c52; } #room .pick[aria-pressed='true'] .now { color: inherit; }
   #room .pick.over:not([aria-pressed='true']) { background: #fff; color: #565d73; box-shadow: inset 0 0 0 1px #c3cad6; } .ovk { display: inline-block; width: 16px; height: 16px; vertical-align: -2px; box-shadow: inset 0 0 0 1px #8b93a7; }
+  #agesel { font: inherit; font-size: 17px; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; } #agetip label { font-weight: 700; }
   .panel { margin: 32px 0; } .panel h2 { margin-top: 0; }
   .owner, .share { background: var(--mist); padding: 22px 20px; border-radius: 4px; } .share p, .owner p { margin: 0 0 12px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

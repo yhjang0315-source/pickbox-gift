@@ -217,7 +217,7 @@ async function load(focus) {
         : all
           ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : '방장이 나누면 돼요.'}`
           : owner
-            ? '함께 준비할 사람을 초대해 주세요.'
+            ? me || ownerIn ? '함께 준비할 사람을 초대해 주세요.' : '내 이름부터 적어도 되고, 아래에서 초대부터 해도 돼요.'
             : '방장이 사람들을 초대하는 중이에요.'
       : info.expected
         ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 다 모였어요! 방장이 나누면 돼요.' : ''}`
@@ -419,7 +419,7 @@ function whyText(rank, n, cnt, lost) {
   // AI 답이 없었다면 맡았을 것과만 견준다. 다른 단서와 견주면 아래 '온 길'의 말과 어긋난다
   const was = turned && mine.includes(me.plain) ? me.plain : null;
   const clearer = was && !own && g.brands[0].hits > byKey[was].brands[0].hits ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${byKey[was].brands[0].hits}번, ${esc(josa(g.label, '은', '는'))} ${g.brands[0].hits}번이라 답이 더 모인 쪽이에요.` : '';
-  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 보고 모두의 선물이 겹치지 않게 나눴어요.${own}${clearer}`;
+  if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 누른 순서와 예산, AI 답을 함께 봤어요.${own}${clearer}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (g.ai - byKey[over].ai) / 4,
@@ -945,7 +945,7 @@ async function drawInvites() {
   }
   const sent = JSON.parse(localStorage.getItem(sentKey) || '[]'),
     left = list.filter((v) => !v.done).length;
-  if (info.status === 'open' && (left || info.count < 2)) $('status').textContent = left ? waitText(left) : '함께 준비할 사람을 초대해 주세요.';
+  if (info.status === 'open' && (left || info.count < 2)) $('status').textContent = left ? waitText(left) : me ? '함께 준비할 사람을 초대해 주세요.' : '내 이름부터 적어도 되고, 아래에서 초대부터 해도 돼요.';
   if (list.length && info.status === 'open') {
     $('ownerbox').classList.remove('quiet');
     $('ownernew').hidden = q.get('new') !== '1' || !!localStorage.getItem(`pb_saved_${room}`);
@@ -1035,7 +1035,7 @@ $('invform').addEventListener('submit', async (e) => {
   }
   mk.disabled = false;
   $('invname').value = '';
-  $('invmsg').textContent = [made.length ? `${made.join(', ')}님 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.` : '', ...failed]
+  $('invmsg').textContent = [made.length ? `${made.map((x) => `${x}님`).join(', ')} 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.` : '', ...failed]
     .filter(Boolean)
     .join(' ');
   await refresh();

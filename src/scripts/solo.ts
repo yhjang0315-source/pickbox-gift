@@ -144,7 +144,9 @@ function candidates(): Cand[] {
   const { lo, hi } = budget(),
     skip = uncommon(),
     // 무난한 답을 찾을 때는 AI 답이 모인 정도로 24점까지 벌어지니, 예산보다 가벼운 선물도 그만큼 뒤로 보낸다
-    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? (skip ? 8 : 12) : 0);
+    // 예산에 맞는 단서가 하나도 없으면 가볍다고 뒤로 보내지 않는다(열렸다고 알린 답이 먼저 나오게)
+    some = order.some((k) => { const i = dated(k); return i.max > lo && !(hi && i.min >= hi); }),
+    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? (skip ? (some ? 8 : 0) : 12) : 0);
   const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
   const singles = order.map((k, n) => {
     const it = dated(k),
@@ -228,9 +230,10 @@ function paint() {
   $('swhint').textContent = uncommon()
     ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.'
     : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
-  const o = opened();
+  const o = opened(),
+    first = o.length ? candidates()[0] : undefined; // 열렸다고 알린 답이 맨 앞이 아니면 미리 말해 둔다
   $('open').innerHTML = o.length
-    ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : ''}`
+    ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : first && !o.some((m) => m.key === first.it.key) ? ` <small>다만 ${o.every((m) => m.max <= budget().lo) ? '고른 예산보다 가벼워서' : '이번에는 덜 맞아서'} ${esc(first.it.label)} 다음에 보여 드려요.</small>` : ''}`
     : order.length
       ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 겹쳐 보세요.<br />${partners()
           .map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`)

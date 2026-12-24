@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { DEAR, LUXE, buildClues, lowPick } from '../../src/lib/gift/clues';
+import { DEAR, HIGH, LUXE, buildClues, lowPick } from '../../src/lib/gift/clues';
 import { loadAll } from '../../src/lib/genrank/load';
 
 const room = readFileSync('src/scripts/room.js', 'utf8');
@@ -11,7 +11,7 @@ it('예산이 낮으면 선물방 결과에서도 값이 높은 편인 이름을
   expect(low.map((c) => c.key)).toContain('f-candle');
   for (const c of low) {
     const g = { picks: ['원래'], duel: '원래', low: lowPick(c)! };
-    for (const n of fitLow(g, g.low.under).picks) expect((g.low.under === 200000 ? LUXE : DEAR).has(n)).toBe(false);
+    for (const n of fitLow(g, g.low.under).picks) expect((g.low.under === 200000 ? LUXE : g.low.under === 100000 ? HIGH : DEAR).has(n)).toBe(false);
     expect(fitLow(g, g.low.under).picks).not.toContain('원래');
     expect(fitLow(g, g.low.under + 10000)).toBe(g); expect(fitLow(g, null)).toBe(g);
   }
