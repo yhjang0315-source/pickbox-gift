@@ -470,12 +470,13 @@ function askBlock(g) {
   const up = [...fitLow(g).picks, ...nextNames(fitLow(g))],
     fresh = (l) => l.filter((b) => !up.includes(b.name)),
     first = fresh(g.brands.slice(0, g.nt)),
-    more = fresh(g.brands.slice(g.nt));
+    more = fresh(g.brands.slice(g.nt)),
+    rare = fresh(g.rare);
   return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에 맞는 이름만 보면 1위가 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번이에요. ${lowOf(g).clear}` : g.clear}</p>
     ${first.length ? list(g, first, 'first') : ''}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나와 공동 1위예요. 마음에 드는 걸로 골라요.</p>` : ''}
     ${more.length ? `<details class="fd"><summary>다른 답 ${more.length}개 더 보기</summary>${list(g, more, '')}</details>` : ''}
-    ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
+    ${rare.length ? `<details class="fd"><summary>덜 흔한 답 ${rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section>`;
 }
 function cardBlock(g) {
@@ -644,7 +645,7 @@ const numText = (g) =>
 function pathBox(g) {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path"><p class="role">${aiRole()} <span id="effline"></span><span id="gap"></span></p>${plainText()}<details class="fd"><summary>누른 단서마다 AI 답 견주기, 숫자 읽는 법</summary><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
+  return `<section class="path"><p class="role">${aiRole()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>누른 단서마다 AI 답 견주기, 숫자 읽는 법</summary><p id="gap"></p><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
     .map((k) => {
       const x = byKey[k],
         l = !tooDear(k) && lowOf(x),
