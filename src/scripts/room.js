@@ -181,7 +181,12 @@ const farAge = (k) => !!ageOf() && !!byKey[k] && Math.abs(GROUPS.indexOf(byKey[k
 // 고른 나이대보다 한 단계 큰 아이 모습. 작은 부품이 있을 수 있어 나이가 맞는 모습보다 뒤로 둔다
 const older = (k) => !!ageOf() && !!byKey[k] && GROUPS.indexOf(byKey[k].group) - ageOf() === 1;
 const ageRank = (k) => (farAge(k) ? 2 : older(k) ? 1 : 0);
-const waitText = (n) => `${info.count ? `${info.count}명이 골랐고, ` : ''}초대한 ${n}명을 기다려요.`;
+const waitText = (n) =>
+  localStorage.getItem(ownKey)
+    ? `${info.count ? `${info.count}명이 골랐고, ` : ''}초대한 ${n}명을 기다려요.`
+    : me
+      ? `${info.count}명이 골랐고, ${n}명을 기다려요.`
+      : '내 차례예요. 그동안 눈치챈 모습을 골라 주세요.';
 // 받을 사람이 방 주소만 보고 눈치채지 않게, 초대장도 내 기록도 없으면 누구 선물인지 가린다
 function veil() {
   document.title = '선물방 | pickbox';
@@ -483,7 +488,11 @@ function alsoWhy(rank, said) {
   if (rank < 1) return '';
   const first = me.ranking.find((k) => byKey[k]),
     late =
-      first && first !== me.pick && !said.includes(esc(textOf(first))) && !said.includes('예산보다 비싸')
+      first &&
+      first !== me.pick &&
+      !said.includes(esc(textOf(first))) &&
+      !said.includes(esc(labelOf(first))) &&
+      !said.includes('예산보다 비싸')
         ? tooDear(first)
           ? '내 예산보다 비싸서'
           : lateWhy(first) ||
@@ -556,55 +565,34 @@ function whyText(rank, n, cnt, lost, same) {
   return `<span class="aibadge">AI 답으로 정했어요</span> 먼저 누른 건 ${q(over)}였어요. 그런데 AI 답을 보니 ${esc(josa(labelOf(over), '은', '는'))} ${hit(byKey[over])}, ${esc(josa(g.label, '은', '는'))} ${hit(g)}이라 답이 더 또렷한 쪽으로 정했어요.`;
 }
 // AI 점수만 빼고 서버가 한 번 더 나눠 본 결과와 견준다(그 전에 나눈 방에는 기록이 없어 아무것도 안 적는다)
-// 누른 단서끼리 AI 답이 얼마나 모였는지 한 줄 막대로 접지 않고 보여 준다. 까닭과 질문 링크는 아래 접는 칸에 있다
-function miniBars() {
-  const mine = me.ranking.filter((k) => byKey[k]);
-  if (mine.length < 2) return '';
-  const low = mine.some((k) => lowOf(byKey[k]) && !tooDear(k));
-  return `<p class="mbt">내가 누른 단서의 AI 답<small>${low ? '내 예산에 맞는 ' : ''}1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${mine
-    .map((k) => {
-      const h = rowHits(k);
-      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span>${esc(labelOf(k))}${tooDear(k) ? '<small>예산보다 비싸요, 전체 1위</small>' : ''}</span><i aria-hidden="true"><b style="width:${Math.round((h / byKey[k].tries) * 100)}%"></b></i><span class="mn">${h}번</span></div>`;
-    })
-    .join('')}</div>`;
-}
-// 내가 누른 단서가 이 선물이 되기까지. 누른 순서대로 놓고, 단서마다 내 예산과 날, AI 답이 한 일을 적는다.
+// 누른 단서마다 1위와 AI 답이 모인 정도, 그 단서가 어떻게 됐는지를 한 줄에 모은다.
 // 모두 내 것끼리만 견준 말이라 남이 무엇을 눌렀고 맡았는지는 드러나지 않는다
+function noteOf(k, mine) {
+  const x = byKey[k];
+  if (k === me.pick) return '내 담당';
+  if (k === me.plain) return 'AI 답이 없었다면 이것';
+  if (tooDear(k)) return '예산보다 비싸요';
+  if (x.max <= me.lo) return '예산보다 가벼워요';
+  if (farAge(k)) return '나이대가 멀어요';
+  if (older(k)) return '조금 큰 아이 모습이에요';
+  if (fitOf(k) > 0) return '철이 지났어요';
+  if (homely(k)) return '이날 선물로는 생활용품에 가까워요';
+  // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
+  return mine.includes(me.pick) && mine.indexOf(k) > mine.indexOf(me.pick)
+    ? '나중에 누른 단서'
+    : '모두의 선물을 맞추느라 미뤘어요';
+}
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path">${miniBars()}<p class="role">${aiRole()} <span id="effline"></span>${aloneText()}</p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? '단서마다 1위와 까닭 보기' : '내 선물에 AI 답이 모인 정도'}</summary><p>${aiDid()}</p><ol>${rows
+  return `<section class="path"><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
     .map((k) => {
       const x = byKey[k],
-        l = lowOf(x),
-        top = l && !tooDear(k) ? { name: l.picks[0], hits: l.hits } : x.brands[0],
-        on = k === me.pick;
-      const note = on
-        ? '내 담당'
-        : k === me.plain
-          ? 'AI 답이 없었다면 이것'
-          : me.hi && x.min >= me.hi
-            ? '예산보다 비싸요'
-            : x.max <= me.lo
-              ? '예산보다 가벼워요'
-              : farAge(k)
-                ? '나이대가 멀어요'
-                : older(k)
-                  ? '조금 큰 아이 모습이에요'
-                  : fitOf(k) > 0
-                    ? '철이 지났어요'
-                    : homely(k)
-                      ? '이날 선물로는 생활용품에 가까워요'
-                      : mine.indexOf(k) < mine.indexOf(me.pick) && topHits(x) < topHits(byKey[me.pick])
-                        ? '모두의 선물을 맞추느라 미뤘어요'
-                        : mine.indexOf(k) < mine.indexOf(me.pick)
-                          ? '모두의 선물을 맞추느라 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
-                          : mine.includes(me.pick)
-                            ? '나중에 누른 단서예요'
-                            : '모두의 선물을 맞추느라 미뤘어요';
-      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !tooDear(k) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
+        l = !tooDear(k) && lowOf(x),
+        top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0];
+      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span><b>${esc(labelOf(k))}</b></span><i aria-hidden="true"><b style="width:${Math.round((top.hits / x.tries) * 100)}%"></b></i><span class="mn">${top.hits}번</span><small>${noteOf(k, mine)}, <a href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}</a></small></div>`;
     })
-    .join('')}</ol></details></section>`;
+    .join('')}</div><p class="role">${aiRole()} <span id="effline"></span> ${aiDid()}${aloneText()}</p>${plainText()}</section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -854,7 +842,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
         ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`

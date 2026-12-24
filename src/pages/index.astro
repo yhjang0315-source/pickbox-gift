@@ -169,6 +169,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     document.querySelectorAll('.face').forEach((b) => b.addEventListener('click', () => { const r = form.querySelector(`[name=who][data-aud=${b.dataset.face}]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }));
     const sync = () => { const a = form.querySelector('[name=who]:checked').dataset.aud; show(a); document.getElementById('agerow').hidden = a !== 'kid'; document.getElementById('kidage').required = a === 'kid'; };
     form.addEventListener('change', (e) => { if (e.target.name === 'who') sync(); }); addEventListener('pageshow', sync);
+    // 나이대를 안 골랐으면 브라우저 말풍선 대신 우리말로 알린다
+    document.getElementById('kidage').addEventListener('invalid', (e) => { e.preventDefault(); document.getElementById('err').textContent = '아이 나이대를 골라 주세요. 모르면 “잘 모르겠어요”를 고르면 돼요.'; e.target.focus(); });
+    document.getElementById('kidage').addEventListener('change', () => { document.getElementById('err').textContent = ''; });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
