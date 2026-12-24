@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { drawResult, toneOf } from '../../src/scripts/room-image.js';
-import { AUDS, OCCASIONS, buildClues, pickHtml, rareGlyph } from '../../src/lib/gift/clues';
+import { AUDS, OCCASIONS, buildClues, pickHtml, pickList, rareGlyph } from '../../src/lib/gift/clues';
 import { loadAll } from '../../src/lib/genrank/load';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -33,6 +33,10 @@ it('1위가 3분의 1 미만이거나 공동 1위면 하나로 정하지 않고 
     const split = c.brands[0].hits < c.tries / 3, tied = c.brands[1]?.hits === c.brands[0].hits;
     expect(pickHtml(c).includes('이 중에서 골라'), c.key).toBe(split && c.brands.length > 1);
     expect(pickHtml(c).includes('공동 1위가'), c.key).toBe(!split && tied);
+    // 1위가 8~9번뿐이고 한 번 차이도 아니면, 그 절반 넘게 나온 이름이 있을 때만 나란히 둔다
+    const top = c.brands[0].hits, weak = !split && !tied && top < c.tries * 0.4 && c.brands[1]?.hits < top - 1;
+    if (weak) expect(pickHtml(c).includes('함께 견줘 보세요</span>'), c.key).toBe(pickList(c).length > 1);
+    if (weak) expect(pickList(c).every((b) => b === c.brands[0] || b.hits * 2 > top), c.key).toBe(true);
   }
 });
 

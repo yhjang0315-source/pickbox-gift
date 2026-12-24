@@ -1129,7 +1129,7 @@ export function pickHtml(c: ClueView, rare = false): string {
     top = ties(c);
   // 공동 1위도 하나를 밀지 않는다
   if (three.length > 1)
-    return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : three.at(-1)!.hits >= x.top.hits - 1 ? '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요' : '1위도 많이 모인 답은 아니에요. 이 중에서 골라 보세요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, ${x.top.hits < c.tries / 3 && b.most && b.most[1] > b.hits / 2 ? `그중 ${b.most[1]}번이 ${b.most[0]}` : `AI ${b.n}곳`}</li>`).join('')}</ul></div>`;
+    return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : three.at(-1)!.hits >= x.top.hits - 1 ? '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요' : '1위도 많이 모인 답은 아니에요. 함께 견줘 보세요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, ${x.top.hits < c.tries / 3 && b.most && b.most[1] > b.hits / 2 ? `그중 ${b.most[1]}번이 ${b.most[0]}` : `AI ${b.n}곳`}</li>`).join('')}</ul></div>`;
   return `<div class="pickone"><span>${x.top.hits < c.tries / 2 ? 'AI 답이 한곳에 모이지는 않았지만, 가장 많이 나온 이름은' : 'AI 답으로 하나만 꼽으면'}</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만 원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */
