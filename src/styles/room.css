@@ -67,7 +67,7 @@
 .share {
   background: var(--mist);
   padding: 22px 20px;
-  border-radius: 4px;
+  border-radius: 12px;
 }
 .share p,
 .owner p {
@@ -85,7 +85,7 @@
   font-size: 17px;
   padding: 12px 18px;
   min-height: 48px;
-  border-radius: 4px;
+  border-radius: 12px;
   border: 0;
   background: #d9e3f3;
   color: var(--ink);
@@ -194,7 +194,7 @@ legend:focus {
   padding: 10px;
   margin-top: 10px;
   border: 1px solid var(--slate);
-  border-radius: 4px;
+  border-radius: 12px;
 }
 .keep {
   background: #fcefc9;

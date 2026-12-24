@@ -98,6 +98,18 @@ describe('pb_assign을 실제로 실행', () => {
     // 예전 화면은 aud 없이 부른다
     const old = await one('public.pb_create_room($1)', ['옛 방']); expect((await one('public.pb_room_info($1, $2)', [old.room, []])).aud).toBe('parents');
   });
+  it('예산과 단서를 안 정해도 서로 다른 선물을 하나씩 맡는다', async () => {
+    const r = await room([['가', [], 0, null], ['나', ['c-tea'], 30000, 50000], ['다', [], 50000, 100000], ['라', [], 0, null]]);
+    await r.assign(); const rows = await r.rows();
+    expect(new Set(rows.map((x) => x.pick)).size).toBe(4); expect(rows[1].pick).toBe('c-tea');
+    for (const x of [rows[0], rows[3]]) expect(CLUES.find((c) => c.key === x.pick)!.min).toBeLessThan(200000); // 예산을 모르면 비싼 것을 맡기지 않는다
+    expect(CLUES.find((c) => c.key === rows[2].pick)!.min).toBeLessThan(100000);
+    const o = await one('public.pb_mates($1, $2)', [r.id, r.tokens[0]]);
+    expect(o.sum).toEqual({ avg: 60000, mid: 60000, unset: 2, picks: [{ key: 'c-tea', n: 1 }] });
+    // 한 명만 예산을 정했으면 그 사람 예산이 드러나므로 평균을 주지 않는다
+    const s = await room([['가', [], 0, null], ['나', [], 30000, 50000], ['다', [], 0, null]]); await s.assign();
+    expect((await one('public.pb_mates($1, $2)', [s.id, s.tokens[0]])).sum).toEqual({ avg: null, mid: null, unset: 2, picks: null });
+  });
   it('방장 열쇠가 다르거나 이미 나눈 방이면 거절한다', async () => {
     const r = await room([['가', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000]]);
     await expect(one('public.pb_assign($1, $2)', [r.id, r.tokens[0]])).rejects.toThrow('not allowed');
@@ -207,7 +219,7 @@ describe('pb_assign을 실제로 실행', () => {
     const r = await room([['가', ['c-tea', 'c-coffee', 'c-neck'], 50000, 100000], ['나', ['c-tea', 'c-herb', 'c-neck'], 100000, 200000], ['다', ['c-tea', 'c-wine', 'c-hike'], 500000, null as any]]);
     expect(await mates(r, r.owner)).toBeNull(); await r.assign(); // 나누기 전에는 없다
     const o = await mates(r, r.tokens[0]);
-    expect(o.sum).toEqual({ avg: 240000, mid: 150000, picks: [{ key: 'c-tea', n: 3 }, { key: 'c-neck', n: 2 }, { key: 'c-coffee', n: 1 }, { key: 'c-herb', n: 1 }, { key: 'c-hike', n: 1 }, { key: 'c-wine', n: 1 }] });
+    expect(o.sum).toEqual({ avg: 240000, mid: 150000, unset: 0, picks: [{ key: 'c-tea', n: 3 }, { key: 'c-neck', n: 2 }, { key: 'c-coffee', n: 1 }, { key: 'c-herb', n: 1 }, { key: 'c-hike', n: 1 }, { key: 'c-wine', n: 1 }] });
     expect(o.shared).toBeNull(); expect((await mates(r, r.owner)).sum).toEqual(o.sum);
     const s = await room([['가', ['c-tea', 'c-coffee', 'c-neck'], 0, 30000], ['나', ['c-tea', 'c-herb', 'c-neck'], 30000, 50000]]);
     await expect(share(s, s.tokens[0], true)).rejects.toThrow('not allowed'); await s.assign(); await expect(share(s, s.owner, true)).rejects.toThrow('not allowed');

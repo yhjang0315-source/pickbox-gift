@@ -16,7 +16,8 @@ const fresh = (c: ClueView) => c.rare.filter((b) => !c.brands.some((x) => x.slug
 const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueScore(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, shop: shopWord(c), duel: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, rare: undefined, rareHtml: undefined })) ?? null, split: splitLine(c), solo: soloAsk(c, pickList(c).map((b) => b.name)), perAi: undefined, picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.key) }));
 const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueScore(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, duel: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, rare: undefined, rareHtml: undefined })) ?? null, split: splitLine(c), solo: soloAsk(c, pickList(c).map((b) => b.name)), perAi: undefined, picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
-const BUDGETS = [
+const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = [
+  { label: '안 정했어요', lo: 0, hi: null, v: 6 }, // 번호는 뒤에 붙여 다른 칸의 번호가 바뀌지 않게 한다
   { label: '3만원 이하', lo: 0, hi: 30000 },
   { label: '3~5만원', lo: 30000, hi: 50000 },
   { label: '5~10만원', lo: 50000, hi: 100000 },
@@ -122,17 +123,17 @@ const BUDGETS = [
 
       <fieldset class="step" data-step="2" hidden>
         <legend class="q" tabindex="-1">예산은 얼마예요?</legend>
-        <p class="muted small">예산을 넘는 단서는 다음 화면에서 표시해 줘요.</p>
+        <p class="muted small">안 정했으면 그대로 넘어가세요. 정하면 그 안에서 살 수 있는 선물로 맞춰 줘요.</p>
         <div class="chips">
           {BUDGETS.map((b, i) => (
-            <label class="chip"><input type="radio" name="budget" value={i} checked={i === 2} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
+            <label class="chip"><input type="radio" name="budget" value={b.v ?? i - 1} checked={!i} data-lo={b.lo} data-hi={b.hi ?? ''} /><span>{b.label}</span></label>
           ))}
         </div>
       </fieldset>
 
       <fieldset class="step" data-step="3" hidden>
         <legend class="q" tabindex="-1"><span><span id="whom">부모님</span>에게 맞는 단서를 골라 주세요</span></legend>
-        <p class="muted small">중요한 순서로 3~5개. 다시 누르면 빠져요.</p>
+        <p class="muted small"><span id="mincopy">떠오르는 게 없으면 안 골라도 돼요.</span> 고르면 받는 분에게 더 맞는 선물이 나와요. 중요한 순서로 5개까지예요.</p>
         <p class="small" id="overnote" hidden><span class="ovk" aria-hidden="true"></span> 테두리만 있는 단서는 예산보다 비싼 선물이에요.</p>
         <p class="small" id="agehint" hidden></p>
         <nav class="tabs" aria-label="단서 묶음">{AUDS.flatMap((a) => GROUPS[a.key].map((gr, i) => <a href={`#cg${ALL_GROUPS.indexOf(gr)}`} class={`g${i}`} data-aud={a.key} data-t={ALL_GROUPS.indexOf(gr)} hidden={a.key !== 'parents'}>{gr}<b></b></a>))}</nav>

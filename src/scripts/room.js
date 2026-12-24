@@ -238,6 +238,7 @@ async function load(focus) {
   $('title').textContent = `${info.title.replace(/ 선물$/, '')} 선물방`;
   const a = AUDS.find((x) => x.key === (info.aud || 'parents'));
   $('whom').textContent = whom() || a.short;
+  if (info.aud === 'kid') $('mincopy').textContent = '아이 나이에 맞게 나누려면 하나는 골라 주세요.';
   document.querySelectorAll('#join [data-aud]').forEach((x) => {
     x.hidden = x.dataset.aud !== a.key;
   });
@@ -440,7 +441,9 @@ function showForm() {
   if (me && editing) {
     $('nick').value = me.nickname;
     order = me.ranking.filter((k) => byKey[k]);
-    const i = [...document.querySelectorAll('input[name=budget]')].findIndex((r) => Number(r.dataset.lo) === me.lo);
+    const i = [...document.querySelectorAll('input[name=budget]')].findIndex(
+      (r) => Number(r.dataset.lo) === me.lo && (r.dataset.hi === '' ? null : Number(r.dataset.hi)) === me.hi,
+    );
     if (i >= 0) document.querySelectorAll('input[name=budget]')[i].checked = true;
     $('cancel').hidden = false;
   } else if (!order.length) loadDraft();
@@ -472,7 +475,7 @@ function goStep(n, focus = true) {
   $('back').hidden = n === 1;
   $('tray').hidden = n !== 3;
   $('order').hidden = n !== 3;
-  $('go').textContent = n < 3 ? '다음' : editing ? '고친 내용 저장' : '다 골랐어요';
+  goLabel();
   if (focus) {
     $('join').scrollIntoView({ block: 'start' });
     (n === 1 ? $('nick') : document.querySelector(`#join [data-step="${n}"] legend`)).focus({ preventScroll: true });
@@ -604,6 +607,8 @@ function whyText(rank, n, cnt, lost, same) {
   const mine = me.ranking.filter((k) => byKey[k]),
     free = mine.filter((k) => !dear(k));
   const q = (k) => `“${esc(textOf(k))}”`;
+  if (!mine.length)
+    return `단서를 안 골라서, ${me.hi ? '내 예산에서 ' : ''}다른 사람이 고른 단서 중 하나를 맡았어요. 겹치는 사람은 없어요.`;
   if (rank < 0) {
     // AI 답이 없었다면 내 단서를 맡았을 사람: 겹침 탓이 아니라 AI 답 때문이라고 바로 적는다
     if (me.plain && me.plain !== me.pick && mine.includes(me.plain))
@@ -995,7 +1000,7 @@ async function showMine() {
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>${ready ? '모두 골랐어요. 이제 나누면 돼요' : '다른 사람을 기다리는 중이에요'}</h2>
       <p>${localStorage.getItem(ownKey) ? (ready ? '맨 위의 “지금 나누기”를 눌러 주세요.' : '모두 고르면 맨 위에 “지금 나누기”가 나와요.') : '방장이 나누면 이 화면에 결과가 나와요. 닫아도 괜찮아요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서도 보려면 방장 메뉴에서 “방장 링크 복사”를 눌러 저장해 두세요.' : '초대장은 한 번만 쓸 수 있어요. 다른 브라우저에서도 보려면 노란 상자의 “내 기록 링크 복사”를 눌러 두세요.'}</p>
-      <p class="small muted">내가 고른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
+      ${me.ranking.length ? `<p class="small muted">내가 고른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>` : '<p class="small muted">단서 없이 참여했어요. 나눌 때 AI 답이 많이 모인 선물로 골라 드려요. 떠오르는 단서가 있으면 “고치기”에서 넣을 수 있어요.</p>'}
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
       editing = true;
@@ -1077,7 +1082,9 @@ async function showMine() {
           $('cardline').textContent = `“${SPARE_CARD}”`;
           $('why').innerHTML = me.given
             ? swapWhy(rank, n)
-            : '<span class="aibadge">AI 답으로 채움</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI가 같은 답을 가장 많이 한 선물로 채웠어요.';
+            : !me.ranking.length
+              ? `<span class="aibadge">AI 답으로 골랐어요</span> 단서를 안 골라서, ${me.hi ? '내 예산에서 ' : ''}AI가 같은 답을 많이 한 선물로 골랐어요.`
+              : '<span class="aibadge">AI 답으로 채움</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI가 같은 답을 가장 많이 한 선물로 채웠어요.';
         } else {
           const said = me.given ? swapWhy(rank, n) : whyText(rank, n, o.mine, o.lost, o.effect === 0);
           $('why').innerHTML =
@@ -1161,7 +1168,11 @@ function loadDraft() {
     if (b) b.checked = true;
   } catch {}
 }
+function goLabel() {
+  $('go').textContent = step < 3 ? '다음' : editing ? '고친 내용 저장' : order.length ? '다 골랐어요' : '단서 없이 저장';
+}
 function refreshPicks() {
+  goLabel();
   document.querySelectorAll('.pick').forEach((b) => {
     const i = order.indexOf(b.dataset.key);
     b.setAttribute('aria-pressed', String(i >= 0));
@@ -1202,9 +1213,7 @@ function refreshPicks() {
       `“${esc(textOf(held))}”는 “${GROUPS[age]}”${farAge(held) ? '와 나이대가 멀어서' : '보다 조금 큰 아이 단서예요. 작은 부품이 있을 수 있어서'} 넣지 않았어요. <button type="button" class="linkish" id="keepfar">그래도 넣기</button>`;
   }
   $('err').textContent = '';
-  $('order').textContent = order.length
-    ? `${order.length}개 골랐어요${order.length < 3 ? `. ${3 - order.length}개 더 골라 주세요` : order.length === 5 ? '. 다시 누르면 빠져요' : ''}`
-    : '';
+  $('order').textContent = order.length ? `${order.length}개 골랐어요${order.length === 5 ? '. 다시 누르면 빠져요' : ''}` : '';
 }
 $('agewarn').addEventListener('click', (e) => {
   if (e.target.id === 'keepfar') {
@@ -1280,15 +1289,16 @@ $('join').addEventListener('submit', async (e) => {
     goStep(3);
     return;
   }
-  if (order.length < 3) {
+  // 아이 선물은 나이에 맞아야 하고 서버는 나이대를 모르므로, 단서 하나로 나이대를 알 수 있게 한다
+  if (!order.length && info.aud === 'kid') {
     if (step !== 3) goStep(3);
-    $('err').textContent = '단서를 3개 이상 골라 주세요.';
+    $('err').textContent = '아이 나이에 맞게 나누려면 단서를 하나는 골라 주세요.';
     return;
   }
   const [lo, hi] = budget();
   // 누른 것이 모두 예산보다 비싸면 남의 단서를 맡게 되니, 저장하기 전에 한 번만 알리고 예산에 맞는 모습을 짚어 준다
   const now = `${order}|${hi}`;
-  if (hi && warned !== now && order.every((k) => byKey[k].min >= hi)) {
+  if (hi && order.length && warned !== now && order.every((k) => byKey[k].min >= hi)) {
     warned = now;
     const near = [...document.querySelectorAll('.pick:not(.over)')].filter((b) => b.offsetParent && fitOf(b.dataset.key) <= 0),
       same = near.filter((b) => order.some((k) => byKey[k].group === byKey[b.dataset.key].group)),
@@ -1485,7 +1495,7 @@ $('invlist').addEventListener('click', async (e) => {
   if (!b) return;
   const name = li.querySelector('strong').textContent;
   if (b.classList.contains('send')) {
-    const text = `${name}님을 초대해요. ${shareText()} 예산과 단서 3~5개만 고르면 돼요.`,
+    const text = `${name}님을 초대해요. ${shareText()} 예산과 단서는 아는 만큼만 고르면 돼요.`,
       url = inviteLink(li.dataset.t);
     const mark = () => {
       localStorage.setItem(

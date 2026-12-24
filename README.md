@@ -46,7 +46,7 @@ npm run preview   # http://localhost:4321
 ## 어떻게 동작하나
 
 1. 홈에서 방을 만들면 Supabase에 방이 생기고, 방장 열쇠(owner token)는 만든 사람 브라우저에만 저장됩니다(방장 링크로 옮길 수 있음). 방은 초대받은 사람만 들어옵니다. 방장이 이름을 적으면 `pb_invite`가 한 사람만 쓸 수 있는 초대장을 만들고, 초대장 링크는 `/r?id=<방>#i=<초대장>`입니다(`0019_invites_secret.sql`). 초대 목록과 거두기는 `pb_invites`, `pb_uninvite`.
-2. 초대받은 사람은 초대장 링크로 들어와 이름, 예산, 단서 3~5개를 넣습니다. 서버는 나누기 전까지 누가 무엇을 눌렀는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만). 초대장이 없거나 이미 쓴 초대장이면 `pb_join`이 거절합니다.
+2. 초대받은 사람은 초대장 링크로 들어와 닉네임, 예산, 단서 5개까지를 넣습니다. 예산과 단서는 비워 둘 수 있습니다(아이 선물만 나이대를 알 수 있게 단서 하나가 필요합니다). 서버는 나누기 전까지 누가 무엇을 눌렀는지 아무에게도 돌려주지 않습니다(`pb_me`는 본인 것만, `pb_room_info`는 인원 수만). 초대장이 없거나 이미 쓴 초대장이면 `pb_join`이 거절합니다.
 3. 방장이 "지금 나누기"를 누르면 `pb_assign`(지금 도는 함수의 완성본은 모두 `supabase/functions.sql`에 있음, 단서표는 `0018_more_people.sql`)이 무작위 순서 300가지로 나눠 보고 점수 합이 가장 작은 것을 고릅니다. 이어서 AI 점수만 뺀 같은 식으로 한 번 더 나눠 보고, 달라진 선물은 본인에게(`pb_me`의 `plain`), 달라진 사람 수는 방 사람에게(`pb_mates`) 보여 줍니다.
 4. **맡은 선물은 본인만 봅니다.** 같은 방 사람과 방장에게는 이름과 "샀어요"만 보이고, 남의 선물을 돌려주는 서버 함수가 아예 없습니다(`0021_kin_pool.sql`의 `pb_mates`, `0026`이 셋 이하인 방의 숫자를 가림). 받을 사람이 이미 가진 선물이면 `pb_swap`이 겹치지 않는 다음 선물로 바꿉니다(셋 이하 한 번, 넷부터 두 번. 여러 번 바꿔 남의 선물을 짐작하지 못하게). 모두 확인하면 방장이 "방 파하기"로 바로 지웁니다.
 5. 각자 "내 담당 열어 보기"로 맡은 단서, 이어진 질문, AI 두 곳 이상이 함께 답한 제품(GenRank 링크, 네이버 쇼핑 가격)을 봅니다.
@@ -62,7 +62,7 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0038을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0039을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (필수) 만료된 방과 접속 기록 지우기: 개인정보처리방침에서 약속한 일이라 꼭 켭니다. SQL Editor에서 `create extension if not exists pg_cron; select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. 꼭 바꿔 주세요. `.env`를 비워 두면 `npm run dev`든 `npm run build`든 방 만들기가 막힙니다(시험 방이 운영 데이터베이스에 생기지 않게. 운영 배포만 `vercel.json`의 `PUBLIC_PICKBOX_LIVE=1`로 엽니다). 예시 방과 혼자 고르기는 그대로 됩니다. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 

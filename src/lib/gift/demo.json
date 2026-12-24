@@ -49,6 +49,7 @@
      "sum": {
       "avg": 190000,
       "mid": 150000,
+      "unset": 0,
       "picks": [
        {
         "key": "c-neck",
@@ -124,6 +125,7 @@
      "sum": {
       "avg": 190000,
       "mid": 150000,
+      "unset": 0,
       "picks": [
        {
         "key": "c-neck",
@@ -199,6 +201,7 @@
      "sum": {
       "avg": 190000,
       "mid": 150000,
+      "unset": 0,
       "picks": [
        {
         "key": "c-neck",
@@ -281,6 +284,7 @@
      "sum": {
       "avg": 90000,
       "mid": 75000,
+      "unset": 0,
       "picks": [
        {
         "key": "f-paper",
@@ -360,6 +364,7 @@
      "sum": {
       "avg": 90000,
       "mid": 75000,
+      "unset": 0,
       "picks": [
        {
         "key": "f-paper",
@@ -439,6 +444,7 @@
      "sum": {
       "avg": 90000,
       "mid": 75000,
+      "unset": 0,
       "picks": [
        {
         "key": "f-paper",
@@ -525,6 +531,7 @@
      "sum": {
       "avg": 90000,
       "mid": 75000,
+      "unset": 0,
       "picks": [
        {
         "key": "k-doll",
@@ -592,6 +599,7 @@
      "sum": {
       "avg": 90000,
       "mid": 75000,
+      "unset": 0,
       "picks": [
        {
         "key": "k-doll",
@@ -659,6 +667,7 @@
      "sum": {
       "avg": 90000,
       "mid": 75000,
+      "unset": 0,
       "picks": [
        {
         "key": "k-doll",

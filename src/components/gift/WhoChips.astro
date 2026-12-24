@@ -1,24 +1,29 @@
 ---
 // 누구 선물인가요? 홈과 혼자 고르기가 함께 쓴다. 고른 사람의 묶음(aud)에 따라 단서표와 기념일이 바뀐다.
-// 묶음은 한 번에 하나만 펼친다. 펼치면 그 묶음의 첫 사람이 골라져, 접힌 곳에 고른 것이 숨지 않는다.
+// 묶음은 탭으로 하나만 보인다. 탭을 바꾸면 그 묶음의 첫 사람이 골라져, 안 보이는 곳에 고른 것이 숨지 않는다.
 import { AUDS } from '../../lib/gift/clues';
 ---
+<div class="whot" role="group" aria-label="받는 분 묶음">{AUDS.map((a, n) => <button type="button" data-tab={a.key} aria-pressed={n ? 'false' : 'true'}>{a.name}</button>)}</div>
 {AUDS.map((a, n) => (
-  <details class="whos" name="whos" data-who={a.key} open={!n}><summary>{a.name}</summary><div class="chips">
+  <div class="whos chips" data-who={a.key} hidden={!!n}>
     {a.who.map((r, i) => <label class="chip"><input type="radio" name="who" value={r} data-aud={a.key} checked={!n && !i} /><span>{r}</span></label>)}
-  </div></details>
+  </div>
 ))}
-<style>
-  .whos { border-top: 1px solid var(--rule); } .whos:last-of-type { border-bottom: 1px solid var(--rule); }
-  .whos > summary { cursor: pointer; padding: 13px 2px; font-weight: 700; font-size: 17px; } .whos .chips { padding: 0 0 16px; }
+<style is:global>
+  .whot { display: flex; gap: 6px; margin: 0 0 14px; padding: 6px; background: var(--mist); border-radius: 16px; }
+  :is(#room, #create) .whot button { flex: 1 1 auto; font: inherit; font-weight: 700; font-size: 17px; line-height: 1.25; min-height: 48px; padding: 8px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); cursor: pointer; word-break: keep-all; }
+  :is(#room, #create) .whot button[aria-pressed='true'] { background: var(--ink); color: #fff; } :is(#room, #create) .whot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .whos[hidden] { display: none !important; }
+  #room .whot { background: #fff; margin-top: 4px; }
 </style>
 <script is:inline>
   addEventListener('DOMContentLoaded', () => {
     const rs = [...document.querySelectorAll('input[name=who]')], go = () => { const r = rs.find((x) => x.checked); window.pbWhen.who(r.dataset.aud, r.value); };
     rs.forEach((r) => r.addEventListener('change', go)); go(); addEventListener('pageshow', go);
-    document.querySelectorAll('.whos').forEach((d) => d.addEventListener('toggle', () => {
-      if (!d.open || d.querySelector('input:checked')) return;
-      const r = d.querySelector('input'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+      const p = document.querySelector(`.whos[data-who=${b.dataset.tab}]`);
+      if (p.querySelector('input:checked')) return;
+      const r = p.querySelector('input'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
     }));
   });
 </script>
