@@ -16,7 +16,7 @@
   .expect { margin: 8px 0 12px; } .expect select { font: inherit; font-size: 17px; padding: 8px 10px; border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; appearance: none; padding-right: 34px; color: var(--ink); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231b2048' stroke-width='2.5'/%3E%3C/svg%3E") right 10px center no-repeat; }
   .small { font-size: 15px; } .nw { white-space: nowrap; } #title:focus, #tag:focus, legend:focus { outline: none; }
   .linkbox { font: inherit; width: 100%; padding: 10px; margin-top: 10px; border: 1px solid var(--slate); border-radius: 4px; }
-  .keep { color: var(--slate); } .err { color: var(--hong); font-weight: 700; margin: 0; } .err:empty, #assignhint:empty { display: none; } #assignhint { margin-top: 8px; }
+  .keep { background: #fcefc9; padding: 16px 18px; margin: 0 0 22px; } .keep p { margin: 0 0 10px; } .keep button { background: #fff !important; } .err { color: var(--hong); font-weight: 700; margin: 0; } .err:empty, #assignhint:empty { display: none; } #assignhint { margin-top: 8px; }
   /* 고르기: 한 화면에 질문 하나 */
   #join { scroll-margin-top: 12px; }
   .prog { list-style: none; display: flex; padding: 0; margin: 0 0 26px; } .prog li { flex: 1; padding: 7px 12px; font-size: 14px; font-weight: 700; background: var(--mist); color: var(--slate); box-shadow: inset -2px 0 0 #fff; }
@@ -83,3 +83,4 @@
   .scene .mates { margin: 0 0 8px; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); } .scene .mates li { padding: 10px 12px 12px; } .scene .mates img { width: 72px; height: 72px; margin: 0 0 4px; } .scene .mates strong { font-size: 20px; } .scene .mates span { font-size: 14px; }
   /* 횟수보다 이름이 먼저 보이게 한다 */
   .buybox .pickone p, .buybox .many li { font-size: 14px; color: var(--slate); } .buybox .many li strong, .buybox .pickone strong { color: var(--ink); } .buybox > .aiwhy { margin: 6px 0 0; grid-column: 1 / -1; } .aiwhy .nextbuy { border: 0; margin: 0; padding: 0; } .overb { margin: 18px 0; }
+  .path { margin: 0 0 26px; } .path h2 { margin: 0 0 6px; }

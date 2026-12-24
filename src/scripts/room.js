@@ -283,6 +283,8 @@ async function load(focus) {
   else if (me && !editing && (info.waiting || info.count >= 2)) $('mine').after($('sharebox'), $('ownerbox')); // 초대를 보낸 뒤에는 내가 고른 것이 먼저
   else $('savemsg').after($('ownerbox'), $('sharebox'));
   if (me) $('mine').after($('donewrap')); // 내 선물이 먼저, 알리기와 파하기는 그다음
+  if (me && open && !localStorage.getItem(`pb_kept_${room}`)) $('mine').before($('keepbox')); // 고른 직후에는 맨 위에서 권한다
+  else $('mine').after($('keepbox'));
   $('keepbox').hidden = DEMO || !me || owner; // 방장은 방장 링크 하나에 내 기록까지 들어 있다
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
@@ -342,6 +344,7 @@ function goStep(n, focus = true) {
     else x.removeAttribute('aria-current');
   });
   $('bar').classList.toggle('still', n < 3);
+  if (n === 3 && !$('invname').value) $('ownerfold').open = false; // 단서를 고르는 동안은 초대와 방장 메뉴를 접어 둔다
   if (n === 3) {
     markPicks(); // 앞에서 고른 예산에 맞춰 표시한다
     refreshPicks();
@@ -378,13 +381,15 @@ const list = (g, bs, cls) =>
     )
     .join('')}</ul>`;
 function askBlock(g) {
-  return `<details class="fd askd"><summary>AI 여섯 곳의 답 모두 보기</summary><section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
+  return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
     ${list(g, g.brands.slice(0, g.nt), 'first')}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나와 공동 1위예요. 마음에 드는 걸로 골라요.</p>` : ''}
     ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
     ${g.rare.length ? `<details class="fd"><summary>덜 흔한 답 ${g.rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상이 꼽았지만 ${g.tries}번 중 4~8번이고, 1위의 절반 안쪽으로 나온 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, g.rare, '')}</details>` : ''}
-    <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section></details>
-    <details class="fd"><summary>함께 넣을 것과 카드 한마디</summary><div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드에 적는다면</strong><span id="cardline">“${esc(cardOf(g))}”</span></div></div></details>`;
+    <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI마다 뭐라고 답했는지 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 원래 순위</a></p></section>`;
+}
+function cardBlock(g) {
+  return `    <details class="fd"><summary>함께 넣을 것과 카드 한마디</summary><div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드에 적는다면</strong><span id="cardline">“${esc(cardOf(g))}”</span></div></div></details>`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
@@ -443,7 +448,8 @@ function whyText(rank, n, cnt, lost) {
 // 모두 내 것끼리만 견준 말이라 남이 무엇을 눌렀고 맡았는지는 드러나지 않는다
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]), rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<details class="fd path"><summary>이 선물이 나에게 온 길 보기</summary><ol>${rows
+  const did = aiDid();
+  return `<section class="path"><h2>${rows.length > 1 ? `내 단서 ${mine.length}개, AI 답이 모인 정도` : '내 선물에 AI 답이 모인 정도'}</h2>${did ? `<p>${did}</p>` : ''}<ol>${rows
     .map((k) => {
       const x = byKey[k], l = lowOf(x), top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0], on = k === me.pick;
       const note = on
@@ -461,13 +467,15 @@ function pathBox() {
                 : homely(k)
                   ? '이날 선물로는 생활용품에 가까워요'
                   : mine.indexOf(k) < mine.indexOf(me.pick) && topHits(x) < topHits(byKey[me.pick])
-                    ? 'AI 답이 덜 모였어요'
+                    ? me.plain && me.plain !== me.pick ? 'AI 답이 덜 모였어요' : '함께 나누면서 넘어갔어요'
                     : mine.indexOf(k) < mine.indexOf(me.pick) && fitOf(k) > fitOf(me.pick)
                       ? '이때 선물로는 덜 어울려요'
-                      : '';
+                      : mine.indexOf(k) < mine.indexOf(me.pick)
+                        ? '함께 나누면서 넘어갔어요'
+                        : '';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
- .join('')}</ol><p class="small">${aiDid()}</p>${plainText()}${aiRole()}</details>`;
+ .join('')}</ol>${plainText()}${aiRole()}</section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -492,11 +500,7 @@ const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, d
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => topHits(byKey[k]), mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
-  const same = !me.plain || me.plain === me.pick,
-    ranked = mine.slice().sort((a, b) => hits(b) - hits(a));
-  // 내 단서끼리만 견준 수라 남이 무엇을 눌렀는지는 드러나지 않는다
-  if (same && ranked.length > 1 && ranked.includes(me.pick) && ranked.every((k) => byKey[k].tries === g.tries))
-    return `AI에게 ${g.tries}번씩 물었을 때 ${ranked.some((k) => fitLow(byKey[k]) !== byKey[k]) ? '예산에 맞는 이름 가운데 ' : ''}1위가 나온 횟수는 ${ranked.map((k) => (k === me.pick ? `<b>${esc(labelOf(k))} ${hits(k)}번</b>` : `${esc(labelOf(k))} ${hits(k)}번`)).join(', ')}이에요.`;
+  const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
   const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
@@ -658,12 +662,11 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     <div id="saved"></div>
-    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p><p class="small muted">AI에게 물은 말: “${esc(g.question)}” 이름을 누르면 GenRank 기록이 열려요.</p></details></div>` : ''}</div>
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox()}` : ''}
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
-        ? `${pathBox()}
-    ${askBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        ? `${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
@@ -1078,6 +1081,7 @@ $('invform').addEventListener('submit', async (e) => {
 });
 $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));
 $('mylink').addEventListener('click', () => {
+  localStorage.setItem(`pb_kept_${room}`, '1');
   const p = new URLSearchParams();
   if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
   if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));

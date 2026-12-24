@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import WhoChips from '../components/gift/WhoChips.astro';
 import When from '../components/gift/When.astro';
 import { loadAll } from '../lib/genrank/load';
-import { buildClues, buildMixes, topLine, ties, gi as gn, GROUPS, AUDS, audOf } from '../lib/gift/clues';
+import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS, audOf } from '../lib/gift/clues';
 import DEMOS from '../lib/gift/demo.json';
 import { giftImg, mixPic } from '../lib/gift/icons';
 import { genrankEntityUrl } from '../lib/genrank/links';
@@ -21,15 +21,17 @@ const FACE = [
     keys: ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'] },
   { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요.',
     keys: ['f-plant', 'f-coffee', 'f-robot', 'f-glass', 'f-tumbler'] },
-  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요. 이름과 생일은 묻지 않고, 나이대만 원하면 골라요.',
+  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날에 함께 준비할 사람을 초대하세요. 각자 눈치챈 걸 몰래 누르면 한 사람에 하나씩 나눠 드려요. 이름과 생일은 묻지 않고, 나이대만 골라요.',
     keys: ['k-magnet', 'k-sound', 'k-all', 'k-wear', 'k-board'] },
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
 const TRY = FACE.flatMap((f) => f.keys.map((k) => ({ ...by(k), aud: f.aud })));
 const tryData = TRY.map((c) => ({ aud: c.aud, label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, also: ties(c).slice(1).map((b) => `, ${b.name}`).join(''), img: giftImg(c.key, true) }));
 // 예시 방과 같은 결과를 쓴다(실제 나누기 함수의 결과, demo.json)
-const SWAP = DEMOS.map((r) => { const m = r.people[0].me; return { aud: r.aud, title: r.title, a: every.find((c) => c.key === m.plain)!, b: every.find((c) => c.key === m.pick)!,
+const SWAP = DEMOS.map((r) => { const m = r.people[0].me; return { aud: r.aud, title: r.title, a: every.find((c) => c.key === m.plain)!, b: every.find((c) => c.key === m.pick)!, hi: m.hi,
   ...({ parents: { t: '큰딸은 원래 등산화였어요', who: '큰딸이' }, friend: { t: '민지는 원래 인테리어 소품이었어요', who: '민지가' }, kid: { t: '이모는 원래 첫 블록이었어요', who: '이모가' } } as Record<string, { t: string; who: string }>)[r.aud] }; });
+/** 예시 방 사람의 예산에 맞춘 1위. 방 화면과 같은 수가 나와야 한다 */
+const topOf = (c: (typeof every)[number], hi: number | null) => { const l = hi ? lowPick(c)?.find((x) => hi <= x.under) : undefined, b = l && [...c.brands, ...c.rare].find((x) => x.name === l.picks[0]); return l && b ? { w: '예산에 맞는 1위', name: b.name, slug: b.slug, hits: l.hits } : { w: '1위', ...c.brands[0] }; };
 const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-choco', 'km-wood', 'km-five', 'km-code'].map((k) => buildMixes(loaded).find((m) => m.key === k)!).map((m) => ({ ...m, a: by(m.pairs[0][0]), b: by(m.pairs[0][1]) }));
 ---
 <Base title="부모님·친구·아이 선물, 여럿이 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
@@ -69,29 +71,29 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       <p class="muted small">단서는 위에서 고른 사람에 맞춰 나와요. 이름을 직접 써도 위에서 가장 가까운 사람을 골라 주세요.</p>
       <p class="muted small">초대장에 이 이름이 보여요. 받을 사람이 볼까 걱정되면 '우리 선물'처럼 써 주세요.</p>
     </fieldset>
-    <p id="agerow" hidden><label for="kidage">아이 나이대</label> <select id="kidage"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={gn(gr) + 8}>{gr}</option>)}</select> <span class="muted small">고르면 그 무렵 모습이 맨 위에 나와요. 안 골라도 돼요. 이 브라우저와 초대 링크에만 담고 서버에는 저장하지 않아요.</span></p>
+    <p id="agerow" hidden><label for="kidage">아이 나이대</label> <select id="kidage"><option value="">골라 주세요</option><option value="0">잘 모르겠어요</option>{GROUPS.kid.map((gr) => <option value={gn(gr) + 8}>{gr}</option>)}</select> <span class="muted small">한 아이에게 나이대가 다른 선물이 섞이지 않게, 그 무렵 모습을 맨 위에 보여 드려요. 이 브라우저와 초대 링크에만 담고 서버에는 저장하지 않아요.</span></p>
     <When />
     <div class="two">
       <div><button type="submit" class="primary">선물방 만들기</button><p class="muted small">함께 준비할 사람을 한 명씩 초대해 각자 몰래 고르고 겹치지 않게 나눠요. 맡은 선물은 본인만 봐요.</p></div>
-      <div><button type="submit" id="alone" class="alone">혼자 고르기</button><p class="muted small">혼자 준비할 때. 무난하게도, 흔하지 않게도 고를 수 있어요.</p></div>
+      <div><button type="submit" id="alone" class="alone" formnovalidate>혼자 고르기</button><p class="muted small">혼자 준비할 때. 무난하게도, 흔하지 않게도 고를 수 있어요.</p></div>
     </div>
     <p id="err" class="err" role="alert"></p>
     <p class="muted small">실명·연락처는 필요 없어요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 자동으로 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
   <h2 id="qh">세 사람이 첫 단서대로 샀다면</h2>
-  {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, first: by(p.me.ranking[0]), c: by(p.me.pick) })), twin = (k: string) => ps.filter((p) => p.first.key === k).length > 1; return <div class="qbox" data-aud={f.aud} hidden={!!n}>
+  {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, first: by(p.me.ranking[0]), c: by(p.me.pick), t: topOf(every.find((x) => x.key === p.me.pick)!, p.me.hi) })), twin = (k: string) => ps.filter((p) => p.first.key === k).length > 1; return <div class="qbox" data-aud={f.aud} hidden={!!n}>
     <div class="quilt pre" hidden>{ps.map((p) => (
       <span class={`patch ${twin(p.first.key) ? 'twin' : 'lone'}`}><span class="k">“{p.first.text}”</span><i class="pi" set:html={giftImg(p.first.key)} /><span class="v">{p.first.label}</span><span class="w">{p.who}{twin(p.first.key) && <b class="tw">겹쳐요</b>}</span></span>))}</div>
-    <div class="quilt post">{ps.map(({ who, c }, i) => (
-      <span class={`patch g${i} q${i}`}><span class="k">“{c.text}”</span><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 1위 <a href={genrankEntityUrl(c.brands[0].slug)}>{c.brands[0].name}</a>, {c.tries}번 중 {c.brands[0].hits}번</span></span>
+    <div class="quilt post">{ps.map(({ who, c, t }, i) => (
+      <span class={`patch g${i} q${i}`}><span class="k">“{c.text}”</span><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, {c.tries}번 중 {t.hits}번</span></span>
     ))}</div>
   </div>; })}
   <p class="row qrow" hidden><button type="button" id="untie" class="primary">겹치지 않게 나눠 보기</button></p>
   <p class="muted small" id="qnote" role="status">보기 편하게 셋을 다 펼친 예시예요. 실제 방에서는 각자 자기 선물만 보여요.</p>
   {SWAP.map((w, n) => <div class="swap" data-aud={w.aud} hidden={!!n}>
     <p class="st">{w.t}</p>
-    <div class="sr"><span class="g3"><i set:html={giftImg(w.a.key)} /><b>{w.a.label}</b><small>1위 <a href={genrankEntityUrl(w.a.brands[0].slug)}>{w.a.brands[0].name}</a>, {w.a.tries}번 중 {w.a.brands[0].hits}번</small></span><em>AI 답까지 보니</em><span class="g0"><i set:html={giftImg(w.b.key)} /><b>{w.b.label}</b><small>1위 <a href={genrankEntityUrl(w.b.brands[0].slug)}>{w.b.brands[0].name}</a>, {w.b.tries}번 중 {w.b.brands[0].hits}번</small></span></div>
+    <div class="sr"><span class="g3"><i set:html={giftImg(w.a.key)} /><b>{w.a.label}</b><small>{topOf(w.a, w.hi).w} <a href={genrankEntityUrl(topOf(w.a, w.hi).slug)}>{topOf(w.a, w.hi).name}</a>, {w.a.tries}번 중 {topOf(w.a, w.hi).hits}번</small></span><em>AI 답까지 보니</em><span class="g0"><i set:html={giftImg(w.b.key)} /><b>{w.b.label}</b><small>{topOf(w.b, w.hi).w} <a href={genrankEntityUrl(topOf(w.b, w.hi).slug)}>{topOf(w.b, w.hi).name}</a>, {w.b.tries}번 중 {topOf(w.b, w.hi).hits}번</small></span></div>
     <p class="muted small">둘 다 {w.who} 누른 단서예요. AI 답이 갈리는 쪽보다 모이는 쪽을 먼저 챙겨요.</p>
     <p><a href={`/r?demo=1&aud=${w.aud}`}>{w.title} 예시 방에서 세 사람의 화면 보기</a></p>
   </div>)}
@@ -100,7 +102,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   <p class="muted">여럿이면 사람마다 하나씩 나누지만, 혼자면 내 단서끼리 만나요. 둘이 만나면 하나씩은 안 나오던 질문이 열려요.</p>
   <details class="mixfold"><summary>겹쳐서 열리는 답 보기</summary>
   {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
-    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
+    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
   </ul>)}
   </details>
 
@@ -160,7 +162,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       tryOn(document.querySelector(`.tc[data-aud=${aud}]`));
     };
     document.querySelectorAll('.face').forEach((b) => b.addEventListener('click', () => { const r = form.querySelector(`[name=who][data-aud=${b.dataset.face}]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }));
-    const sync = () => { const a = form.querySelector('[name=who]:checked').dataset.aud; show(a); document.getElementById('agerow').hidden = a !== 'kid'; };
+    const sync = () => { const a = form.querySelector('[name=who]:checked').dataset.aud; show(a); document.getElementById('agerow').hidden = a !== 'kid'; document.getElementById('kidage').required = a === 'kid'; };
     form.addEventListener('change', (e) => { if (e.target.name === 'who') sync(); }); addEventListener('pageshow', sync);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -180,7 +182,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
         if (!res.ok) throw new Error(String(res.status));
         const { room, owner } = await res.json();
         localStorage.setItem(`pb_owner_${room}`, owner);
-        const age = document.getElementById('kidage').value; if (aud === 'kid' && age) localStorage.setItem(`pb_age_${room}`, age);
+        const age = document.getElementById('kidage').value; if (aud === 'kid' && Number(age)) localStorage.setItem(`pb_age_${room}`, age);
         location.href = `/r?id=${room}&new=1`;
       } catch {
         document.getElementById('err').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';
