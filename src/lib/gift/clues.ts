@@ -242,7 +242,7 @@ const KS = new Set([...Array(25)].flatMap((_, r) => [...new TextDecoder('euc-kr'
 export const rareGlyph = (t: string) => ([...t].some((ch) => ch >= '가' && ch <= '힣' && !KS.has(ch)) ? ' class="pf"' : '');
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
-export const rivalLine = (c: ClueView, { duel: x } = c) => x.rival && [...pickList(c), ...ties(c)].some((b) => b.name === x.rival!.name) ? '' : x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `AI마다 답이 크게 다르지는 않았어요.`;
+export const rivalLine = (c: ClueView, { duel: x } = c) => x.rival && [...pickList(c), ...ties(c)].some((b) => b.name === x.rival!.name) ? '' : x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : c.perAi.filter(([, names]) => names[0]?.[0] === x.top.name).length >= c.perAi.length - 1 ? 'AI마다 답이 크게 다르지는 않았어요.' : '';
 /** 결과에서 권하는 이름. 답이 갈리면(1위가 3분의 1 이하) 회사가 다른 셋, 공동 1위면 그 이름들, 아니면 하나 */
 export function pickList(c: ClueView) {
   const top = ties(c), each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i);
