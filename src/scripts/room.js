@@ -360,6 +360,7 @@ async function load(focus) {
   if (!DEMO && info.invite && !me && !owner && !localStorage.getItem(invKey)) veil();
   const shut = open && info.invite && !me && !owner && (!inv || inv.used);
   $('uninvited').hidden = !shut;
+  if (shut) $('status').textContent = ''; // 못 들어오는 사람에게 "내 차례"라고 하지 않는다
   if (shut) {
     if (!inv) veil();
     $('usedinv').hidden = !inv;

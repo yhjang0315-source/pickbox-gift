@@ -290,15 +290,20 @@ function paint() {
       uncommon() && i < 0 && !b.disabled
         ? D.mixes.find((m) => worth(m) && !pairOf(m, order) && pairOf(m, [...order, k]))
         : undefined;
+    const dear = tooDear(k);
     b.classList.toggle('can', !!mix);
+    b.classList.toggle('over', dear && !mix);
     now.textContent = mix
       ? '겹치면 새 답이 열려요'
-      : it.tag || fitsOcc(it)
-        ? `${when.get().o!.name} 선물로 어울려요`
-        : seasonOf(it) < 0
-          ? `${month()}월에 쓰기 좋아요`
-          : '';
+      : dear
+        ? '예산보다 비싸요'
+        : it.tag || fitsOcc(it)
+          ? `${when.get().o!.name} 선물로 어울려요`
+          : seasonOf(it) < 0
+            ? `${month()}월에 쓰기 좋아요`
+            : '';
   });
+  $('overnote').hidden = !document.querySelector('.cg:not([hidden]) .pick.over');
   document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => {
     a.querySelector('b')!.textContent = String(order.filter((k) => clue(k).gt === Number(a.dataset.t)).length || '');
   });

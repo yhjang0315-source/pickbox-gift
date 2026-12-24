@@ -32,6 +32,10 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
         <p id="soloage" hidden><label for="age">아이 나이대</label> <select id="age" name="age"><option value="">안 정했어요</option>{ALL_GROUPS.map((gr, i) => i > 7 && <option value={i}>{gr}</option>)}</select></p>
         <When />
       </details>
+      <fieldset class="bud"><legend>얼마까지 쓸 수 있어요?</legend>
+        <div class="chips">{BUDGETS.map(([t, lo, hi], i) => <label class="chip"><input type="radio" name="budget" value={i} data-lo={lo} data-hi={hi} checked={i === 2} /><span>{t}</span></label>)}</div>
+      </fieldset>
+      <p class="small" id="overnote" hidden><span class="ovk" aria-hidden="true"></span> 테두리만 있는 모습은 고른 예산보다 비싼 선물로 이어져요. 눌러도 돼요.</p>
       <nav class="tabs" aria-label="단서 묶음">{ALL_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i % 4}`} data-aud={AUDS[Math.floor(i / 4)].key} data-t={i} hidden={i > 3}>{gr}<b></b></a>)}</nav>
       {ALL_GROUPS.map((gr, i) => (
         <div class={`cg g${i % 4}`} id={`cg${i}`} role="group" aria-label={gr} data-aud={AUDS[Math.floor(i / 4)].key} hidden={i > 3}>
@@ -41,9 +45,6 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
           </div>
         </div>
       ))}
-      <fieldset class="bud"><legend>얼마까지 쓸 수 있어요?</legend>
-        <div class="chips">{BUDGETS.map(([t, lo, hi], i) => <label class="chip"><input type="radio" name="budget" value={i} data-lo={lo} data-hi={hi} checked={i === 2} /><span>{t}</span></label>)}</div>
-      </fieldset>
       <p class="muted small">고른 내용은 서버로 보내지 않아요. 이 화면의 주소에만 담기니, 다시 보려면 주소를 저장해 두세요.</p>
       <div class="bar"><p id="open" class="open" role="status"></p><p id="err" class="err" role="alert"></p>
         <div class="row"><button type="submit" class="primary big" id="go">선물 보기</button></div></div>
@@ -58,7 +59,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   #solo h1 { margin-bottom: 12px; } #solo fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; } #solo legend { font-family: var(--display); font-size: 25px; margin-bottom: 10px; padding: 0; }
   .about { margin: 22px 0 10px; background: var(--mist); padding: 0 18px; } .about > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 18px; } .about .chip span { background: #fff; } .about .chip input:checked + span { background: var(--accent); }
   #solo .chips { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #solo .chip span { padding: 13px 14px; font-size: 17px; } #solo .other { display: block; margin: 12px 0 0; font-weight: 600; } #solo .other[hidden] { display: none; } #solo .other input { font: inherit; padding: 8px; }
-  .bud { margin-top: 34px !important; }
+  .bud { margin-top: 26px !important; }
   #room .pick.can { box-shadow: inset 0 0 0 3px var(--c); } .open { margin: 0 0 8px; font-weight: 700; } .open small { font-weight: 400; font-size: 14px; } .open .age { display: block; margin-top: 8px; } .open:empty { display: none; } #room h1:focus { outline: 0; } .open b { font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--accent); }
   .sw { display: flex; gap: 14px; align-items: center; min-height: 48px; margin: 20px 0 0; cursor: pointer; position: relative; } .sw input { position: absolute; opacity: 0; width: 54px; height: 30px; margin: 0; } .sw b, .sw small { display: block; } .sw small { color: var(--slate); font-size: 15px; }
   .sw i { flex: 0 0 54px; height: 30px; background: #fff; border: 2px solid var(--slate); border-radius: 4px; box-sizing: border-box; position: relative; } .sw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 2px; background: var(--slate); transition: transform .18s; } .sw input:checked + i { background: var(--accent); border-color: var(--accent); } .sw input:checked + i::after { transform: translateX(24px); background: #fff; } .sw input:focus-visible + i { outline: 3px solid var(--ink); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .sw i::after { transition: none; } }
