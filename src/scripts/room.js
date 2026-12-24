@@ -175,6 +175,8 @@ const ageKey = `pb_age_${room}`,
       : 0;
 
 // 방장이 고른 나이대와 두 단계 넘게 떨어진 단서(나이대는 서버로 보내지 않으므로, 보내기 전에 이 브라우저에서 순서를 뒤로 옮긴다)
+let held = ''; // 나이대가 멀어 넣지 않은 모습
+const kept = new Set(); // 그래도 넣겠다고 한 모습
 const farAge = (k) => !!ageOf() && !!byKey[k] && Math.abs(GROUPS.indexOf(byKey[k].group) - ageOf()) >= 2;
 // 고른 나이대보다 한 단계 큰 아이 모습. 작은 부품이 있을 수 있어 나이가 맞는 모습보다 뒤로 둔다
 const older = (k) => !!ageOf() && !!byKey[k] && GROUPS.indexOf(byKey[k].group) - ageOf() === 1;
@@ -484,7 +486,8 @@ function alsoWhy(rank, said) {
       first && first !== me.pick && !said.includes(esc(textOf(first))) && !said.includes('예산보다 비싸')
         ? tooDear(first)
           ? '내 예산보다 비싸서'
-          : lateWhy(first)
+          : lateWhy(first) ||
+            (said.includes('앞에 누른 것은') || said.includes('더 먼저 누른 것도') ? '' : '모두의 선물을 한꺼번에 따지면서')
         : '',
     other = clearOther(true); // 비싸서 빠진 것은 앞 문장에서 말했으니 되풀이하지 않는다
   return `${late ? ` ${moved() ? '함께' : '가장 먼저'} 누른 “${esc(textOf(first))}”는 ${late} 뒤로 갔어요.` : ''}${other}`;
@@ -536,7 +539,7 @@ function whyText(rank, n, cnt, lost) {
       ? ` 24번 물었을 때 ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
-    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ' 모두의 선물이 겹치지 않게 맞추느라 앞에 누른 것은 이번에 뒤로 미뤘어요.'}`;
+    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ' 모두의 순서와 예산, AI 답을 한꺼번에 따져 나누면서 앞에 누른 것은 뒤로 미뤘어요.'}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
@@ -996,12 +999,24 @@ function refreshPicks() {
       'beforeend',
       ' 그래도 맡을 수 있어요. <button type="button" class="linkish" id="dropfar">먼 모습 빼기</button>',
     );
+  if (held) {
+    $('agewarn').hidden = false;
+    $('agewarn').innerHTML =
+      `이번 선물은 “${GROUPS[age]}”에게 드려요. “${esc(textOf(held))}”는 나이대가 멀어서 넣지 않았어요. <button type="button" class="linkish" id="keepfar">그래도 넣기</button>`;
+  }
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
     ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
     : '';
 }
 $('agewarn').addEventListener('click', (e) => {
+  if (e.target.id === 'keepfar') {
+    const k = held;
+    kept.add(k);
+    document.querySelector(`.pick[data-key="${k}"]`).click();
+    document.querySelector(`.pick[data-key="${k}"]`).focus({ preventScroll: true });
+    return;
+  }
   if (e.target.id !== 'dropfar') return;
   order = order.filter((k) => !farAge(k));
   refreshPicks();
@@ -1011,7 +1026,10 @@ document.querySelectorAll('.pick').forEach((b) =>
   b.addEventListener('click', () => {
     const k = b.dataset.key,
       i = order.indexOf(k);
+    held = '';
     if (i >= 0) order.splice(i, 1);
+    // 나이대는 서버가 모르니, 먼 모습은 여기서 빼 두고 넣을지 직접 고르게 한다
+    else if (farAge(k) && !kept.has(k)) held = k;
     else order.push(k);
     order.sort((a, b) => ageRank(a) - ageRank(b)); // 나이대가 먼 모습과 조금 큰 아이 모습은 나중에 누른 것으로 친다
     refreshPicks();
@@ -1204,6 +1222,7 @@ function ownSteps(list) {
   $('ownsteps').innerHTML =
     `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}`;
 }
+let synced = 0;
 async function drawInvites() {
   if (!invites && !$('invlist').children.length) $('invlist').innerHTML = '<li class="muted">초대한 사람을 불러오는 중…</li>';
   const list = await rpc('pb_invites', { p_room: room, p_owner: localStorage.getItem(ownKey) }).catch(() => null);
@@ -1212,6 +1231,13 @@ async function drawInvites() {
     return;
   }
   invites = list;
+  // 초대 목록이 방 정보보다 새것이면 인원수가 어긋난다. 방 정보도 다시 받아 같은 때의 값으로 그린다
+  const came = list.filter((v) => v.done).length;
+  if (info.status === 'open' && came > info.count && synced !== came) {
+    synced = came;
+    if ($('join').hidden || (!order.length && !$('nick').value)) return load(false);
+    info.count = came;
+  }
   // 방금 만든 초대장으로 누가 들어왔으면 "보내기를 눌러 주세요"를 거둔다
   if (justMade.some((n) => list.some((v) => v.name === n && v.done))) {
     justMade = [];
