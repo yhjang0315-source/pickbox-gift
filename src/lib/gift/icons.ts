@@ -1,4 +1,4 @@
-// 선물 그림: 천을 오려 꿰맨 모양. 부모님 쪽 38개는 ChatGPT로 만들어 scripts/images/cut-icons.py로 잘랐고, 친구·아이 쪽은 scripts/images/sew-icons.mjs로 직접 그렸다.
+// 선물 그림: 천을 오려 꿰맨 모양. ChatGPT로 만든 원본을 scripts/images/cut-icons.py로 잘랐다.
 import { existsSync } from 'node:fs';
 /** 같은 물건이면 있는 그림을 함께 쓴다 */
 const SAME_PIC: Record<string, string> = { 'f-towel': 'm-towel', 'f-coffee': 'c-coffee', 'f-wine': 'v-spark', 'f-choco': 'm-choco' };

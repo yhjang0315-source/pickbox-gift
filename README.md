@@ -122,8 +122,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 
 ## 라이선스와 글꼴
 
-- 친구·아이 쪽 선물 그림(`public/gifts/f-*`, `k-*`, `fm-*`, `km-*`): `scripts/images/sew-icons.mjs`로 직접 그렸습니다(외부 그림 없음).
-- 부모님 쪽 선물 그림 38개(`public/gifts`): ChatGPT 이미지 생성으로 만든 원본 5장을 `scripts/images/cut-icons.py`와 같은 방식으로 잘랐습니다. 원본은 `gift-art`, `gift-art-2` 브랜치에 있습니다.
+- 선물 그림(`public/gifts`): 참가자가 ChatGPT 이미지 생성으로 만든 원본을 `scripts/images/cut-icons.py`로 한 개씩 잘랐습니다. 원본은 `gift-art`, `gift-art-2`(부모님), `gift-art-3`(친구·아이) 브랜치에 있습니다. 11번 원본은 둘째 줄이 가운데로 몰려 독서대만 여섯째 칸에서 잘랐습니다.
 
 - 코드: MIT (`LICENSE`).
 - 데이터: GenRank.com 이용약관(Data license)에 따라 출처를 표기해 사용합니다.
