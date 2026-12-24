@@ -130,6 +130,8 @@ const dated = (k: string, o = when.get().o): Item => {
     v = o?.tag && D.variants.find((x) => x.key === k && x.tag === o.tag);
   return v ? { ...c, ...v, text: c.text } : c;
 };
+/** 질문에 고른 날의 이름이 들어 있는가 */
+const sameDay = (q: string, day: string) => q.replace('발렌타인', '밸런타인').includes(day.replace('데이', ''));
 const seasonOf = (it: Item, mon = month(), occ = when.get().o?.key) => {
   const s = D.SEASON[it.key];
   return it.tag || (occ && D.OCC_FIT[occ]?.includes(it.key)) || s?.on.includes(mon) ? -0.75 : s?.off.includes(mon) ? 3 : 0;
@@ -170,7 +172,7 @@ function candidates(): Cand[] {
                 : skip && !it.rare.length
                   ? '덜 흔한 답이 없어서 뒤로 갔어요'
                   : '',
-      cost: (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
+      cost: (season > 0 ? (skip ? 4 : 24) : 0) + (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -383,7 +385,9 @@ function result(focus = true) {
             : w.o && !D.SEASON[it.key] && !it.on && !from.some((k) => D.SEASON[k])
               ? from.some((k) => chore(k))
                 ? `${w.o.name} 선물로는 생활용품에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
-                : '철을 타지 않는 선물이에요.'
+                : sameDay(it.question, w.o.name)
+                  ? `${w.o.name}에 맞는 질문의 답이에요.`
+                  : '철을 타지 않는 선물이에요.'
               : mon && D.SEASON[it.key]
                 ? `${mon}월에 꼭 맞는 철은 아니지만, 철이 지난 것도 아니에요.`
                 : '';

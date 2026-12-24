@@ -61,7 +61,11 @@ describe('pb_assign을 실제로 실행', () => {
   });
   it('때도 날도 안 정한 방은 만든 달로 철을 보고, 때만 정한 방은 달을 모른다', async () => {
     const fit = async (occ: string | null, at: string) => { const r = await room([['가', ['c-hot', 'c-tea', 'c-neck'], 0, 100000]], occ, null); await db.query('update public.rooms set created_at = $2 where id = $1', [r.id, at]); return (await db.query<{ fit: number }>("select fit from public.pb_room_gifts($1) where key = 'c-hot'", [r.id])).rows[0].fit; };
-    expect(await fit(null, '2026-12-24')).toBe(3); expect(await fit(null, '2027-07-01')).toBe(-0.75); expect(await fit('birthday', '2026-12-24')).toBe(0);
+    expect(await fit(null, '2026-12-24')).toBe(5); expect(await fit(null, '2027-07-01')).toBe(-0.75); expect(await fit('birthday', '2026-12-24')).toBe(0);
+  });
+  it('철 지난 선물은 AI 답이 가장 많이 모였어도 제철 단서보다 앞에 오지 않는다', async () => {
+    const r = await room([['가', ['c-warm', 'c-damp', 'c-chair'], 200000, null], ['나', ['c-tea', 'c-herb', 'c-light'], 0, 50000]], 'parents', '2027-05-08');
+    await r.assign(); expect((await r.rows())[0].pick).toBe('c-damp');
   });
   it('셋인 방에서는 남의 선물이 짐작되는 "AI 답이 없었다면"을 주지 않고, 넷이면 준다', async () => {
     const hit = async (id: string, k: string) => (await db.query<{ ai: number }>('select ai from public.pb_room_gifts($1) where key = $2', [id, k])).rows[0].ai;

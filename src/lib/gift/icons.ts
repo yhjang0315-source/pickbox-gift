@@ -21,3 +21,5 @@ const OF_CAT: Record<string, string> = {
   'products-fashion-watches': 'watch', 'products-health-monitors': 'bp',
 };
 export const catGift = (cat: string): string => OF_CAT[cat] ?? 'gift';
+/** 질문에 맞는 그림. 화면과 공유 그림이 같은 것을 쓴다 */
+export const askGift = (cat: string, text: string): string => (/텐트|침낭|타프|버너/.test(text) ? 'c-chair' : catGift(cat));

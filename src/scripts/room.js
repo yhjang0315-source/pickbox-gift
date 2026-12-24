@@ -66,7 +66,7 @@ const swapped = (k) => !!(byKey[k] && byKey[k].tag);
 const fitsOcc = (k) => !!(info && info.occ && (OCC_FIT[info.occ] || []).includes(k));
 const fitOf = (k) => {
   const s = SEASON[k];
-  return swapped(k) || fitsOcc(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 3 : 0;
+  return swapped(k) || fitsOcc(k) || (s && s.on.includes(month())) ? -0.75 : s && s.off.includes(month()) ? 5 : 0;
 };
 const dayText = () => `${month()}월 ${Number(info.day.slice(8))}일`;
 function applyTime() {
@@ -215,7 +215,7 @@ async function load(focus) {
       ? info.waiting
         ? waitText(info.waiting)
         : all
-          ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : '방장이 나누면 돼요.'}`
+          ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : '방장은 아직 고르는 중일 수 있어요. 방장이 나누면 결과가 나와요.'}`
           : owner
             ? me || ownerIn ? '함께 준비할 사람을 초대해 주세요.' : '내 이름부터 적어도 되고, 아래에서 초대부터 해도 돼요.'
             : '방장이 사람들을 초대하는 중이에요.'
@@ -484,7 +484,7 @@ const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, d
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => topHits(byKey[k]), mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick,
-    ranked = me.ranking.filter((k) => byKey[k]).sort((a, b) => hits(b) - hits(a));
+    ranked = mine.slice().sort((a, b) => hits(b) - hits(a));
   // 내 단서끼리만 견준 수라 남이 무엇을 눌렀는지는 드러나지 않는다
   if (same && ranked.length > 1 && ranked.includes(me.pick) && ranked.every((k) => byKey[k].tries === g.tries))
     return `AI에게 ${g.tries}번씩 물었을 때 ${ranked.some((k) => fitLow(byKey[k]) !== byKey[k]) ? '예산에 맞는 이름 가운데 ' : ''}1위가 나온 횟수는 ${ranked.map((k) => (k === me.pick ? `<b>${esc(labelOf(k))} ${hits(k)}번</b>` : `${esc(labelOf(k))} ${hits(k)}번`)).join(', ')}이에요.`;
