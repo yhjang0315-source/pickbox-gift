@@ -792,7 +792,7 @@ legend:focus {
 }
 @media (max-width: 720px) {
   .tabs a {
-    padding: 11px 7px;
+    padding: 11px 5px;
     font-size: 14px;
   }
 }
@@ -1383,4 +1383,10 @@ legend:focus {
   height: auto;
   margin: 0 0 12px;
   border: 1.5px solid var(--rule);
+}
+@media (max-width: 420px) {
+  .tabs a {
+    padding: 11px 5px;
+    font-size: 14px;
+  }
 }

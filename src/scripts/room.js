@@ -436,7 +436,7 @@ const list = (g, bs, cls) =>
     )
     .join('')}</ul>`;
 function askBlock(g) {
-  return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}</p>
+  return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${g.clear}${lowOf(g) ? `. 내 예산에 맞는 이름만 보면 1위가 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번이에요.` : ''}</p>
     ${list(g, g.brands.slice(0, g.nt), 'first')}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 똑같이 ${g.brands[0].hits}번 나와 공동 1위예요. 마음에 드는 걸로 골라요.</p>` : ''}
     ${g.brands.length > g.nt ? `<details class="fd"><summary>다른 답 ${g.brands.length - g.nt}개 더 보기</summary>${list(g, g.brands.slice(g.nt), '')}</details>` : ''}
@@ -460,9 +460,9 @@ const moved = () => me.ranking.some((k) => byKey[k] && ageRank(k));
 // 맡은 선물의 AI 답이 갈렸는데 내가 누른 것 중 훨씬 더 모인 것이 있으면 숨기지 않고 알린다. 왜 그것이 아닌지는 내 예산에서 온 것만 적는다
 function clearOther() {
   const g = byKey[me.pick];
-  if (topHits(g) >= 8) return '';
+  if (topHits(g) >= 12) return '';
   const k = me.ranking
-    .filter((x) => byKey[x] && x !== me.pick && topHits(byKey[x]) >= 12)
+    .filter((x) => byKey[x] && x !== me.pick && topHits(byKey[x]) >= Math.max(12, topHits(g) + 6))
     .sort((a, b) => topHits(byKey[b]) - topHits(byKey[a]))[0];
   if (!k) return '';
   const why =
@@ -607,14 +607,19 @@ function aiDid() {
     mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
+  // 배정이 안 바뀌었어도 내 단서끼리 AI 답이 얼마나 달랐는지는 접지 않고 한 줄로 보여 준다
+  const lineUp =
+    same && !best && mine.length > 1 && mine.includes(me.pick) && !clearOther()
+      ? `누른 단서의 1위는 24번 중 ${mine.map((k) => `${esc(labelOf(k))} ${hits(k)}번`).join(', ')}이었어요. `
+      : '';
   // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
   const alone =
     g.solo?.other > 1 ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
   const named =
     topHits(byKey[me.pick]) < 8
-      ? `이 선물은 AI 답이 갈려서 하나로 좁히지 않고, 많이 나온 이름 ${g.picks.length}개를 나란히 뒀어요.`
+      ? `${lowOf(byKey[me.pick]) ? '내 예산에 맞는 이름끼리는' : '이 선물은'} AI 답이 갈려서 하나로 좁히지 않고, 많이 나온 이름 ${g.picks.length}개를 나란히 뒀어요.`
       : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
-  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
+  return `${lineUp}${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
 function aiRole() {
@@ -756,7 +761,7 @@ async function showMine() {
     const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>${ready ? '초대한 사람은 모두 골랐어요' : '나누기를 기다리는 중이에요'}</h2>
-      <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서 보려면 방장 메뉴의 “방장 링크 복사”를 먼저 해 두세요.' : '초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.'}</p>
+      <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서 보려면 방장 메뉴의 “방장 링크 복사”를 먼저 해 두세요.' : '초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 노란 상자의 “내 기록 링크 복사”를 먼저 해 두세요.'}</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
@@ -1334,7 +1339,7 @@ $('expected').addEventListener('change', async (e) => {
 $('assign').addEventListener('click', async () => {
   if (
     !confirm(
-      `${me ? '' : '방장님은 아직 단서를 안 눌러서 빠져요. '}${info.waiting ? `아직 안 고른 ${info.waiting}명은 빠져요. ` : ''}${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 고칠 수 없어요.`,
+      `${info.aud === 'kid' && !ageOf() ? '아이 나이대를 정하지 않아서, 나이대가 다른 선물이 섞일 수 있어요. ' : ''}${me ? '' : '방장님은 아직 단서를 안 눌러서 빠져요. '}${info.waiting ? `아직 안 고른 ${info.waiting}명은 빠져요. ` : ''}${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 고칠 수 없어요.`,
     )
   )
     return;
