@@ -441,12 +441,14 @@ function won(v) {
   return v >= 10000 ? `${v / 10000}만` : `${v}`;
 }
 const nOf = (n) => ['', '한 명', '두 명', '세 명', '네 명', '다섯 명', '여섯 명'][n] || `${n}명`;
+// "아기 국민 장난감"을 물은 답이라 누워 지내는 아기용이 섞여 있다. 걷기 시작한 아이에게는 그렇다고 알린다
+const forBaby = (k, name) => (k === 'k-all' && /모빌|체육관|점퍼$/.test(name) ? ' <small>(더 어린 아기용)</small>' : '');
 const list = (g, bs, cls) =>
   `<ul class="blist ${cls}">${bs
     .map(
       (
         b,
-      ) => `<li><span class="bn">${esc(b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
+      ) => `<li><span class="bn">${esc(b.name)}${forBaby(g.key, b.name)}</span><span class="bc"><span class="nw">${g.tries}번 중 ${b.hits}번</span> <span class="nw">AI ${b.n}곳</span></span>
       <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank 기록</a>${priceLink(b.name, g)}</span></li>`,
     )
     .join('')}</ul>`;
@@ -529,12 +531,12 @@ function alsoWhy(rank, said) {
             k !== first &&
             !tooDear(k) &&
             !lateWhy(k) &&
-            topHits(byKey[k]) > topHits(byKey[me.pick]) &&
+            topHits(byKey[k]) >= topHits(byKey[me.pick]) &&
             !said.includes(esc(textOf(k))),
         );
   const more =
     (fuller
-      ? ` “${esc(textOf(fuller))}” 쪽은 AI 답이 더 모였지만(1위 24번 중 ${rowHits(fuller)}번), 모두의 선물을 한꺼번에 나누면서 뒤로 갔어요.`
+      ? ` “${esc(textOf(fuller))}” 쪽은 AI 답이 ${topHits(byKey[fuller]) > topHits(byKey[me.pick]) ? '더' : '똑같이'} 모였지만(1위 24번 중 ${rowHits(fuller)}번), 모두의 선물을 한꺼번에 나누면서 뒤로 갔어요.`
       : '') +
     (small.length ? ` ${small.map((k) => `“${esc(textOf(k))}”`).join(', ')} 쪽은 내 예산보다 가벼운 선물이에요.` : '') +
     (split
@@ -685,7 +687,7 @@ function aiDid() {
 function aloneText() {
   const g = fitLow(byKey[me.pick]);
   return g.solo?.other > 1
-    ? `<p class="small">한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요${g.solo.other <= 3 && g.solo.who ? `(${esc(g.solo.who.join(', '))})` : ''}.</p>`
+    ? `<p class="small">한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요${g.solo.other <= 3 && g.solo.who ? `(${g.solo.who.map((w) => esc(w) + forBaby(me.pick, w)).join(', ')})` : ''}.</p>`
     : '';
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
@@ -709,7 +711,11 @@ function gapLine() {
 // 까닭 문장이 이미 AI 답을 견줬으면 같은 말을 되풀이하지 않는다. 까닭과 이 줄은 따로 도착하므로 둘 다 그린 뒤에 맞춘다
 function showGap() {
   if ($('gap'))
-    $('gap').textContent = /AI 답 1위|AI 답은 함께|AI 답이 (더 모였|갈려)/.test($('why')?.textContent ?? '') ? '' : gapLine();
+    $('gap').textContent = /AI 답 1위|AI 답은 함께|AI 답이 (더 모였|똑같이|갈려)|가장 모였/.test(
+      `${$('why')?.textContent} ${$('effline')?.textContent}`,
+    )
+      ? ''
+      : gapLine();
 }
 // 함께 보는 것은 이름과 "샀어요"까지. 남의 선물은 서버가 아예 주지 않는다
 const getMates = () =>
@@ -891,7 +897,7 @@ async function showMine() {
   const boughtBtn = `<button type="button" id="bought" class="bt" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기'}</button>`;
   const money = (x) =>
     x.max <= me.lo
-      ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 용돈이나 다른 단서를 더해도 좋아요.'
+      ? '. 내 예산보다 가벼운 선물이에요. 남는 만큼 이런 걸 함께 넣어 보세요: ' + esc(x.add) + '.'
       : me.hi && x.min >= me.hi
         ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.'
         : me.hi && x.max > me.hi
@@ -1273,11 +1279,16 @@ function ownSteps(list) {
       ],
       ['지금 나누기', false, info.count > 1 ? '' : '두 명부터 나눌 수 있어요.'],
     ],
-    at = todo.findIndex((t) => !t[1]);
+    at = todo.findIndex((t) => !t[1]),
+    left3 = info.day ? Math.round((Date.parse(info.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,
+    hurry =
+      left3 >= 0 && left3 <= 2
+        ? `<p class="small">선물할 날이 ${['오늘', '내일', '모레'][left3]}이에요. 모두 답할 시간이 모자라면 <a href="/solo">혼자 고르기</a>가 빨라요.</p>`
+        : '';
   $('status').after($('ownsteps')); // 다른 칸이 자리를 옮겨도 늘 맨 위에 둔다
   $('ownsteps').hidden = info.status !== 'open';
   $('ownsteps').innerHTML =
-    `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}${at === 2 && info.count > 1 ? '<p><button type="button" class="primary" id="assigntop">지금 나누기</button></p>' : ''}`;
+    `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}${at === 2 && info.count > 1 ? '<p><button type="button" class="primary" id="assigntop">지금 나누기</button></p>' : ''}${at < 2 ? hurry : ''}`;
   $('assignrow').hidden = !!$('assigntop'); // 같은 단추를 두 번 보이지 않는다
   if ($('assigntop')) $('assigntop').onclick = () => $('assign').click(); // 메뉴까지 내려가지 않아도 되게
 }

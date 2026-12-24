@@ -31,12 +31,13 @@ GenRank API ──(npm run fetch)──> data/ ──(astro build)──> 정적
 
 ## 바로 실행하기 (키 없이)
 
-저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 다만 `.env`가 비어 있으면 선물방 만들기는 막힙니다(시험 방이 운영 데이터베이스에 생기지 않게). 예시 방과 혼자 고르기는 그대로 되고, 방까지 시험하려면 아래처럼 내 Supabase를 연결합니다.
+저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 선물방까지 돌려 보려면 `npm run dev:rooms` 한 줄이면 됩니다. 메모리 안의 Postgres에 `supabase/setup.sql`을 그대로 깔아, 계정이나 설치 없이 방 만들기부터 나누기까지 됩니다(끄면 방은 사라집니다). `npm run dev`와 `npm run build`에서는 `.env`가 비어 있으면 방 만들기를 막습니다(시험 방이 운영 데이터베이스에 생기지 않게).
 
 ```bash
 git clone https://github.com/yhjang0315-source/ai-hapui.git
 cd ai-hapui
 npm ci            # Node 22.12 이상
+npm run dev:rooms # http://localhost:4321 선물방까지 되는 개발 서버
 npm test          # 단위 테스트, 메모리 Postgres로 실제 나누기, 빌드 검사(약 3분). dist/ 를 다시 만듭니다
 npm run build     # dist/ 에 정적 사이트(약 1,180쪽: 선물 품목 42개, 브랜드, 질문별 페이지) 생성
 npm run preview   # http://localhost:4321
@@ -96,7 +97,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **서버** | `supabase/migrations/`(번호 순서), `supabase/setup.sql`(한 번에 설치) |
 | 표 8개 | `rooms`(방), `members`(참여자, 단서와 맡은 선물), `invites`(초대장), `gifts`·`gift_variants`·`gift_occ`·`gift_low`(단서표, 그날의 질문, 날과 어울리는 것, 예산별 점수), `hits`(남용 막기). 모두 직접 읽기는 막고 `pb_` 함수로만 다룸 |
 | 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0035 철과 예산, 갈린 답 계산 손질, 0036 열쇠 없이는 방 정보 안 주기. 지금 함수는 `supabase/functions.sql`만 보면 됨 |
-| **스크립트** | `scripts/data/`(수집), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
+| **스크립트** | `scripts/data/`(수집), `scripts/dev/`(메모리 Postgres로 선물방 돌리기), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
 | **테스트** | `tests/gift/`(실제로 나눠 보기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
 | **그림, 글꼴** | `public/gifts/`, `public/fonts/`, `assets/fonts/` |
 | **문서** | `docs/genrank-api.md`(API 설명), `docs/history/`(첫 설계 기록, 지금과 다름) |
