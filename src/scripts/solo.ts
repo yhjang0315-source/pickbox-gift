@@ -144,7 +144,7 @@ function candidates(): Cand[] {
   const { lo, hi } = budget(),
     skip = uncommon(),
     // 무난한 답을 찾을 때는 AI 답이 모인 정도로 24점까지 벌어지니, 예산보다 가벼운 선물도 그만큼 뒤로 보낸다
-    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? (skip ? 2 : 12) : 0);
+    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? (skip ? 8 : 12) : 0);
   const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
   const singles = order.map((k, n) => {
     const it = dated(k),

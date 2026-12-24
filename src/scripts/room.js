@@ -146,6 +146,8 @@ let info = null,
   me = null,
   order = [],
   editing = false;
+const ageKey = `pb_age_${room}`,
+  ageOf = () => (info && info.aud === 'kid' && /^(8|9|10|11)$/.test(localStorage.getItem(ageKey) || '') ? Number(localStorage.getItem(ageKey)) : 0);
 
 const waitText = (n) => `${info.count ? `${info.count}명이 골랐고, ` : ''}초대한 ${n}명을 기다려요.`;
 async function load(focus) {
@@ -458,6 +460,12 @@ function pathBox() {
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
 }
+// 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
+function ageText() {
+  const a = ageOf(),
+    i = GROUPS.indexOf(byKey[me.pick].group);
+  return a && Math.abs(i - a) >= 2 ? `<p><b>“${GROUPS[a]}”보다 ${i > a ? '큰' : '어린'} 아이에게 맞는 선물이에요.</b> 권장 나이를 먼저 확인해 주세요.</p>` : '';
+}
 // 사흘 안에 줘야 하면 배송부터 살피게 한다
 function soonText() {
   const t = new Date(),
@@ -630,8 +638,8 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}<p>${aiDid()}</p></div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}<p class="small muted">AI에게 물은 말: “${esc(g.question)}”</p></div>` : ''}
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}<p>${aiDid()}</p></div>` : ''}
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}<p class="small muted">AI에게 물은 말: “${esc(g.question)}” 이름을 누르면 GenRank 기록이 열려요.</p></div>` : ''}
     <div id="saved"></div></div>
     ${
       g
@@ -657,10 +665,6 @@ async function showMine() {
           $('poolbox').innerHTML =
             `<div class="pool">${x.img}<p><strong>${o.pool.n ? `${nOf(o.pool.n)}이` : '여럿이'} 눈치챈 ${esc(x.label)}, 이번엔 아무도 못 맡았어요</strong>“${esc(x.text)}”는 대략 ${won(x.min)}원부터라, 누른 사람 가운데는 예산에 맞는 사람이 없었어요. ${o.mates.length}명이 모으면 한 사람에 ${won(each)}원쯤부터예요. 이 단서를 누른 사람에게만 보여요.</p></div>`;
         }
-        // 셋 이하면 남이 눌렀는지는 말하지 않고, 내 예산보다 비싼 내 단서만 두고 함께 사는 길을 알린다
-        const big = !o.pool && o.mates.length <= 3 && me.hi && me.ranking.find((k) => k !== me.pick && byKey[k] && byKey[k].min >= Math.max(me.hi, 50000));
-        if (big)
-          $('poolbox').innerHTML = `<div class="pool">${byKey[big].img}<p><strong>${esc(josa(labelOf(big), '은', '는'))} 혼자 사기엔 비싸요</strong>대략 ${won(byKey[big].min)}원부터예요. 꼭 해 드리고 싶다면 함께 사자고 말을 꺼내 보세요. 내 예산만 보고 하는 말이라, 다른 분이 눌렀는지는 알려 드리지 않아요.</p></div>`;
         if (n > 1) $('votes').textContent = n === info.count ? '나 말고도 눈치챈 사람이 있어요 ' : `${info.count}명 중 ${n}명이 눈치챘어요 `;
         if (!n) {
           $('ctext').textContent = '';
@@ -754,7 +758,12 @@ function refreshPicks() {
   });
   // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
   const ages = order.map((k) => GROUPS.indexOf(byKey[k]?.group)).filter((i) => i >= 8);
-  $('agewarn').hidden = !(ages.length && Math.max(...ages) - Math.min(...ages) >= 2);
+  const age = ageOf(),
+    far = age && ages.some((i) => Math.abs(i - age) >= 2);
+  $('agewarn').hidden = !(far || (ages.length && Math.max(...ages) - Math.min(...ages) >= 2));
+  $('agewarn').textContent = far
+    ? `이번 선물은 “${GROUPS[age]}”에게 드려요. 나이대가 먼 모습을 눌렀으니 한 번 더 봐 주세요.`
+    : '나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.';
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
     ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
@@ -912,8 +921,6 @@ $('share').addEventListener('click', async () => {
 });
 // 초대장: 이름마다 링크가 따로 있고, 한 사람이 쓰면 끝난다
 // 아이 나이대는 서버에 두지 않고 초대 링크에만 싣는다
-const ageKey = `pb_age_${room}`,
-  ageOf = () => (info && info.aud === 'kid' && /^(8|9|10|11)$/.test(localStorage.getItem(ageKey) || '') ? Number(localStorage.getItem(ageKey)) : 0);
 const inviteLink = (t) => `${link}#i=${t}${ageOf() ? `&g=${ageOf()}` : ''}`;
 $('agesel').addEventListener('change', () => {
   localStorage.setItem(ageKey, $('agesel').value);
@@ -1039,6 +1046,7 @@ $('mylink').addEventListener('click', () => {
   const p = new URLSearchParams();
   if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
   if (localStorage.getItem(ownKey)) p.set('o', localStorage.getItem(ownKey));
+  if (ageOf()) p.set('g', ageOf());
   copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).');
 });
 $('cancel').addEventListener('click', () => {
@@ -1049,6 +1057,7 @@ $('cancel').addEventListener('click', () => {
 const saveOwner = (target) => {
   const p = new URLSearchParams({ o: localStorage.getItem(ownKey) });
   if (localStorage.getItem(meKey)) p.set('k', localStorage.getItem(meKey));
+  if (ageOf()) p.set('g', ageOf());
   localStorage.setItem(`pb_saved_${room}`, '1');
   $('ownernew').hidden = true;
   copyText(`${link}#${p}`, '방장 링크를 복사했어요. 나와의 채팅이나 메모에 붙여 두세요.', target);

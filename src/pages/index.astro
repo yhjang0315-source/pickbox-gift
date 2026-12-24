@@ -21,7 +21,7 @@ const FACE = [
     keys: ['c-warm', 'c-neck', 'c-coffee', 'c-damp', 'c-hike'] },
   { aud: 'friend', tab: '친구·부부·동료', h: ['친구 선물,', '안 겹치게 나눠요'], dup: ['f-paper', '집들이에 휴지만 세\u00a0묶음, 이번엔 없게'], lead: '집들이, 결혼, 생일 앞두고 초대하고, 각자 눈치챈 걸 몰래 누르면, 한 사람에 하나씩 나눠 드려요.',
     keys: ['f-plant', 'f-coffee', 'f-robot', 'f-glass', 'f-tumbler'] },
-  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날 앞두고 초대하고, 각자 눈치챈 걸 몰래 누르면, 한 사람에 하나씩 나눠 드려요. 나이나 이름은 묻지 않아요.',
+  { aud: 'kid', tab: '아이', h: ['아이 선물,', '안 겹치게 나눠요'], dup: ['k-clothes', '돌잔치에 내복만 세\u00a0벌, 이번엔 없게'], lead: '백일, 돌, 어린이날 앞두고 초대하고, 각자 눈치챈 걸 몰래 누르면, 한 사람에 하나씩 나눠 드려요. 이름과 생일은 묻지 않고, 나이대만 원하면 골라요.',
     keys: ['k-magnet', 'k-sound', 'k-all', 'k-wear', 'k-board'] },
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
@@ -56,7 +56,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   </section>
 
   <ol class="steps">
-    <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 친구를 골라 초대해요.</span></li>
+    <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 사람을 골라 초대해요.</span></li>
     <li class="g1"><strong>눈치챈 것 누르기</strong><span>각자 본 모습을 3개에서 5개 눌러요. 무엇을 눌렀는지는 나만 봐요.</span></li>
     <li class="g2"><strong>한 번에 나누기</strong><span>누른 순서, 예산, 선물하는 날, AI 답을 함께 보고 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 보고, 다 끝나면 방을 파해요.</span></li>
   </ol>
@@ -69,7 +69,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       <p class="muted small">단서는 위에서 고른 사람에 맞춰 나와요. 이름을 직접 써도 위에서 가장 가까운 사람을 골라 주세요.</p>
       <p class="muted small">초대장에 이 이름이 보여요. 받을 사람이 볼까 걱정되면 '우리 선물'처럼 써 주세요.</p>
     </fieldset>
-    <p id="agerow" hidden><label for="kidage">아이 나이대</label> <select id="kidage"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={gn(gr) + 8}>{gr}</option>)}</select> <span class="muted small">고르면 그 무렵 모습이 맨 위에 나와요. 초대 링크에만 담고 서버에는 저장하지 않아요.</span></p>
+    <p id="agerow" hidden><label for="kidage">아이 나이대</label> <select id="kidage"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={gn(gr) + 8}>{gr}</option>)}</select> <span class="muted small">고르면 그 무렵 모습이 맨 위에 나와요. 안 골라도 돼요. 이 브라우저와 초대 링크에만 담고 서버에는 저장하지 않아요.</span></p>
     <When />
     <div class="two">
       <div><button type="submit" class="primary">선물방 만들기</button><p class="muted small">함께 준비할 사람을 한 명씩 초대해 각자 몰래 고르고 겹치지 않게 나눠요. 맡은 선물은 본인만 봐요.</p></div>

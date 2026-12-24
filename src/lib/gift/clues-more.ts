@@ -1,5 +1,5 @@
 // 친구·부부·동료(f-)와 아이(k-)에게 쓰는 단서. 부모님 단서(c-)는 clues.ts에 있다.
-// 짝짓기, 문장, 가격대는 pickbox가 정했고 GenRank 데이터가 아니다. 아이 묶음은 나이를 묻지 않으려고 하는 짓으로 나눴다.
+// 짝짓기, 문장, 가격대는 pickbox가 정했고 GenRank 데이터가 아니다. 아이 묶음은 정확한 나이를 묻지 않으려고 하는 짓으로 나눴다.
 import type { ClueDef, MixDef } from './clues';
 
 export const FRIEND_CLUES: ClueDef[] = [
