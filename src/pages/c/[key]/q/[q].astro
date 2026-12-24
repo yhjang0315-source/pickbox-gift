@@ -36,7 +36,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   {view && (
     <section>
       <h2>4주 동안 {view.tries}번 물었을 때</h2>
-      <p class="muted">AI 6곳에 매주 한 번씩({weekRange(view.from, view.to)}). 두 곳 이상이 답한 것만 많이 나온 순이에요.</p>
+      <p class="muted">AI 6곳에 매주 한 번씩({weekRange(view.from, view.to)}). 두 곳 이상이 답한 것만 많이 나온 순으로 넷까지, 횟수가 같으면 함께 적었어요.{view.skipped.length > 0 && ` ${view.skipped.slice(0, 2).join(', ')}처럼 산지나 앱 이름이라 그대로 살 수 없는 답은 뺐어요.`}</p>
       <ul class="common">{view.brands.map((x) => <li style={pct(x.hits, view.tries)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
       <Fragment set:html={duelHtml(view)} />
     </section>

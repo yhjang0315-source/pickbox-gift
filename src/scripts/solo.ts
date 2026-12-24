@@ -19,7 +19,7 @@ interface Item {
   max: number;
   tries: number;
   top: Brand[];
-  picks: string[];
+  picks: string[]; /** 권한 이름 가운데 가장 적게 나온 횟수 */ low1: number;
   next: Brand[];
   duel: string;
   pick: string;
@@ -36,7 +36,7 @@ interface Item {
   pairs?: [string, string][];
   on?: number[] | null;
   occ?: string;
-  low?: { under: number; picks: string[]; next: Brand[]; html: string }[];
+  low?: { under: number; picks: string[]; next: Brand[]; html: string; ai: number; hits: number }[];
   tag?: string;
 }
 interface Occ {
@@ -172,7 +172,7 @@ function candidates(): Cand[] {
                 : skip && !it.rare.length
                   ? '덜 흔한 답이 없어서 뒤로 갔어요'
                   : '',
-      cost: (season > 0 ? (skip ? 4 : 24) : 0) + (skip ? n + 1 - it.ai / 8 : (1 - it.top[0].hits / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
+      cost: (season > 0 ? (skip ? 4 : 24) : 0) + (skip ? n + 1 - (lowOf(it)?.ai ?? it.ai) / 8 : (1 - (lowOf(it)?.hits ?? it.top[0].hits) / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -184,7 +184,7 @@ function candidates(): Cand[] {
       from: [...p],
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
-      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - it.ai / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (mixChore(it.key, p) ? 14 : 0),
+      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - (lowOf(it)?.ai ?? it.ai) / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (mixChore(it.key, p) ? 14 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -268,6 +268,8 @@ function save(result: boolean) {
 
 /** 쇼핑 링크의 글. shopUrl이 예산 상한을 거는 조건과 늘 같아야 한다 */
 const priceText = (it: Item) => (budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기');
+/** 예산 때문에 비싼 이름을 뺐으면, 남은 이름으로 다시 센 것 */
+const lowOf = (it: Item) => (budget().hi ? it.low?.find((l) => budget().hi! <= l.under) : undefined);
 const shopUrl = (name: string, it: Item) => {
   const { hi } = budget(),
     last = it.shop.split(' ').pop()!,
@@ -360,7 +362,7 @@ function result(focus = true) {
       '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="back">넘긴 후보 다시 보기</button> <button type="button" id="again">단서 다시 고르기</button>';
   } else {
     const { from } = cur,
-      low = budget().hi ? cur.it.low?.find((l) => budget().hi! <= l.under) : undefined,
+      low = lowOf(cur.it),
       it: Item = low ? { ...cur.it, picks: low.picks, next: low.next, pick: low.html, rare: [], duel: '' } : cur.it,
       w = when.get(),
       { lo, hi } = budget(),
@@ -466,7 +468,7 @@ function result(focus = true) {
     out.innerHTML = `<h1 tabindex="-1">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</h1>${warmer}${cheaper}
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       <div class="gift wrapped g${it.g}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
-      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>그다음으로 많이 나온 답</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div>` : ''}</div>
+      <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>${!low && !rareFirst && next[0].hits >= it.low1 ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>

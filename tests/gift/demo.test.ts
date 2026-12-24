@@ -8,7 +8,7 @@ const FILE = 'src/lib/gift/demo.json';
 // 점수가 같아 갈릴 수 있는 조합은 쓰지 않는다(누가 무엇을 맡을지 매번 같아야 한다)
 const ROOMS = [
   { aud: 'parents', occ: 'seollal', title: '엄마 선물', who: [['큰딸', ['c-hike', 'c-warm', 'c-neck'], 200000, 500000], ['둘째 사위', ['c-neck', 'c-ginseng', 'c-coffee'], 100000, 200000], ['막내', ['c-neck', 'c-coffee', 'c-tea'], 50000, 100000]] },
-  { aud: 'friend', occ: 'house', title: '친구 선물', who: [['민지', ['f-paper', 'f-decor', 'f-glass'], 50000, 100000], ['수현', ['f-paper', 'f-plant', 'f-pot'], 50000, 100000], ['지훈', ['f-whisky', 'f-pot', 'f-towel'], 30000, 50000]] },
+  { aud: 'friend', occ: 'house', title: '친구 선물', who: [['민지', ['f-paper', 'f-decor', 'f-glass'], 100000, 200000], ['수현', ['f-paper', 'f-plant', 'f-pot'], 50000, 100000], ['지훈', ['f-whisky', 'f-pot', 'f-towel'], 30000, 50000]] },
   { aud: 'kid', occ: 'xmas', title: '조카 선물', who: [['이모', ['k-clothes', 'k-block', 'k-magnet'], 30000, 50000], ['삼촌', ['k-clothes', 'k-sound', 'k-all'], 30000, 50000], ['고모', ['k-wear', 'k-clothes', 'k-doll'], 100000, 200000]] },
 ] as const;
 
@@ -29,7 +29,7 @@ it('예시 방 세 개는 실제로 나눈 결과다', async () => {
   expect(JSON.parse(readFileSync(FILE, 'utf8'))).toEqual(out);
   for (const r of out) {
     expect(new Set(r.people.map((p) => p.me.pick)).size).toBe(3);
-    expect(r.people[0].me.plain).not.toBe(r.people[0].me.pick); // 첫 사람은 AI 답으로 담당이 바뀐 예
+    expect(r.people[0].me.plain).toBeTruthy(); expect(r.people[0].me.plain).not.toBe(r.people[0].me.pick); // 첫 사람은 AI 답으로 담당이 바뀐 예
     expect(r.people[0].mates.spare).toBe(1);
   }
 }, 60000);

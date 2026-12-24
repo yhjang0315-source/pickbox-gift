@@ -63,6 +63,12 @@ describe('pb_assign을 실제로 실행', () => {
     const fit = async (occ: string | null, at: string) => { const r = await room([['가', ['c-hot', 'c-tea', 'c-neck'], 0, 100000]], occ, null); await db.query('update public.rooms set created_at = $2 where id = $1', [r.id, at]); return (await db.query<{ fit: number }>("select fit from public.pb_room_gifts($1) where key = 'c-hot'", [r.id])).rows[0].fit; };
     expect(await fit(null, '2026-12-24')).toBe(5); expect(await fit(null, '2027-07-01')).toBe(-0.75); expect(await fit('birthday', '2026-12-24')).toBe(0);
   });
+  it('예산 때문에 뺀 비싼 이름의 횟수로는 담당을 정하지 않는다', async () => {
+    const at = async (key: string, hi: number | null, occ: string | null = null) => { const r = await room([['가', ['f-plant', 'f-coffee', 'f-paper'], 0, 50000]], occ, null, 'friend'); return one('public.pb_ai($1, $2, 99, $3)', [r.id, key, hi]); };
+    expect(await at('f-plant', 100000)).toBe(5); expect(await at('f-plant', 200000)).toBe(99); expect(await at('f-plant', null)).toBe(99); expect(await at('f-coffee', 30000)).toBe(99);
+    const r = await room([['방장', ['f-paper', 'f-towel', 'f-coffee', 'f-glass'], 30000, 50000], ['민지', ['f-paper', 'f-coffee', 'f-robot', 'f-plant'], 50000, 100000], ['수현', ['f-paper', 'f-towel', 'f-plant'], 0, 30000]], 'house', '2027-01-09', 'friend');
+    await r.assign(); const x = (await r.rows())[1]; expect(x.pick).toBe('f-coffee');
+  });
   it('철 지난 선물은 AI 답이 가장 많이 모였어도 제철 단서보다 앞에 오지 않는다', async () => {
     const r = await room([['가', ['c-warm', 'c-damp', 'c-chair'], 200000, null], ['나', ['c-tea', 'c-herb', 'c-light'], 0, 50000]], 'parents', '2027-05-08');
     await r.assign(); expect((await r.rows())[0].pick).toBe('c-damp');

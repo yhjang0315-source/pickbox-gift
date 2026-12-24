@@ -30,7 +30,7 @@ export interface ClueDef { key: string; group: ClueGroup; text: string; label: s
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
 export interface ClueBrand { name: string; slug: string; n: number; hits: number; /** 이 이름을 가장 자주 답한 AI와 그 횟수 */ most?: [string, number] }
 export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; recent: number; asked: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
-export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; /** AI들이 댄 서로 다른 이름 수(같은 이름은 합쳐서) */ named: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
+export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; /** AI들이 댄 서로 다른 이름 수(같은 이름은 합쳐서) */ named: number; from: string; to: string; brands: ClueBrand[]; /** 많이 나왔지만 살 물건이 아니라 뺀 답 */ skipped: string[]; rare: ClueBrand[] }
 
 export const PARENT_CLUES: ClueDef[] = [
   { key: 'c-neck', group: '몸과 잠', text: '목·어깨를 자주 주무르신다', label: '목·어깨 마사지기', cat: 'products-health-massage', q: 'health-massage-best-neck-shoulder', min: 50000, max: 200000 },
@@ -213,7 +213,8 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     const tied = list.filter((b) => b.hits === list[0]?.hits), per = (n: string, m: string) => by.get(n)!.per[m] ?? 0;
     const lead = (n: string) => Object.keys(d.trials).filter((m) => tied.every((o) => o.name === n || per(n, m) > per(o.name, m))).length;
     if (tied.length > 1) list.splice(0, tied.length, ...tied.map((b) => ({ b, k: lead(b.name) })).sort((x, y) => y.k - x.k).map((x) => x.b));
-    const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.slice(0, 4);
+    const tries = Object.values(d.trials).reduce((a, v) => a + v, 0), brands = list.filter((b, i) => i < 4 || b.hits === list[3].hits).slice(0, 8), // 넷째와 횟수가 같으면 함께 둔다
+      skipped = [...new Set(d.brands.filter((b) => NOT_GOODS.has(clean(b.name)) && Object.values(b.by).reduce((a, v) => a + v, 0) >= brands.at(-1)!.hits).map((b) => clean(b.name)))];
     // 덜 흔한 답: 두 곳 이상이 꼽았지만 세 번 중 한 번 이하, 1위의 절반 이하로 나온 이름. 더 자주 나온 이름과 같은 회사, 회사마다 두 번째 것은 뺀다.
     const few = Math.min(tries / 3, brands[0].hits / 2), seen = new Set(list.filter((b) => b.hits > few).map((b) => maker(b.name)));
     const rare = list.slice(1).filter((b) => b.n >= 2 && b.hits >= RARE_MIN && b.hits <= few && !/^(신일|LG|삼성)/.test(b.name) && !NOT_NAMES.has(b.name) && !seen.has(maker(b.name)) && !!seen.add(maker(b.name))).slice(0, 3);
@@ -225,7 +226,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     // 가장 최근 주에도 같은 이름을 답한 AI 수
     const ok = q.answers.filter((a) => a.status !== 'failed'), recent = ok.filter((a) => a.brands.some((x) => clean(x.name) === brands[0].name)).length;
     const duel: Duel = { recent, asked: ok.length, top: brands[0], steady: models.filter((m) => topPer[m] === d.trials[m]).length, ai: models.length, rival: r?.b, fans: r?.fans ?? [] };
-    return { ...c, question: q.text, tries, named: d.named, from: d.from, to: d.to, brands, rare, duel };
+    return { ...c, question: q.text, tries, named: d.named, from: d.from, to: d.to, brands, skipped, rare, duel };
 }
 const escHtml = (s: string) => s.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]!);
 /** AI마다 자주 답한 이름이 다를 때 견줘 볼 둘. 방, 혼자 고르기, 질문 페이지가 같은 글을 쓴다 */
@@ -240,7 +241,7 @@ const KS = new Set([...Array(25)].flatMap((_, r) => [...new TextDecoder('euc-kr'
 export const rareGlyph = (t: string) => ([...t].some((ch) => ch >= '가' && ch <= '힣' && !KS.has(ch)) ? ' class="pf"' : '');
 const nameLink = (b: { name: string; slug: string }) => `<a href="${genrankEntityUrl(b.slug)}">${escHtml(b.name)}</a>`;
 /** 1위보다 다른 이름을 더 자주 답한 AI가 있을 때 한 줄 */
-export const rivalLine = (c: ClueView, { duel: x } = c) => x.rival && [...pickList(c), ...ties(c)].some((b) => b.name === x.rival!.name) ? '' : x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `다른 이름을 두 번 이상 더 답한 AI는 없었어요.`;
+export const rivalLine = (c: ClueView, { duel: x } = c) => x.rival && [...pickList(c), ...ties(c)].some((b) => b.name === x.rival!.name) ? '' : x.rival ? `${x.fans.join(', ')}에서는 ${maker(x.rival.name) === maker(x.top.name) ? '같은 회사의 ' : ''}${nameLink(x.rival)} 쪽이 더 자주 나왔으니 함께 견줘 보세요.` : `AI마다 답이 크게 다르지는 않았어요.`;
 /** 결과에서 권하는 이름. 답이 갈리면(1위가 3분의 1 이하) 회사가 다른 셋, 공동 1위면 그 이름들, 아니면 하나 */
 export function pickList(c: ClueView) {
   const top = ties(c), each = c.brands.filter((b, i, a) => a.findIndex((o) => maker(o.name) === maker(b.name)) === i);
@@ -290,9 +291,9 @@ export function lowPick(c: ClueView) {
     const dear = (b: ClueBrand) => sets.some((s) => s.has(b.name)),
       out = pool.filter(dear),
       rest = pool.filter((b) => !dear(b)).filter((b, i, all) => all.findIndex((o) => maker(o.name) === maker(b.name)) === i),
-      three = rest.slice(0, 3);
+      three = rest.filter((b) => b.hits * 3 >= rest[0].hits).slice(0, 3); // 첫 이름의 3분의 1도 안 나온 이름은 나란히 권하지 않는다
     if (!three.length || !shown.some(dear)) return [];
-    return [{ under, out: out.map((b) => b.name), picks: three.map((b) => b.name), next: rest.slice(3, 5), html: `<div class="pickone many"><span>예산에 맞춰 ${out.slice(0, 3).map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` }];
+    return [{ under, out: out.map((b) => b.name), picks: three.map((b) => b.name), next: rest.filter((b) => !three.includes(b) && b.hits * 3 >= rest[0].hits).slice(0, 2), hits: three[0].hits, ai: Math.round(pool.filter((b) => !dear(b)).slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4), html: `<div class="pickone many"><span>예산에 맞춰 ${out.slice(0, 3).map((b) => escHtml(b.name)).join(', ')}처럼 값이 높은 편인 이름은 빼고 골랐어요</span><ul>${three.map(li).join('')}</ul></div>` }];
   });
   // 위 단계와 빼는 이름이 같으면 하나로 합친다
   const low = tiers.filter((t, i) => tiers[i + 1]?.out.join() !== t.out.join());

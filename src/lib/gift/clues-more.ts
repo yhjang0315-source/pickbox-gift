@@ -81,7 +81,7 @@ export const MORE_MIXES: (MixDef & { tip: string })[] = [
     why: '큰 등은 잘 안 켜니, 머무는 자리만 비춰 줄 불을 골라요.', ask: '저녁에 주로 어디 앉아 있어요?', add: '노란빛 전구 하나 더', card: '저녁 시간이 조금 더 느긋했으면 해요.' },
   { key: 'fm-kombucha', icon: 'f-tumbler', pairs: [['f-tumbler', 'f-hand'], ['f-tumbler', 'f-read'], ['f-tumbler', 'f-choco']], label: '콤부차', cat: 'products-food-tea', q: 'food-tea-best-kombucha', min: 10000, max: 40000, shop: '콤부차', tip: '당이 얼마나 들었는지, 카페인, 봉지 수',
     why: '물을 늘 곁에 두는 사람이라, 물 말고도 가볍게 마실 거리를 골라요.', ask: '신맛 나는 음료도 좋아해요?', add: '얼음 틀 하나', card: '물만 마시기 심심한 날에 하나씩.' },
-  { key: 'km-organic', icon: 'k-clothes', pairs: [['k-clothes', 'k-wear']], label: '나들이 옷', cat: 'products-baby-clothing', q: 'baby-kids-clothing-brands-ko', min: 40000, max: 200000, shop: '유아복', tip: '지금보다 한 치수 크게, 철에 맞는 두께, 바꿔 주는지',
+  { key: 'km-organic', icon: 'k-clothes', pairs: [['k-clothes', 'k-wear']], label: '유아동 옷', cat: 'products-baby-clothing', q: 'baby-kids-clothing-brands-ko', min: 40000, max: 200000, shop: '유아복', tip: '지금보다 한 치수 크게, 철에 맞는 두께, 바꿔 주는지',
     why: '집에서는 내복 차림이니, 나갈 때 입힐 한 벌은 차려입는 옷으로 골라요.', ask: '지금 몇 치수 입어요?', add: '바꿀 수 있게 챙긴 교환증', card: '무럭무럭 커라. 다음 옷도 준비해 둘게.' },
   { key: 'km-bath', icon: 'k-lotion', pairs: [['k-lotion', 'k-wear'], ['k-lotion', 'k-cuddle'], ['k-lotion', 'k-clothes']], label: '아기 바스앤샴푸', cat: 'products-baby-care', q: 'baby-care-best-baby-wash', min: 10000, max: 50000, shop: '아기 바스앤샴푸', tip: '쓰던 것이 있는지 먼저 묻기, 향, 성분',
     why: '날마다 씻기고 바르는 집이라, 금방 떨어지는 것을 채워 줘요.', ask: '목욕할 때 쓰는 거, 정해 둔 게 있어요?', add: '부드러운 가제 손수건', card: '목욕 시간이 즐거웠으면 좋겠어요.' },

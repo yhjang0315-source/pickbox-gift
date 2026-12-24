@@ -215,7 +215,7 @@ async function load(focus) {
       ? info.waiting
         ? waitText(info.waiting)
         : all
-          ? `초대한 사람이 모두 골랐어요(${info.count}명). ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : '방장은 아직 고르는 중일 수 있어요. 방장이 나누면 결과가 나와요.'}`
+          ? `${info.host ? `방장까지 모두 골랐어요(${info.count}명)` : `초대한 사람이 모두 골랐어요(${info.count}명)`}. ${owner ? me || ownerIn ? '이제 나눠도 돼요.' : '바로 나눠도 되고, 나도 함께 준비한다면 아래에서 먼저 골라 주세요.' : info.host ? '방장이 나누면 결과가 나와요.' : '방장은 아직 고르지 않았어요. 방장이 나누면 결과가 나와요.'}`
           : owner
             ? me || ownerIn ? '함께 준비할 사람을 초대해 주세요.' : '내 이름부터 적어도 되고, 아래에서 초대부터 해도 돼요.'
             : '방장이 사람들을 초대하는 중이에요.'
@@ -422,7 +422,7 @@ function whyText(rank, n, cnt, lost) {
   if (lost === null) return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 누른 단서예요. 모두의 선물이 겹치지 않게 나누면서 누른 순서와 예산, AI 답을 함께 봤어요.${own}${clearer}`;
   const by = {
     votes: n - (cnt[over] || 0),
-    ai: (g.ai - byKey[over].ai) / 4,
+    ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
     budget: (light(over) ? 2 : 0) - (light(me.pick) ? 2 : 0),
     time: fitOf(over) - fitOf(me.pick),
   };
@@ -476,10 +476,10 @@ function soonText() {
 // 1위가 나온 횟수. 예산 때문에 뺀 이름이 1위였으면 실제로 권한 이름의 횟수를 쓴다
 const topHits = (g) => {
   const f = fitLow(g);
-  return (f !== g && g.brands.concat(f.nextb || []).find((b) => b.name === f.picks[0])?.hits) || g.brands[0].hits;
+  return lowOf(g)?.hits ?? f.brands[0].hits;
 };
 const lowOf = (g) => (g && g.low && me.hi ? g.low.find((l) => me.hi <= l.under) : undefined);
-const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next } : g; };
+const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next, ai: l.ai } : g; };
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => topHits(byKey[k]), mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
@@ -572,7 +572,7 @@ const priceLink = (n, g) => {
 const maker = (n) => n.split(' ')[0]; // 같은 회사 이름을 대안이라고 내놓지 않는다
 const nextBuy = (g) => {
   const more = me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1) ? (g.nextb ?? g.brands).filter((b) => !g.picks.some((n) => maker(n) === maker(b.name))).slice(0, 2) : [];
-  return more.length ? `<div class="nextbuy"><p class="small"><b>그다음으로 많이 나온 답</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
+  return more.length ? `<div class="nextbuy"><p class="small"><b>${more[0].hits >= Math.min(...g.picks.map((n) => g.brands.concat(g.rare).find((b) => b.name === n)?.hits ?? 99)) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
 };
 async function showMine() {
   $('join').hidden = true;
@@ -649,9 +649,9 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
+    <div id="saved"></div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}<p>${aiDid()}</p></div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}<p class="small muted">AI에게 물은 말: “${esc(g.question)}” 이름을 누르면 GenRank 기록이 열려요.</p></div>` : ''}
-    <div id="saved"></div></div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}<p class="small muted">AI에게 물은 말: “${esc(g.question)}” 이름을 누르면 GenRank 기록이 열려요.</p></div>` : ''}</div>
     ${
       g
         ? `${pathBox()}

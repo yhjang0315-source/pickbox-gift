@@ -1,5 +1,17 @@
 -- 읽기용: 마이그레이션을 모두 적용한 뒤의 pb_* 함수 완성본. 설치에는 setup.sql을 쓴다. 다시 만들기: npm run sql
 
+CREATE OR REPLACE FUNCTION public.pb_ai(p_room text, p_key text, p_ai integer, p_hi integer)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce((select l.ai from public.gift_low l where l.key = p_key and p_hi <= l.under
+    and not exists (select 1 from public.rooms r join public.gift_variants v on v.key = p_key
+      and v.tag = case when r.occ in ('seollal','chuseok') then 'holiday' when r.occ in ('xmas','jubilee','anniv') then 'party' end where r.id = p_room)
+    order by l.under limit 1), p_ai);
+$function$;
+
 CREATE OR REPLACE FUNCTION public.pb_assign(p_room text, p_owner uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -23,7 +35,7 @@ begin
   with gg as materialized (select * from public.pb_room_gifts(p_room))
   select array_agg(
       case when g.key = any(x.ranking) then least(array_position(x.ranking, g.key), 6) when vt.poor and not own.fits then 2 when vt.n > 0 then 7 else 20 end
-      - greatest(vt.n - 1, 0) - g.ai / 4.0 + g.fit
+      - greatest(vt.n - 1, 0) - public.pb_ai(p_room, g.key, g.ai, x.budget_hi) / 4.0 + g.fit
       + case when g.min >= x.budget_hi then 40 when g.max <= x.budget_lo then 2 else 0 end
       order by x.id, g.ai desc, g.ord)::real[] into c
     from public.members x cross join gg g
@@ -33,7 +45,7 @@ begin
     cross join lateral (select exists (select 1 from gg h where h.key = any(x.ranking) and h.max > x.budget_lo and (x.budget_hi is null or h.min < x.budget_hi)) as fits) own
    where x.room_id = p_room and g.key = any(keys);
   -- c0: 같은 식에서 AI 점수만 뺀 것. "AI 답 없이 나눴다면"을 실제로 다시 나눠 본다.
-  select array_agg(c[(a.i - 1) * m + b.j] + g.ai / 4.0 order by a.i, b.j)::real[] into c0
+  select array_agg(c[(a.i - 1) * m + b.j] + public.pb_ai(p_room, g.key, g.ai, (select x.budget_hi from public.members x where x.id = ids[a.i])) / 4.0 order by a.i, b.j)::real[] into c0
     from generate_series(1, n) a(i) cross join generate_series(1, m) b(j) join public.pb_room_gifts(p_room) g on g.key = keys[b.j];
   for t in 1..600 loop
     if t = 301 then -- AI를 빼도 지금 결과만큼 좋으면 "같다"고 본다(동점은 달라진 것으로 치지 않음)
@@ -229,7 +241,7 @@ AS $function$
   select json_build_object('nickname', m.nickname, 'ranking', m.ranking, 'lo', m.budget_lo, 'hi', m.budget_hi,
     'status', r.status, 'pick', case when r.status = 'done' then m.pick end, 'plain', case when r.status = 'done' and ((select count(*) from public.members o where o.room_id = r.id) > 3
         or (array_position(m.ranking, m.plain) < array_position(m.ranking, m.pick)
-          and (select g.ai from public.pb_room_gifts(p_room) g where g.key = m.pick) > (select g.ai from public.pb_room_gifts(p_room) g where g.key = m.plain))) then m.plain end, 'bought', m.bought)
+          and (select public.pb_ai(p_room, g.key, g.ai, m.budget_hi) from public.pb_room_gifts(p_room) g where g.key = m.pick) > (select public.pb_ai(p_room, g.key, g.ai, m.budget_hi) from public.pb_room_gifts(p_room) g where g.key = m.plain))) then m.plain end, 'bought', m.bought)
   from public.members m join public.rooms r on r.id = m.room_id
   where m.room_id = p_room and m.token = p_token and r.expires_at > now()
 $function$;
@@ -310,7 +322,7 @@ CREATE OR REPLACE FUNCTION public.pb_room_info(p_room text)
  SET search_path TO ''
 AS $function$
   select json_build_object('title', r.title, 'status', r.status, 'expected', r.expected, 'occ', r.occ, 'day', r.day, 'aud', r.aud, 'invite', r.invite_only,
-    'waiting', (select count(*) from public.invites i where i.room_id = r.id and i.member_id is null),
+    'host', exists (select 1 from public.members m where m.id = r.owner_member and m.room_id = r.id), 'waiting', (select count(*) from public.invites i where i.room_id = r.id and i.member_id is null),
     'count', (select count(*) from public.members m where m.room_id = r.id))
   from public.rooms r where r.id = p_room and r.expires_at > now()
 $function$;

@@ -145,8 +145,8 @@
       "f-decor",
       "f-glass"
      ],
-     "lo": 50000,
-     "hi": 100000,
+     "lo": 100000,
+     "hi": 200000,
      "status": "done",
      "pick": "f-glass",
      "plain": "f-decor",
