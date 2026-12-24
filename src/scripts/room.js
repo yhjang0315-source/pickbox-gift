@@ -182,7 +182,8 @@ function veil() {
   $('status').textContent = '';
   $('when').hidden = true;
 }
-let invites = null;
+let invites = null,
+  justMade = []; // 방금 초대장을 만든 이름
 // 방장, 고른 사람, 초대받은 사람임을 보여 주는 열쇠. 하나도 안 맞으면 서버가 방 이름과 날을 주지 않는다
 const keysOf = () => [ownKey, meKey, invKey].map((k) => localStorage.getItem(k)).filter(Boolean);
 async function load(focus) {
@@ -491,7 +492,7 @@ function whyText(rank, n, cnt, lost) {
   const was = turned && mine.includes(me.plain) ? me.plain : null;
   const clearer =
     was && !own && topHits(g) > topHits(byKey[was])
-      ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번이라 답이 더 모인 쪽이에요.`
+      ? ` 24번 물었을 때 AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
     return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}내가 ${rank + 1}번째로 누른 단서예요.${own || clearer || ' 모두의 선물이 겹치지 않게 맞추느라 앞에 누른 것은 이번에 뒤로 미뤘어요.'}`;
@@ -516,7 +517,7 @@ function whyText(rank, n, cnt, lost) {
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path"><h2>${rows.length > 1 ? `내 단서 ${mine.length}개, AI 답이 모인 정도` : '내 선물에 AI 답이 모인 정도'}</h2><ol>${rows
+  return `<section class="path"><p class="role">${aiRole() || aiDid()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? `내 단서 ${mine.length}개, AI 답이 모인 정도` : '내 선물에 AI 답이 모인 정도'}</summary><ol>${rows
     .map((k) => {
       const x = byKey[k],
         l = lowOf(x),
@@ -547,7 +548,7 @@ function pathBox() {
                           : '이번에는 뒤로 미뤘어요';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !(me.hi && x.min >= me.hi) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
-    .join('')}</ol>${plainText()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p></section>`;
+    .join('')}</ol></details></section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -587,7 +588,10 @@ function aiDid() {
   // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
   const alone =
     g.solo?.other > 1 ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
-  const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
+  const named =
+    topHits(byKey[me.pick]) < 8
+      ? `이 선물은 AI 답이 갈려서 하나로 좁히지 않고, 많이 나온 이름 ${g.picks.length}개를 나란히 뒀어요.`
+      : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
   return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
@@ -776,13 +780,12 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div id="saved"></div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
     <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
-        ? `${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
-        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
+        ? `<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
     <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. "AI마다 가장 자주 답한 이름"은 한 AI가 네 번 중 두 번 이상 답한 것 가운데 고르고, 횟수가 같으면 전체에서 더 많이 나온 이름으로 세요. 품질 평가나 구매 권유가 아니에요.</p><p class="small muted">나눌 때는 ${info.aud === 'kid' ? '인형 둘, 옷 둘' : info.aud === 'friend' ? '냄비와 프라이팬' : '마사지기 둘, 이불 둘'}처럼 닮은 선물도 한 방에서 함께 나가지 않게 피해요.</p></details></div>`;
@@ -1121,6 +1124,11 @@ async function drawInvites() {
     return;
   }
   invites = list;
+  // 방금 만든 초대장으로 누가 들어왔으면 "보내기를 눌러 주세요"를 거둔다
+  if (justMade.some((n) => list.some((v) => v.name === n && v.done))) {
+    justMade = [];
+    $('invmsg').textContent = '';
+  }
   ownSteps(list);
   const sent = JSON.parse(localStorage.getItem(sentKey) || '[]'),
     left = list.filter((v) => !v.done).length;
@@ -1228,6 +1236,7 @@ $('invform').addEventListener('submit', async (e) => {
   }
   mk.disabled = false;
   $('invname').value = '';
+  justMade = made;
   $('invmsg').textContent = [
     made.length ? `${made.map((x) => `${x}님`).join(', ')} 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.` : '',
     ...failed,

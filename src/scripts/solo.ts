@@ -107,6 +107,7 @@ function table() {
 let lastEdit = ''; // 결과로 넘어오기 바로 전, 고르던 화면의 주소
 let order: string[] = [],
   gone: string[] = [],
+  goneFor = '', // 누구에게 이미 있다고 했는지
   shown: string | null = null;
 
 const month = () => {
@@ -565,7 +566,7 @@ function result(focus = true) {
         ${it.duel && (rareFirst || it.picks.length > 1) ? `<p class="small rv">${it.duel}</p>` : ''}
         ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 답 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">${rareFirst ? '덜 나왔다고 더 좋다는 뜻은 아니에요. ' : ''}사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>${aside ? '</details>' : ''}
-      <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}</p>
+      <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}${gone.length ? ' <button type="button" id="back">뺀 선물 다시 넣기</button>' : ''}</p>
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>남은 단서는 다음 날에</h2><p class="muted">여럿이면 사람에게 나누고, 혼자면 날에 나눠요.${idle.length ? ` ${idle.map((k) => esc(clue(k).label)).join(', ')} 쪽은 가까운 기념일에 맞는 날이 없어서 비워 뒀어요.` : ''} 지금 보이는 AI 답은 ${D.to} 주까지의 기록이니, 브랜드는 그때 GenRank.com에서 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">단서 다시 고르기</button></p>
@@ -592,6 +593,7 @@ function result(focus = true) {
     });
     $('have').addEventListener('click', () => {
       gone.push(it.key);
+      goneFor = who();
       shown = null;
       history.replaceState(null, '', save(true));
       result();
@@ -653,7 +655,6 @@ function result(focus = true) {
     result();
   });
   $('again').addEventListener('click', () => {
-    gone = [];
     shown = null;
     history.pushState(null, '', save(false));
     edit(true);
@@ -689,6 +690,7 @@ function restore() {
   order = [...new Set((h.get('k') ?? '').split(','))].filter((k) => D.clues.some((c) => c.key === k)).slice(0, 5);
   table();
   gone = (h.get('x') ?? '').split(',').filter(Boolean);
+  goneFor = h.get('w') ?? '';
   shown = h.get('s');
   const b = form.querySelector<HTMLInputElement>(`input[name=budget][value="${Number(h.get('b') ?? 2)}"]`);
   if (b) b.checked = true;
@@ -736,7 +738,9 @@ form.addEventListener('submit', (e) => {
     ($('about') as HTMLDetailsElement).open = true;
     return;
   }
-  gone = [];
+  // "이미 있대요"로 뺀 선물은 모습을 다시 골라도 기억한다. 받는 사람이 바뀌면 잊는다
+  if (goneFor !== who()) gone = [];
+  goneFor = who();
   shown = null;
   history.replaceState(null, '', save(false));
   lastEdit = location.hash;

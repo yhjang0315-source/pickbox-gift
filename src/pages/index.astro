@@ -53,7 +53,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
         <strong id="tv">{TRY[0].label}</strong>
         <p id="ta">AI에게 24번 물었더니 <a href={genrankEntityUrl(TRY[0].brands[0].slug)}>{TRY[0].brands[0].name}</a>{tryData[0].also}, {TRY[0].brands[0].hits}번{tryData[0].also && '씩'} 나왔어요</p>
       </div>
-      <div class="ctas"><a class="cta" href="#create">선물방 만들기</a><a class="cta2" href="/solo">혼자 고를래요</a></div>
+      <div class="ctas"><a class="cta" href="#create">선물방 만들기</a><a class="cta2" id="solo0" href={`/solo#${new URLSearchParams({ w: '엄마', a: 'parents' })}`}>혼자 고를래요</a></div>
     </div>
   </section>
 
@@ -155,6 +155,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       if (aud === face) return;
       face = aud;
       document.querySelectorAll('.face').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.face === aud)));
+      document.getElementById('solo0').href = `/solo#${new URLSearchParams({ w: { parents: '엄마', friend: '친구', kid: '조카' }[aud], a: aud })}`;
       document.querySelectorAll('.say [data-aud], .tc, .qbox, .swap, .mixes').forEach((e) => { e.hidden = e.dataset.aud !== aud; });
       document.querySelectorAll('.wa').forEach((e) => { const w = document.getElementById('walls'); if (e.dataset.aud === aud) w.prepend(e); else w.append(e); }); // 아래 단서 목록도 고른 사람 것을 맨 위로 올려 펼친다
       document.getElementById('hh').replaceChildren(heads[aud][0], document.createElement('br'), heads[aud][1]);
