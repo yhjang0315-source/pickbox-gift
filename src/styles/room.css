@@ -1425,3 +1425,30 @@ legend:focus {
 .mr.mine i b {
   background: #f2b233;
 }
+#agetip span {
+  display: block;
+  margin-top: 8px;
+}
+.mbt small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+}
+.mr small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+.sendbox {
+  display: grid;
+  gap: 0 32px;
+}
+@media (min-width: 900px) {
+  .sendbox {
+    grid-template-columns: 1fr 300px;
+    align-items: start;
+  }
+  .sendbox .fampre {
+    width: 300px;
+  }
+}

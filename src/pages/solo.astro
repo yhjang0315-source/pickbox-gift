@@ -29,6 +29,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
       <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.</small></span></label>
       <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
         <fieldset><legend>누구 선물인가요?</legend><WhoChips /></fieldset>
+        <p id="soloage" hidden><label for="age">아이 나이대</label> <select id="age" name="age"><option value="">안 정했어요</option>{ALL_GROUPS.map((gr, i) => i > 7 && <option value={i}>{gr}</option>)}</select></p>
         <When />
       </details>
       <nav class="tabs" aria-label="단서 묶음">{ALL_GROUPS.map((gr, i) => <a href={`#cg${i}`} class={`g${i % 4}`} data-aud={AUDS[Math.floor(i / 4)].key} data-t={i} hidden={i > 3}>{gr}<b></b></a>)}</nav>
@@ -53,6 +54,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   <script>import '../scripts/solo';</script>
 </Base>
 <style is:global>
+  #soloage { margin: 0 0 22px; } #soloage[hidden] { display: none; } #soloage label { font-weight: 700; margin-right: 8px; } #soloage select { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; max-width: 100%; }
   #solo h1 { margin-bottom: 12px; } #solo fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; } #solo legend { font-family: var(--display); font-size: 25px; margin-bottom: 10px; padding: 0; }
   .about { margin: 22px 0 10px; background: var(--mist); padding: 0 18px; } .about > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 18px; } .about .chip span { background: #fff; } .about .chip input:checked + span { background: var(--accent); }
   #solo .chips { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #solo .chip span { padding: 13px 14px; font-size: 17px; } #solo .other { display: block; margin: 12px 0 0; font-weight: 600; } #solo .other[hidden] { display: none; } #solo .other input { font: inherit; padding: 8px; }

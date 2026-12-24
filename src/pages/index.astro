@@ -172,7 +172,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       const aud = form.querySelector('[name=who]:checked').dataset.aud, { o, day, bad } = window.pbWhen.get();
       if (!SUPABASE_URL && !(e.submitter && e.submitter.id === 'alone')) { document.getElementById('err').textContent = '이 사이트는 데이터베이스가 연결되지 않아 방을 만들 수 없어요. .env에 내 Supabase 주소를 넣어 주세요.'; return; }
       if (bad) { document.getElementById('err').textContent = '오늘부터 일 년 안의 날짜를 골라 주세요.'; return; }
-      if (e.submitter && e.submitter.id === 'alone') { location.href = `/solo#${new URLSearchParams({ w: who, a: aud, ...(o ? { o: o.key } : {}), ...(day ? { d: day } : {}) })}`; return; }
+      if (e.submitter && e.submitter.id === 'alone') { location.href = `/solo#${new URLSearchParams({ w: who, a: aud, ...(aud === 'kid' && Number(document.getElementById('kidage').value) ? { g: document.getElementById('kidage').value } : {}), ...(o ? { o: o.key } : {}), ...(day ? { d: day } : {}) })}`; return; }
       const btn = form.querySelector('button');
       btn.disabled = true; btn.textContent = '만드는 중…';
       try {

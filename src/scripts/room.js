@@ -457,6 +457,9 @@ function lateWhy(k) {
 }
 // 나이대 때문에 누른 순서를 옮겼으면 몇 번째로 눌렀는지 말하지 않는다
 const moved = () => me.ranking.some((k) => byKey[k] && ageRank(k));
+// 예산을 넘는 선물에는 예산에 맞는 이름이 없으므로, 거르지 않은 1위 횟수를 쓴다
+const tooDear = (k) => !!me.hi && byKey[k].min >= me.hi;
+const rowHits = (k) => (tooDear(k) ? byKey[k].brands[0].hits : topHits(byKey[k]));
 // 맡은 선물의 AI 답이 갈렸는데 내가 누른 것 중 훨씬 더 모인 것이 있으면 숨기지 않고 알린다. 왜 그것이 아닌지는 내 예산에서 온 것만 적는다
 function clearOther() {
   const g = byKey[me.pick];
@@ -467,7 +470,8 @@ function clearOther() {
   if (!k) return '';
   const why =
     me.hi && byKey[k].min >= me.hi ? ' 다만 내 예산보다 비싸요.' : byKey[k].max <= me.lo ? ' 다만 내 예산보다 가벼워요.' : '';
-  return ` AI 답은 함께 누른 ${esc(labelOf(k))} 쪽이 더 모였어요(${lowOf(byKey[k]) || lowOf(g) ? '예산에 맞는 ' : ''}1위 24번 중 ${topHits(byKey[k])}번, 이 선물은 ${topHits(g)}번).${why}`;
+  const top = (x) => `${lowOf(byKey[x]) && !tooDear(x) ? '예산에 맞는 ' : ''}1위 24번 중 ${rowHits(x)}번`;
+  return ` AI 답은 함께 누른 ${esc(labelOf(k))} 쪽이 더 모였어요(${top(k)}, 이 선물은 ${top(me.pick)}).${why}`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
@@ -537,24 +541,24 @@ function whyText(rank, n, cnt, lost) {
 function miniBars() {
   const mine = me.ranking.filter((k) => byKey[k]);
   if (mine.length < 2) return '';
-  const low = mine.some((k) => lowOf(byKey[k]));
-  return `<p class="mbt">내가 누른 단서, AI 답이 모인 정도</p><div class="mb" role="list">${mine
+  const low = mine.some((k) => lowOf(byKey[k]) && !tooDear(k));
+  return `<p class="mbt">내가 누른 단서의 AI 답<small>${low ? '내 예산에 맞는 ' : ''}1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${mine
     .map((k) => {
-      const h = topHits(byKey[k]);
-      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span>${esc(labelOf(k))}</span><i aria-hidden="true"><b style="width:${Math.round((h / byKey[k].tries) * 100)}%"></b></i><span class="mn">${h}번</span></div>`;
+      const h = rowHits(k);
+      return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span>${esc(labelOf(k))}${tooDear(k) ? '<small>예산보다 비싸요</small>' : ''}</span><i aria-hidden="true"><b style="width:${Math.round((h / byKey[k].tries) * 100)}%"></b></i><span class="mn">${h}번</span></div>`;
     })
-    .join('')}</div><p class="small muted">${low ? '내 예산에 맞는 ' : ''}1위가 24번 중 나온 횟수예요.</p>`;
+    .join('')}</div>`;
 }
 // 내가 누른 단서가 이 선물이 되기까지. 누른 순서대로 놓고, 단서마다 내 예산과 날, AI 답이 한 일을 적는다.
 // 모두 내 것끼리만 견준 말이라 남이 무엇을 눌렀고 맡았는지는 드러나지 않는다
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path">${miniBars()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? '단서마다 1위와 까닭 보기' : '내 선물에 AI 답이 모인 정도'}</summary><ol>${rows
+  return `<section class="path">${miniBars()}<p class="role">${aiRole()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>${rows.length > 1 ? '단서마다 1위와 까닭 보기' : '내 선물에 AI 답이 모인 정도'}</summary><p>${aiDid()}</p><ol>${rows
     .map((k) => {
       const x = byKey[k],
         l = lowOf(x),
-        top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0],
+        top = l && !tooDear(k) ? { name: l.picks[0], hits: l.hits } : x.brands[0],
         on = k === me.pick;
       const note = on
         ? '내 담당'
@@ -581,7 +585,7 @@ function pathBox() {
                           : mine.includes(me.pick)
                             ? '나중에 누른 단서예요'
                             : '이번에는 뒤로 미뤘어요';
-      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !(me.hi && x.min >= me.hi) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
+      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !tooDear(k) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
     .join('')}</ol></details></section>`;
 }
@@ -675,9 +679,9 @@ async function family() {
       : effect === 0
         ? '누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.'
         : '';
-  return `<p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
+  return `<div class="sendbox"><div><p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
-    <img id="fampre" class="fampre" alt="보낼 그림 미리보기. 이름과 준비 상태만 있고 선물 이름은 없어요" hidden /><button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p>`;
+    <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p></div><img id="fampre" class="fampre" alt="보낼 그림 미리보기. 이름과 준비 상태만 있고 선물 이름은 없어요" hidden /></div>`;
 }
 async function famBlob() {
   const o = await getMates();

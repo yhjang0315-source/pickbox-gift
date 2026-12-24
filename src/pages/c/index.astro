@@ -19,7 +19,7 @@ const parts = [
 const period = weekRange(cats[0].window.from_week, cats[0].window.to_week);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '선물 품목별 AI 추천 브랜드', url: new URL('/c', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="선물 품목별 AI 추천 브랜드" description={`영양제와 안마기부터 휴지, 그릇, 장난감까지 선물 품목 ${count}가지마다 AI 여섯 곳이 함께 꼽은 브랜드를 모았습니다. 품목마다 AI별로 어떤 답을 했는지도 볼 수 있어요.`} period={period} jsonLd={jsonLd} ogImage="/og/items.png">
+<Base title="선물 품목별 AI 추천 브랜드" description={`영양제와 안마기부터 휴지, 그릇, 장난감까지 선물 품목 ${count}가지마다 여러 AI가 함께 꼽은 브랜드를 모았습니다. 품목마다 AI별로 어떤 답을 했는지도 볼 수 있어요.`} period={period} jsonLd={jsonLd} ogImage="/og/items.png">
   <h1>본 모습으로 찾는 선물 품목 {count}가지</h1>
   <p class="lead">품목마다 어떤 모습일 때 어울리는지 먼저 적었어요. ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 물어, 여러 AI가 함께 꼽은 브랜드를 품목마다 모았어요.</p>
   {parts.map((p) => <><h2>{p.name}</h2>

@@ -106,7 +106,7 @@ export async function renderPatchPng(title: string[], sub: string, keys: string[
 }
 
 /** 품목 페이지 공유 그림: 품목 이름과 AI 여러 곳이 꼽은 브랜드 3개를 선물 태그로. */
-export async function renderCategoryPng(key: string, name: string, brands: { name: string; picked: number }[], n: number, kicker = 'AI 여섯 곳이 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
+export async function renderCategoryPng(key: string, name: string, brands: { name: string; picked: number }[], n: number, kicker = '여러 AI가 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
   const BG = '#cfe5e4', RED = '#2f4da0', DARK = '#1b2048', WARM = '#535a7b';
   const tones = [['#2f4da0', '#ffffff'], ['#f2b632', INK], ['#26796a', '#ffffff']];
   const tag = (b: { name: string; picked: number }, i: number) => h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: [400, 352, 304][i], height: 200, flexShrink: 0, boxSizing: 'border-box', padding: '22px 24px', background: tones[i][0], color: tones[i][1] }, [

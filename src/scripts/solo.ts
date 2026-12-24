@@ -69,6 +69,9 @@ const D = JSON.parse(document.getElementById('solodata')!.textContent!) as {
   from: string;
   to: string;
 };
+/** 아이 피부에 쓰는 것은 덜 흔한 이름을 앞세우지 않는다 */
+const SKIN = ['k-lotion', 'km-bath'];
+for (const i of [...D.clues, ...D.variants, ...D.mixes]) if (SKIN.includes(i.key)) i.rare = [];
 const $ = (id: string) => document.getElementById(id)!;
 const when = (window as any).pbWhen as {
   get(): { o: Occ | null; day: string | null; bad: boolean };
@@ -99,11 +102,39 @@ function table() {
     kept[audOf(order[0])] = order;
     order = kept[a] ?? [];
   } // 다른 묶음에 다녀와도 누른 것이 남는다
+  $('soloage').hidden = a !== 'kid';
   order = order.filter((k) => audOf(k) === a && !old.includes(clue(k).gt));
   form.querySelectorAll<HTMLElement>('.tabs [data-aud], .cg[data-aud]').forEach((x) => {
     x.hidden = x.dataset.aud !== a || old.includes(Number(x.dataset.t ?? x.id.slice(2)));
   });
+  // 고른 나이대의 묶음을 맨 앞에 둔다
+  const top = (t: string) => (a === 'kid' && t === age.value ? -1 : Number(t));
+  for (const [sel, id] of [
+    ['.tabs a', (x: HTMLElement) => x.dataset.t!],
+    ['.cg', (x: HTMLElement) => x.id.slice(2)],
+  ] as [string, (x: HTMLElement) => string][]) {
+    const now = [...form.querySelectorAll<HTMLElement>(sel)],
+      want = [...now].sort((x, y) => top(id(x)) - top(id(y)));
+    if (now.some((x, i) => x !== want[i])) {
+      const mark = document.createComment('');
+      now[0].before(mark);
+      mark.replaceWith(...want);
+    }
+  }
 }
+const age = $('age') as HTMLSelectElement;
+/** 고른 나이대와 얼마나 먼지: 2는 두 단계 넘게 먼 모습, 1은 한 단계 큰 아이 모습(방과 같은 규칙) */
+const ageRank = (k: string) => {
+  const a = audNow() === 'kid' ? Number(age.value) : 0,
+    t = clue(k)?.gt;
+  return !a || t === undefined ? 0 : Math.abs(t - a) >= 2 ? 2 : t - a === 1 ? 1 : 0;
+};
+const ageCost = (from: string[]) => [0, 8, 30][Math.max(...from.map(ageRank))];
+/** 누른 모습의 나이대가 서로 멀면 참. 같은 아이를 본 것이 맞는지 묻는다 */
+const mixedAges = () => {
+  const g = audNow() === 'kid' ? order.map((k) => clue(k).gt) : [];
+  return g.length > 1 && Math.max(...g) - Math.min(...g) >= 2;
+};
 let lastEdit = ''; // 결과로 넘어오기 바로 전, 고르던 화면의 주소
 let order: string[] = [],
   gone: string[] = [],
@@ -176,14 +207,19 @@ function candidates(): Cand[] {
             ? '철이 지나서 뒤로 갔어요'
             : chore(k)
               ? '이날 선물로는 생활용품에 가까워 뒤로 갔어요'
-              : skip && D.COMMON.includes(k)
-                ? '흔한 선물이라 뒤로 갔어요'
-                : vague(it)
-                  ? `AI 답이 갈려서(1위 ${it.tries}번 중 ${it.top[0].hits}번) 뒤로 갔어요`
-                  : skip && !it.rare.length
-                    ? '덜 흔한 답이 없어서 뒤로 갔어요'
-                    : '',
+              : ageRank(k)
+                ? ageRank(k) === 2
+                  ? '아이 나이대와 멀어서 뒤로 갔어요'
+                  : '조금 큰 아이 모습이라 뒤로 갔어요'
+                : skip && D.COMMON.includes(k)
+                  ? '흔한 선물이라 뒤로 갔어요'
+                  : vague(it)
+                    ? `AI 답이 갈려서(1위 ${it.tries}번 중 ${it.top[0].hits}번) 뒤로 갔어요`
+                    : skip && !it.rare.length
+                      ? '덜 흔한 답이 없어서 뒤로 갔어요'
+                      : '',
       cost:
+        ageCost([k]) +
         (season > 0 ? 24 : 0) -
         (it.tag ? 2 : 0) -
         (!skip && fitsOcc(it) ? 8 : 0) +
@@ -207,13 +243,15 @@ function candidates(): Cand[] {
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
       cost:
+        ageCost(p) +
         Math.min(...p.map((k) => order.indexOf(k))) -
         3 -
         (lowOf(it)?.ai ?? it.ai) / 8 +
         over(it) * (it.max < lo * 0.7 ? 4 : 1) +
         vague(it) +
         (mixChore(it.key, p) || it.key === 'm-stick' || it.key === 'm-grain' ? 14 : 0) +
-        (p.some((k) => dated(k).tag) ? 8 : 0),
+        // 날에 맞춘 답이라도 겹친 답보다 AI 답이 훨씬 덜 모였으면 앞세우지 않는다
+        (p.some((k) => dated(k).tag && hitsOf(dated(k)) * 1.5 >= hitsOf(it)) ? 8 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -279,15 +317,14 @@ function paint() {
   else if (order.length && !o.length && (!uncommon() || !document.querySelector('.pick.can')))
     $('open').textContent = `${order.length}개 눌렀어요.`;
   // 아이는 나이를 묻지 않으니, 나이대가 먼 모습이 섞이면 알려 준다
-  const ages = audNow() === 'kid' ? order.map((k) => clue(k).gt) : [];
-  if (ages.length && Math.max(...ages) - Math.min(...ages) >= 2)
+  if (mixedAges())
     $('open').insertAdjacentHTML(
       'beforeend',
       '<small class="age">나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.</small>',
     );
   const w = when.get();
   $('sum').textContent =
-    `${who()} · ${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
+    `${who()} · ${audNow() === 'kid' && age.value ? `${age.selectedOptions[0].text} · ` : ''}${w.o ? w.o.name + (w.day ? ` ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일` : '') : '날을 안 정했어요'}`;
 }
 function save(result: boolean) {
   const w = when.get(),
@@ -295,6 +332,7 @@ function save(result: boolean) {
   if (w.o) p.set('o', w.o.key);
   if (w.o && w.day) p.set('d', w.day);
   if (!uncommon()) p.set('c', '1');
+  if (audNow() === 'kid' && age.value) p.set('g', age.value);
   if (gone.length) p.set('x', gone.join(','));
   if (result) {
     p.set('r', '1');
@@ -461,7 +499,7 @@ function result(focus = true) {
           ? undefined
           : all.filter((c) => c !== cur && at(c) < at(cur)).sort((a, b) => at(a) - at(b) || b.from.length - a.from.length)[0],
       ahead = was
-        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo && it.max > lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : uncommon() && !was.it.rare.length && it.rare.length ? '덜 흔한 답이 없어서' : cur.season < 0 && was.season >= 0 ? `이쪽이 ${w.o ? w.o.name : `${mon}월`}에 더 어울려서` : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
+        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo && it.max > lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : Math.max(...was.from.map(ageRank)) > Math.max(...from.map(ageRank)) ? '아이 나이대와 덜 맞아서' : mixChore(was.it.key, was.from) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : uncommon() && !was.it.rare.length && it.rare.length ? '덜 흔한 답이 없어서' : cur.season < 0 && was.season >= 0 ? `이쪽이 ${w.o ? w.o.name : `${mon}월`}에 더 어울려서` : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
         : '';
     // 사흘 안에 줘야 하면 배송부터 살피게 한다
     const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,
@@ -566,9 +604,9 @@ function result(focus = true) {
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
-      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
       ${hint}
-      ${uncommon() && !rareFirst ? '<p class="small">이 질문에는 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.</p>' : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
+      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : '이 질문에는 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.'}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
       <div class="cols"><div>
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>
@@ -699,6 +737,7 @@ function restore() {
   ).checked = true;
   when.who(audNow(), who?.value ?? '');
   if (h.get('o') && when.all[h.get('o')!]) when.set(h.get('o'), h.get('d'));
+  age.value = /^(8|9|10|11)$/.test(h.get('g') ?? '') ? h.get('g')! : '';
   order = [...new Set((h.get('k') ?? '').split(','))].filter((k) => D.clues.some((c) => c.key === k)).slice(0, 5);
   table();
   gone = (h.get('x') ?? '').split(',').filter(Boolean);
