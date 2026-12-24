@@ -71,8 +71,8 @@ const BUDGETS = [
         <div class="row expect" id="expectrow"><label for="expected">고를 사람 수</label>
           <select id="expected"><option value="">정하지 않음</option>{[2,3,4,5,6,7,8,9,10,11,12].map((n) => <option value={n}>{n}명</option>)}</select>
           <span class="muted small">정해 두면 "4명 중 3명 골랐어요"처럼 보여요.</span></div>
-        <p class="muted">모두 골랐으면 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 여럿이 눌렀어도 AI 답이 많이 갈린 선물은 뒤로 밀려 빠질 수 있어요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
-        <div class="row"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
+        <p class="muted">모두 골랐으면 '지금 나누기'를 눌러 주세요. 각자 먼저 누른 것을 앞세우고 여러 명이 눈치챈 것은 더 앞당겨, 예산에 맞춰 한 사람에 하나씩 겹치지 않게 나눠요. 여럿이 눌렀어도 AI 답이 많이 갈린 선물은 뒤로 밀려 빠질 수 있어요. 나눈 뒤에는 새로 참여할 수 없어요.</p>
+        <div class="row" id="assignrow"><button type="button" id="assign" class="primary big" aria-describedby="assignhint">지금 나누기</button></div>
       </div>
       <p id="assignhint" class="muted"></p>
       <details class="fd" id="ownmore"><summary>방장 링크 복사, 방 파하기</summary>

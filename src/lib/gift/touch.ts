@@ -1,3 +1,4 @@
+import { pairWhy } from './pairwhy';
 /** 단서마다 사람이 쓴 네 문장. tip: 살 때 볼 것, ask: 선물 티 안 나게 물어볼 말, add: 함께 넣으면 좋은 작은 것, card: 카드에 적을 말.
  *  AI나 GenRank 데이터가 아니라 pickbox가 직접 썼다. 효능이나 나이를 말하지 않고, 내가 본 모습만 적는다. */
 import { MORE_MIXES, MORE_TOUCH } from './clues-more';
@@ -190,6 +191,13 @@ export const SPARE_CARD = '늘 고마워요. 마음에 드셨으면 좋겠어요
 
 /** 겹친 두 모습이 다 들어간 까닭. 묶음의 기본 문장이 한 모습만 말할 때, 짝이 되는 단서마다 따로 적는다 */
 export const MIX_WHY: Record<string, Record<string, string>> = {
+  'm-spark': {
+    'c-hike': '막걸리를 좋아하시고 주말이면 산에 가시니, 산에 다녀온 날 한 잔 하실 톡 쏘는 막걸리로 골라요.',
+    'c-fry': '막걸리도 튀김도 좋아하시니, 튀김 옆에 두면 입이 개운해지는 톡 쏘는 막걸리로 골라요.',
+  },
+  'm-fan': {
+    'c-dust': '여름밤 더위도 먼지도 신경 쓰시니, 방 안의 바람을 돌려 주는 것도 방법이에요.',
+  },
   'fm-photo': {
     'f-decor': '집 꾸민 사진을 찍어 두고 손으로 적어 두는 사람이라, 사진을 뽑아 벽에 붙이고 한 줄 적게 해 줘요.',
     'f-candle': '향을 피운 방에서 손으로 적어 두는 사람이라, 그 자리에 붙여 둘 사진을 뽑게 해 줘요.',
@@ -201,7 +209,7 @@ export const MIX_WHY: Record<string, Record<string, string>> = {
   'fm-choco': {
     'f-wine': '모이면 건배하고 단것도 챙기는 사람이라, 잔 옆에 놓고 나눠 먹을 초콜릿으로 골라요.',
     'f-ring': '단것도 작은 장신구도 좋아하는 사람이라, 상자를 여는 맛이 있는 초콜릿으로 골라요.',
-    'f-candle': '향을 피우고 한 잔하는 저녁을 좋아하니, 그 옆에 둘 초콜릿으로 골라요.',
+    'f-candle+f-wine': '집에서는 향을 피우고 모이면 건배부터 하는 사람이라, 그 자리에 함께 놓을 초콜릿으로 골라요.',
   },
   'fm-rug': {
     'f-robot': '집은 꾸미고 싶은데 청소할 틈이 없는 사람이라, 하나만 깔아도 방이 달라 보이는 것으로 골라요.',
@@ -232,5 +240,4 @@ export const MIX_WHY: Record<string, Record<string, string>> = {
     'k-board': '게임도 여럿이 노는 것도 좋아하니, 함께 만들고 움직여 볼 것으로 골라요.',
   },
 };
-export const mixWhy = (m: { key: string; why: string }, pair: string[]) =>
-  pair.map((k) => MIX_WHY[m.key]?.[k]).find(Boolean) ?? m.why;
+export const mixWhy = (m: { key: string; why: string }, pair: string[]) => pairWhy(MIX_WHY[m.key], pair) ?? m.why;

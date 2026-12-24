@@ -696,7 +696,7 @@ async function family() {
       (effect
         ? mates.length > 3
           ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
-          : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
+          : `AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.${me && me.plain ? '' : ' 누구인지는 서로의 담당이 짐작될 수 있어 알리지 않아요.'}${gapLine()}`
         : effect === 0
           ? `누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.${gapLine()}`
           : '');
@@ -891,7 +891,10 @@ async function showMine() {
             '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
         } else {
           const said = whyText(rank, n, o.mine, o.lost, o.effect === 0);
-          $('why').innerHTML = said + alsoWhy(rank, said);
+          $('why').innerHTML =
+            said +
+            alsoWhy(rank, said) +
+            (homely(me.pick) ? ' 이날 선물로는 생활용품에 가까우니, 작은 것 하나를 함께 넣으면 좋아요.' : '');
         }
       })
       .catch(() => {
@@ -1222,6 +1225,7 @@ function ownSteps(list) {
   $('ownsteps').hidden = info.status !== 'open';
   $('ownsteps').innerHTML =
     `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}${at === 2 && info.count > 1 ? '<p><button type="button" class="primary" id="assigntop">지금 나누기</button></p>' : ''}`;
+  $('assignrow').hidden = !!$('assigntop'); // 같은 단추를 두 번 보이지 않는다
   if ($('assigntop')) $('assigntop').onclick = () => $('assign').click(); // 메뉴까지 내려가지 않아도 되게
 }
 let synced = 0;

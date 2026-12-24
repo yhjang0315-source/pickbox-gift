@@ -30,7 +30,7 @@ describe('gifts', () => {
 
 import { buildClues, buildMixes, buildVariants, clueStrength, clueScore, lowPick, CLUES, MIXES, PARENT_CLUES, GROUPS, AUDS, audOf, gi, OCC_FIT, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
 import { readFileSync } from 'node:fs';
-import { TOUCH } from '../../src/lib/gift/touch';
+import { TOUCH, mixWhy } from '../../src/lib/gift/touch';
 describe('clues', () => {
   const clues = buildClues(loadAll());
   it('단서마다 AI 두 곳 이상이 함께 답한 것이 2개 이상', () => {
@@ -102,6 +102,10 @@ describe('clues', () => {
     const keys = new Set(CLUES.map((c) => c.key));
     for (const m of MIXES) for (const p of m.pairs) { expect(p[0]).not.toBe(p[1]); for (const k of p) expect(keys.has(k), k).toBe(true); }
     for (let mon = 1; mon <= 12; mon++) { const open = MIXES.filter((m) => !m.on || m.on.includes(mon)).flatMap((m) => m.pairs.map((p) => [...p].sort().join())); expect(new Set(open).size, `${mon}월`).toBe(open.length); }
+  });
+  it('두 모습을 이은 까닭: 안 누른 모습을 대지 않는다', () => {
+    const said: [RegExp, string[]][] = [[/단것/, ['f-choco']], [/튀김/, ['c-fry']], [/산에/, ['c-hike']], [/눅눅|빨래/, ['c-damp']], [/건배/, ['f-wine']], [/화분/, ['f-plant']], [/청소/, ['f-robot']], [/장신구/, ['f-ring']], [/홍삼/, ['c-ginseng']], [/욕실 수건은/, ['f-towel']], [/책을|읽/, ['f-read']]];
+    for (const m of MIXES) for (const p of m.pairs) for (const [w, ks] of said) if (w.test(mixWhy(m, p))) expect(ks.some((k) => p.includes(k)), `${m.key} ${p.join('+')} ${w}`).toBe(true);
   });
   it('덜 흔한 답: 네 번 이상 나오고, 두 곳 이상이 꼽고, 1위의 절반 안쪽', () => {
     for (const c of [...clues, ...buildVariants(loadAll()), ...buildMixes(loadAll())]) {
