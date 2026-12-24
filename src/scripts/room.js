@@ -137,9 +137,11 @@ function timeText(k) {
     ? `${o.name} 선물이라 AI에게 물은 질문을 “${esc(byKey[k].question)}”로 바꿨어요.`
     : fitsOcc(k) && !ageRank(k)
       ? `${o.name} 선물로 특히 어울려서 조금 먼저 챙겼어요.`
-      : f < 0
-        ? `${month()}월에 쓰기 좋은 선물이에요.`
-        : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
+      : fitsOcc(k)
+        ? '' // 날에는 맞지만 나이대가 어긋난 선물. 철 이야기를 대신 하지 않는다
+        : f < 0
+          ? `${month()}월에 쓰기 좋은 선물이에요.`
+          : `${month()}월에는 철이 지난 선물이에요. 미리 챙겨 두는 선물로 드려도 좋아요.`;
 }
 const labelOf = (k) => (byKey[k] ? byKey[k].label : legacy[k] || k);
 const gOf = (k) => `g${byKey[k] ? GROUPS.indexOf(byKey[k].group) % 4 : 0}`;
@@ -746,8 +748,19 @@ const nextBuy = (g) => {
     me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1)
       ? (g.nextb ?? g.brands).filter((b) => !g.picks.includes(b.name)).slice(0, 2)
       : [];
+  const top = Math.min(...g.picks.map((n) => g.brands.concat(g.rare).find((b) => b.name === n)?.hits ?? 99)),
+    part = (list, title) =>
+      list.length
+        ? `<p class="small"><b>${title}</b></p>${list.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}`
+        : '';
   return more.length
-    ? `<div class="nextbuy"><p class="small"><b>${more[0].hits >= Math.min(...g.picks.map((n) => g.brands.concat(g.rare).find((b) => b.name === n)?.hits ?? 99)) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>`
+    ? `<div class="nextbuy">${part(
+        more.filter((b) => b.hits >= top),
+        '똑같이 많이 나온 답',
+      )}${part(
+        more.filter((b) => b.hits < top),
+        '그다음으로 많이 나온 답',
+      )}</div>`
     : '';
 };
 async function showMine() {
@@ -975,11 +988,23 @@ function refreshPicks() {
     : big
       ? '조금 큰 아이 모습은 순서를 뒤로 옮겼어요.'
       : '나이대가 꽤 다른 모습이 섞였어요. 같은 아이를 본 게 맞다면 그대로 두세요.';
+  // 나이대는 서버가 모르므로 먼 모습을 맡게 될 수도 있다. 누른 자리에서 바로 뺄 수 있게 한다
+  if (far)
+    $('agewarn').insertAdjacentHTML(
+      'beforeend',
+      ' 그래도 맡을 수 있어요. <button type="button" class="linkish" id="dropfar">먼 모습 빼기</button>',
+    );
   if (order.length >= 3 || !order.length) $('err').textContent = '';
   $('order').textContent = order.length
     ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
     : '';
 }
+$('agewarn').addEventListener('click', (e) => {
+  if (e.target.id !== 'dropfar') return;
+  order = order.filter((k) => !farAge(k));
+  refreshPicks();
+  saveDraft();
+});
 document.querySelectorAll('.pick').forEach((b) =>
   b.addEventListener('click', () => {
     const k = b.dataset.key,
@@ -1230,7 +1255,15 @@ $('invlist').addEventListener('click', async (e) => {
         sentKey,
         JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(sentKey) || '[]'), li.dataset.t])]),
       );
-      drawInvites();
+      // 여럿이면 다음 사람 단추로 바로 넘어가게 한다
+      drawInvites().then(() => {
+        const next = [...$('invlist').querySelectorAll('li')].find(
+          (x) => x.querySelector('.send')?.textContent === '초대장 보내기',
+        );
+        if (!next) return;
+        next.querySelector('.send').focus();
+        $('invmsg').textContent += ` 다음은 ${next.querySelector('strong').textContent}님이에요.`;
+      });
     };
     if (navigator.share) {
       try {

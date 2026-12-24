@@ -36,6 +36,7 @@ interface Item {
   card: string;
   img: string;
   why?: string;
+  whys?: Record<string, string>;
   pairs?: [string, string][];
   on?: number[] | null;
   occ?: string;
@@ -190,7 +191,9 @@ function candidates(): Cand[] {
       const i = dated(k);
       return i.max > lo && !(hi && i.min >= hi);
     }),
-    over = (i: Item) => (hi && i.min >= hi ? 40 : i.max <= lo ? (skip ? (some ? 8 : 0) : 12) : 0);
+    // 가격대가 예산에 겨우 걸치고 거의 다 넘으면(5~10만 원에 8만~25만 원) 조금 뒤로 보낸다
+    tight = (i: Item) => !!hi && i.min >= hi * 0.7 && i.max >= hi * 2,
+    over = (i: Item) => (hi && i.min >= hi ? 40 : tight(i) ? 5 : i.max <= lo ? (skip ? (some ? 8 : 0) : 12) : 0);
   const vague = (i: Item) => (i.top[0].hits < i.tries / 4 ? 4 : i.top[0].hits < i.tries / 3 ? 1.5 : 0); // AI 답이 갈린 선물은 조금 뒤로
   const singles = order.map((k, n) => {
     const it = dated(k),
@@ -479,8 +482,8 @@ function result(focus = true) {
                 : '';
     const first = order.map((k) => all.find((c) => c.from.length === 1 && c.from[0] === k)).find((c) => c),
       lead =
-        !uncommon() && cur === all[0] && first && first !== cur && it.top[0].hits > first.it.top[0].hits
-          ? ` 먼저 누른 ${first.it.label}보다 AI 답이 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${it.top[0].hits}번, ${first.it.label} 1위는 ${first.it.top[0].hits}번).`
+        !uncommon() && cur === all[0] && first && first !== cur && hitsOf(it) > hitsOf(first.it)
+          ? ` 먼저 누른 ${first.it.label}보다 AI 답이 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${hitsOf(it)}번, ${first.it.label} 1위는 ${hitsOf(first.it)}번).`
           : '';
     // 무난한 답을 찾는데 AI 답이 더 모인 것을 제치고 앞에 왔으면, 날 때문이라고 밝힌다
     const passed =
@@ -604,7 +607,7 @@ function result(focus = true) {
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
-      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(from.map((k) => it.whys?.[k]).find(Boolean) ?? it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
       ${hint}
       ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : '이 질문에는 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.'}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
       <div class="cols"><div>

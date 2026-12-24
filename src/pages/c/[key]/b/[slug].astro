@@ -31,7 +31,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'Article', headline:
   {seen.length === 0 && near.length > 0 && <><h2>{c.name}, 이런 모습을 보셨다면</h2><p class="muted">{b.name}에만 맞춘 것이 아니라, 이 품목에 이어진 모습이에요.</p><ul class="cpatch soft">{near.map((v) => (
     <li class={`g${gi(v.group)}`}><i set:html={giftImg(v.key)} /><div><span>{sawText(v)}</span><strong>{v.label}</strong><a class="do" href={`/solo#k=${v.key}`}>이 모습으로 고르기</a></div></li>))}</ul></>}
   <details class="all"><summary><h2>AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽은 이름, AI별 숫자 보기</h2></summary>
-  <p class="muted">위의 “{seen[0]?.c.tries ?? 24}번 중 몇 번”은 단서에 이어진 질문 하나에서 센 횟수예요. 여기의 “꼽음”은 {c.name} 질문 전체에서 그 AI가 자주 말한 10개 안에 드는지를 봐요. 그래서 두 숫자가 다를 수 있어요.</p>
+  <p class="muted">{seen.length > 0 && <>위의 “{seen[0]?.c.tries ?? 24}번 중 몇 번”은 단서에 이어진 질문 하나에서 센 횟수예요. </>}“꼽음”은 {c.name} 질문 전체에서 그 AI가 자주 말한 10개 안에 드는지를 봐요.{seen.length > 0 && ' 그래서 두 숫자가 다를 수 있어요.'}</p>
   {pickedNames.length === b.activeModels
     ? <p class="lead">AI {b.activeModels}곳이 모두 꼽았어요.</p>
     : <p class="lead">AI {b.activeModels}곳 중 {b.pickedCount}곳이 꼽았어요. 꼽은 AI: {pickedNames.join(', ')}<br />꼽지 않은 AI: {missed.join(', ')}</p>}
