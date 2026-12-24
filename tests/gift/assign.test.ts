@@ -55,7 +55,20 @@ describe('pb_assign을 실제로 실행', () => {
     await r.assign();
     const rows = await r.rows();
     expect(rows[0]).toMatchObject({ pick: 'c-warm', plain: 'c-hike' });
-    expect((await one('public.pb_mates($1, $2)', [r.id, r.owner])).effect).toBe(rows.filter((x) => x.pick !== x.plain).length);
+    expect((await one('public.pb_mates($1, $2)', [r.id, r.owner])).effect).toBe(Math.min(1, rows.filter((x) => x.pick !== x.plain).length));
+    expect((await one('public.pb_me($1, $2)', [r.id, r.tokens[0]])).plain).toBe('c-hike'); // 내가 누른 둘만 견줘 설명되는 까닭은 알려 준다
+  });
+  it('셋인 방에서는 남의 선물이 짐작되는 "AI 답이 없었다면"을 주지 않고, 넷이면 준다', async () => {
+    const hit = async (id: string, k: string) => (await db.query<{ ai: number }>('select ai from public.pb_room_gifts($1) where key = $2', [id, k])).rows[0].ai;
+    const base: Who[] = [['지훈', ['f-coffee', 'f-paper', 'f-plant'], 50000, 100000], ['민지', ['f-coffee', 'f-glass', 'f-tumbler'], 30000, 50000], ['수현', ['f-paper', 'f-coffee', 'f-robot', 'f-plant'], 100000, 200000]];
+    const s = await room(base, 'house', null, 'friend'); await s.assign(); const rows = await s.rows(); let hidden = 0;
+    for (const [i, t] of s.tokens.entries()) {
+      const x = rows[i], p = (await one('public.pb_me($1, $2)', [s.id, t])).plain, a = x.ranking.indexOf(x.plain), b = x.ranking.indexOf(x.pick);
+      if (a >= 0 && b > a && (await hit(s.id, x.pick)) > (await hit(s.id, x.plain))) expect(p).toBe(x.plain); else { expect(p).toBeNull(); hidden++; }
+    }
+    expect(hidden).toBeGreaterThan(0);
+    const f = await room([...base, ['다은', ['f-candle', 'f-hand', 'f-glass'], 30000, 50000]], 'house', null, 'friend'); await f.assign();
+    for (const [i, t] of f.tokens.entries()) expect((await one('public.pb_me($1, $2)', [f.id, t])).plain).toBe((await f.rows())[i].plain);
   });
   it('친구 집들이 방은 친구 단서로만, 아이 방의 여분은 누른 묶음에서 채운다', async () => {
     const f = await room(Array.from({ length: 5 }, (_, i) => [`친구${i}`, ['f-paper', 'f-towel', 'f-bowl'], 0, 50000] as Who), 'house', null, 'friend');

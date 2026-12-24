@@ -116,7 +116,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
         ))}
       </ul>
     </details>
-  )); return <details class="wa" data-aud={a.key} open={a.key === 'parents'}><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}</div>
+  )); return <details class="wa" data-aud={a.key}><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}</div>
   <p><a href="/c">품목별 AI 추천 브랜드도 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, tryData, heads: Object.fromEntries(FACE.map((f) => [f.aud, f.h])) }}>
@@ -150,7 +150,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       face = aud;
       document.querySelectorAll('.face').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.face === aud)));
       document.querySelectorAll('.say [data-aud], .tc, .qbox, .swap, .mixes').forEach((e) => { e.hidden = e.dataset.aud !== aud; });
-      document.querySelectorAll('.wa').forEach((e) => { e.open = e.dataset.aud === aud; const w = document.getElementById('walls'); if (e.open) w.prepend(e); else w.append(e); }); // 아래 단서 목록도 고른 사람 것을 맨 위로 올려 펼친다
+      document.querySelectorAll('.wa').forEach((e) => { const w = document.getElementById('walls'); if (e.dataset.aud === aud) w.prepend(e); else w.append(e); }); // 아래 단서 목록도 고른 사람 것을 맨 위로 올려 펼친다
       document.getElementById('hh').replaceChildren(heads[aud][0], document.createElement('br'), heads[aud][1]);
       document.querySelector('.tchips').scrollLeft = 0;
       tryOn(document.querySelector(`.tc[data-aud=${aud}]`));

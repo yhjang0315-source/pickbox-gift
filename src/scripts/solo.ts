@@ -358,7 +358,7 @@ function result(focus = true) {
       : it.max <= lo
         ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.'
         : hi && it.max > hi
-          ? ' 이 이름의 제품이 예산을 넘을 수도 있어요. “예산 안 가격”이 비어 있으면 다른 이름을 보세요.'
+          ? ' “예산 안 가격”이 비어 있으면 다른 이름을 보세요.'
           : '';
     const time = it.tag
       ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.`
@@ -452,7 +452,7 @@ function result(focus = true) {
       <div class="note"><label for="card">카드 한마디 (고쳐 쓰세요)</label><textarea id="card" rows="2" maxlength="200">${esc(it.card)}</textarea><button type="button" id="copy">한마디 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
       </div></div>
       <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
-        ${it.duel && (rareFirst || it.picks.length > 1) ? `<p class="small rv">${it.duel}</p>` : ''}${uncommon() && !rareFirst ? '<p class="small muted">덜 흔하면서도 네 번 넘게 나온 이름이 없어서 많이 나온 답을 보여 드려요.</p>' : ''}
+        ${it.duel && (rareFirst || it.picks.length > 1) ? `<p class="small rv">${it.duel}</p>` : ''}${uncommon() && !rareFirst ? '<p class="small muted">네 번 이상 나온 이름 가운데 1위의 절반을 넘지 않는 덜 흔한 이름이 없어서 많이 나온 답을 보여 드려요.</p>' : ''}
         ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 답 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">${rareFirst ? '덜 나왔다고 더 좋다는 뜻은 아니에요. ' : ''}사기 전에 후기와 구성을 확인해 주세요. <a href="/c/${it.cat}/q/${it.q}">AI마다 한 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 원래 순위</a></p></section>
       <p class="row" style="margin-top:18px"><button type="button" id="have">이미 있대요. 다음 후보 보기</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물로 바꿔 보기' : '흔하지 않은 선물로 바꿔 보기'}</button>` : ''}</p>

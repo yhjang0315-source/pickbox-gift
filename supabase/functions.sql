@@ -207,7 +207,7 @@ AS $function$
        me as (select * from ms where token = p_token)
   select json_build_object(
     'mates', (select json_agg(json_build_object('nickname', nickname, 'bought', bought) order by created_at) from ms),
-    'effect', (select case when bool_and(plain is not null) then (count(*) filter (where plain <> pick))::int end from ms),
+    'effect', (select case when bool_and(plain is not null) then least(count(*) filter (where plain <> pick), case when count(*) > 3 then count(*) else 1 end)::int end from ms),
     'spare', (select case count(*) when 2 then null when 3 then least(count(f.k) - count(distinct f.k), 1) else count(f.k) - count(distinct f.k) end from ms left join lateral (
         select u.k from unnest(ms.ranking) with ordinality u(k, o) join public.pb_room_gifts(p_room) g on g.key = u.k where ms.budget_hi is null or g.min < ms.budget_hi order by u.o limit 1) f on true),
     'votes', (select case when (select count(*) from ms) <= 3 then least(count(*), 1) else count(*) end from ms where (select pick from me) = any(ranking)),
@@ -227,7 +227,9 @@ CREATE OR REPLACE FUNCTION public.pb_me(p_room text, p_token uuid)
  SET search_path TO ''
 AS $function$
   select json_build_object('nickname', m.nickname, 'ranking', m.ranking, 'lo', m.budget_lo, 'hi', m.budget_hi,
-    'status', r.status, 'pick', case when r.status = 'done' then m.pick end, 'plain', case when r.status = 'done' then m.plain end, 'bought', m.bought)
+    'status', r.status, 'pick', case when r.status = 'done' then m.pick end, 'plain', case when r.status = 'done' and ((select count(*) from public.members o where o.room_id = r.id) > 3
+        or (array_position(m.ranking, m.plain) < array_position(m.ranking, m.pick)
+          and (select g.ai from public.pb_room_gifts(p_room) g where g.key = m.pick) > (select g.ai from public.pb_room_gifts(p_room) g where g.key = m.plain))) then m.plain end, 'bought', m.bought)
   from public.members m join public.rooms r on r.id = m.room_id
   where m.room_id = p_room and m.token = p_token and r.expires_at > now()
 $function$;

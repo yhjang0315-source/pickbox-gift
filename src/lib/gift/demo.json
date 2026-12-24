@@ -58,7 +58,7 @@
      "hi": 200000,
      "status": "done",
      "pick": "c-ginseng",
-     "plain": "c-ginseng",
+     "plain": null,
      "bought": false
     },
     "mates": {
@@ -100,7 +100,7 @@
      "hi": 100000,
      "status": "done",
      "pick": "c-neck",
-     "plain": "c-neck",
+     "plain": null,
      "bought": false
     },
     "mates": {
@@ -191,7 +191,7 @@
      "hi": 100000,
      "status": "done",
      "pick": "f-plant",
-     "plain": "f-plant",
+     "plain": null,
      "bought": false
     },
     "mates": {
@@ -233,7 +233,7 @@
      "hi": 50000,
      "status": "done",
      "pick": "f-towel",
-     "plain": "f-towel",
+     "plain": null,
      "bought": false
     },
     "mates": {
@@ -324,7 +324,7 @@
      "hi": 50000,
      "status": "done",
      "pick": "k-sound",
-     "plain": "k-sound",
+     "plain": null,
      "bought": false
     },
     "mates": {
@@ -366,7 +366,7 @@
      "hi": 200000,
      "status": "done",
      "pick": "k-clothes",
-     "plain": "k-clothes",
+     "plain": null,
      "bought": false
     },
     "mates": {

@@ -262,7 +262,7 @@ async function load(focus) {
   else if (me && !editing && (info.waiting || info.count >= 2)) $('mine').after($('sharebox'), $('ownerbox')); // 초대를 보낸 뒤에는 내가 고른 것이 먼저
   else $('savemsg').after($('ownerbox'), $('sharebox'));
   if (me) $('mine').after($('donewrap')); // 내 선물이 먼저, 알리기와 파하기는 그다음
-  $('keepbox').hidden = DEMO || !(me || owner);
+  $('keepbox').hidden = DEMO || !me || owner; // 방장은 방장 링크 하나에 내 기록까지 들어 있다
   $('room').hidden = false;
   // 초대받은 사람만 들어오는 방
   const said = $('status').textContent;
@@ -484,7 +484,7 @@ async function family() {
       ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 예산 안에서 첫 단서대로 샀다면 ${mates.length > 3 ? `선물 ${spare}개가` : '선물이'} 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>`
       : '';
   return `<h3>함께 준비한 사람들</h3>
-    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답을 각자 살 이름을 좁히는 데 썼어요.' : ''}</p>
+    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? mates.length > 3 ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : ' AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.' : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답을 각자 살 이름을 좁히는 데 썼어요.' : ''}</p>
     <ul class="mates">${mates.map((m, i) => `<li class="g${i % 4}"><img src="/gifts/gift.webp" width="320" height="320" alt="" /><strong>${esc(m.nickname)}</strong><span>${m.bought ? '✓ 샀어요' : '아직 준비 중'}</span></li>`).join('')}</ul>
     <p class="small muted">산 사람 ${nb}/${mates.length}명.${nb === mates.length ? ' 모두 샀어요! 방장은 이제 방을 파해도 돼요.' : ''}</p>
     <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p>`;
@@ -495,7 +495,7 @@ async function sendFamImage() {
   const blob = await drawResult({
     head: !o.spare ? `선물 ${o.mates.length}개, 안 겹쳐요` : o.mates.length > 3 ? `겹칠 뻔한 선물 ${o.spare}개, 이제 0개` : '겹칠 뻔했는데, 0개예요',
     sub: `${info.title}, 각자 하나씩 몰래 맡았어요`,
-    note: o.effect ? `AI 답까지 보니 ${o.effect}명의 선물이 바뀌었어요` : '',
+    note: !o.effect ? '' : o.mates.length > 3 ? `AI 답까지 보니 ${o.effect}명의 선물이 바뀌었어요` : 'AI 답까지 보고 나눴어요',
     rows: o.mates.map((m) => ({ name: m.nickname, state: m.bought ? '✓ 샀어요' : '준비 중' })),
     img: '/gifts/gift.webp',
     site: `pickbox · ${location.host}`,
@@ -592,7 +592,7 @@ async function showMine() {
       : me.hi && x.min >= me.hi
         ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.'
         : me.hi && x.max > me.hi
-          ? '. 이 이름의 제품이 내 예산을 넘을 수도 있어요. "예산 안 가격"은 내 예산까지만 보여 줘요. 비어 있으면 다른 이름을 보세요.'
+          ? '. "예산 안 가격"이 비어 있으면 다른 이름을 보세요.'
           : '';
   box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
     <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
