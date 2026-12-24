@@ -461,17 +461,31 @@ const moved = () => me.ranking.some((k) => byKey[k] && ageRank(k));
 const tooDear = (k) => !!me.hi && byKey[k].min >= me.hi;
 const rowHits = (k) => (tooDear(k) ? byKey[k].brands[0].hits : topHits(byKey[k]));
 // 맡은 선물의 AI 답이 갈렸는데 내가 누른 것 중 훨씬 더 모인 것이 있으면 숨기지 않고 알린다. 왜 그것이 아닌지는 내 예산에서 온 것만 적는다
-function clearOther() {
+function clearOther(cheap = false) {
   const g = byKey[me.pick];
   if (topHits(g) >= 12) return '';
   const k = me.ranking
-    .filter((x) => byKey[x] && x !== me.pick && topHits(byKey[x]) >= Math.max(12, topHits(g) + 6))
+
+    .filter((x) => byKey[x] && x !== me.pick && !(cheap && tooDear(x)) && topHits(byKey[x]) >= Math.max(12, topHits(g) + 6))
     .sort((a, b) => topHits(byKey[b]) - topHits(byKey[a]))[0];
   if (!k) return '';
   const why =
     me.hi && byKey[k].min >= me.hi ? ' 다만 내 예산보다 비싸요.' : byKey[k].max <= me.lo ? ' 다만 내 예산보다 가벼워요.' : '';
   const top = (x) => `${lowOf(byKey[x]) && !tooDear(x) ? '예산에 맞는 ' : ''}1위 24번 중 ${rowHits(x)}번`;
   return ` AI 답은 함께 누른 ${esc(labelOf(k))} 쪽이 더 모였어요(${top(k)}, 이 선물은 ${top(me.pick)}).${why}`;
+}
+// 까닭이 한 단서와만 견주고 끝나면, 맨 먼저 누른 것이 빠진 까닭과 AI 답이 더 모인 단서를 덧붙인다. 모두 내 예산과 날, 내 단서에서만 나온 말이다
+function alsoWhy(rank, said) {
+  if (rank < 1) return '';
+  const first = me.ranking.find((k) => byKey[k]),
+    late =
+      first && first !== me.pick && !said.includes(esc(textOf(first))) && !said.includes('예산보다 비싸')
+        ? tooDear(first)
+          ? '내 예산보다 비싸서'
+          : lateWhy(first)
+        : '',
+    other = clearOther(true); // 비싸서 빠진 것은 앞 문장에서 말했으니 되풀이하지 않는다
+  return `${late ? ` ${moved() ? '함께' : '가장 먼저'} 누른 “${esc(textOf(first))}”는 ${late} 뒤로 갔어요.` : ''}${other}`;
 }
 // 왜 이 단서를 맡았는지: 서버가 나눌 때 쓴 점수(supabase/migrations의 마지막 pb_assign)와 똑같이 셈해, 실제로 가장 크게 작용한 까닭만 적는다
 function whyText(rank, n, cnt, lost) {
@@ -577,11 +591,9 @@ function pathBox() {
                     : homely(k)
                       ? '이날 선물로는 생활용품에 가까워요'
                       : mine.indexOf(k) < mine.indexOf(me.pick) && topHits(x) < topHits(byKey[me.pick])
-                        ? me.plain && me.plain !== me.pick
-                          ? 'AI 답이 덜 모였어요'
-                          : '이번에는 뒤로 미뤘어요'
+                        ? '모두의 선물을 맞추느라 미뤘어요'
                         : mine.indexOf(k) < mine.indexOf(me.pick)
-                          ? '이번에는 뒤로 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
+                          ? '모두의 선물을 맞추느라 미뤘어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
                           : mine.includes(me.pick)
                             ? '나중에 누른 단서예요'
                             : '이번에는 뒤로 미뤘어요';
@@ -672,13 +684,15 @@ async function family() {
     nb = mates.filter((m) => m.bought).length;
   if ($('saved')) $('saved').innerHTML = scene(mates, spare);
   if ($('effline'))
-    $('effline').textContent = effect
-      ? mates.length > 3
-        ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
-        : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
-      : effect === 0
-        ? '누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.'
-        : '';
+    $('effline').textContent =
+      (effect && me && me.plain === me.pick ? '내 담당은 AI 답을 빼도 같아요. ' : '') +
+      (effect
+        ? mates.length > 3
+          ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
+          : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
+        : effect === 0
+          ? '누가 맡을지는 AI 답을 빼도 같았고, 무엇을 살지는 AI 답으로 골랐어요.'
+          : '');
   return `<div class="sendbox"><div><p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
     <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p></div><img id="fampre" class="fampre" alt="보낼 그림 미리보기. 이름과 준비 상태만 있고 선물 이름은 없어요" hidden /></div>`;
@@ -857,7 +871,10 @@ async function showMine() {
           $('cardline').textContent = `“${SPARE_CARD}”`;
           $('why').innerHTML =
             '<span class="aibadge">AI가 고른 여분</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI 여러 곳의 답이 가장 또렷한 것으로 채웠어요.';
-        } else $('why').innerHTML = whyText(rank, n, o.mine, o.lost);
+        } else {
+          const said = whyText(rank, n, o.mine, o.lost);
+          $('why').innerHTML = said + alsoWhy(rank, said);
+        }
       })
       .catch(() => {
         $('why').textContent = '';

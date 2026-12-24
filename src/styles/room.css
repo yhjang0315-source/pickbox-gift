@@ -1452,3 +1452,8 @@ legend:focus {
     width: 300px;
   }
 }
+@media (min-width: 900px) {
+  .mb {
+    max-width: 640px;
+  }
+}
