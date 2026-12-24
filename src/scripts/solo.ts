@@ -112,7 +112,9 @@ const month = () => {
 const fits = (m: Item) => (!m.on || m.on.includes(month())) && (!m.occ || !when.get().o || when.get().o!.key === m.occ);
 /** 연인 사이의 날에는 휴지나 프라이팬 같은 살림을 뒤로 보낸다 */
 const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon', 'f-pot', 'f-bowl', 'fm-tissue', 'fm-korbowl', 'fm-knife'];
-const chore = (k: string, o = when.get().o?.key) => !!o && SWEET.includes(o) && DAILY.includes(k);
+/** 아이가 풀어 보는 날에는 로션이나 샴푸 같은 생활용품을 뒤로 보낸다 */
+const PLAY = ['xmas', 'child', 'bday'], CARE = ['k-lotion', 'km-bath', 'k-wear'];
+const chore = (k: string, o = when.get().o?.key) => !!o && ((SWEET.includes(o) && DAILY.includes(k)) || (PLAY.includes(o) && CARE.includes(k)));
 /** 겹쳐 보라고 권할 짝: 철과 날은 물론 예산과도 맞아야 한다 */
 const worth = (m: Item) => fits(m) && !(budget().hi && m.min >= budget().hi!) && !chore(m.key);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
@@ -151,7 +153,7 @@ function candidates(): Cand[] {
       over: over(it) === 40,
       why:
         chore(k)
-          ? '이날 선물로는 살림에 가까워 뒤로 갔어요'
+          ? '이날 선물로는 생활용품에 가까워 뒤로 갔어요'
           : season > 0
           ? '철이 지나서 뒤로 갔어요'
           : skip && D.COMMON.includes(k)
@@ -370,7 +372,7 @@ function result(focus = true) {
             ? `${mon}월에는 철이 지난 선물이에요. 미리 챙기는 선물로 생각해 주세요.`
             : w.o && !D.SEASON[it.key] && !it.on && !from.some((k) => D.SEASON[k])
               ? from.some((k) => chore(k))
-                ? `${w.o.name} 선물로는 살림에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
+                ? `${w.o.name} 선물로는 생활용품에 가까워요. 취향이 보이는 모습을 하나 더 눌러 보세요.`
                 : '철을 타지 않는 선물이에요.'
               : mon && D.SEASON[it.key]
                 ? `${mon}월에 꼭 맞는 철은 아니지만, 철이 지난 것도 아니에요.`
@@ -380,6 +382,12 @@ function result(focus = true) {
         !uncommon() && cur === all[0] && first && first !== cur && it.top[0].hits > first.it.top[0].hits
           ? ` 먼저 누른 ${first.it.label}보다 AI 답이 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${it.top[0].hits}번, ${first.it.label} 1위는 ${first.it.top[0].hits}번).`
           : '';
+    // 먼저 누른 모습의 후보가 밀렸으면 까닭을 적는다
+    const at = (c: Cand) => Math.min(...c.from.map((k) => order.indexOf(k))),
+      was = lead || cur !== all[0] ? undefined : all.filter((c) => c !== cur && at(c) < at(cur)).sort((a, b) => at(a) - at(b) || b.from.length - a.from.length)[0],
+      ahead = was
+        ? `먼저 누른 모습에서 나온 “${esc(was.it.label)}” 쪽은 ${was.over ? '예산보다 비싸서' : was.it.max <= lo ? '예산보다 가벼워서' : was.season > 0 ? '철이 지나서' : [was.it.key, ...was.from].some((k) => chore(k)) ? '생활용품에 가까워서' : uncommon() && D.COMMON.includes(was.it.key) ? '흔한 선물이라' : '누른 순서에 AI 답까지 함께 보니'} 다음 후보로 뒀어요. `
+        : '';
     // 사흘 안에 줘야 하면 배송부터 살피게 한다
     const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,
       soon = due >= 0 && due <= 3 ? ` ${due ? `${due}일 뒤라` : '오늘이라'} 배송이 늦을 수 있어요. 가까운 매장에서 바로 살 수 있는지 먼저 보세요.` : '';
@@ -445,7 +453,7 @@ function result(focus = true) {
       <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">예산 안 가격</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
-      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>
       ${hint}
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>

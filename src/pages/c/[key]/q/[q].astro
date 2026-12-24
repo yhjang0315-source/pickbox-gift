@@ -28,7 +28,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
 ---
 <Base title={`${q.text} | AI 답변 모음`} description={description} period={view ? period : `${c.window.to_week} 시작 주`} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>
   <div class="top"><i set:html={giftImg(mix ? mixPic(mix) : view ? view.key : /텐트|침낭|타프|버너/.test(q.text) ? 'c-chair' : catGift(c.key), true)} /><div><p class="muted"><a href={`/c/${c.key}`}>{c.name}</a></p><h1>“{q.text}”</h1></div></div>
-  <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>. 그 페이지의 질문 목록에서 “{q.text}”를 찾으면 원문과 회차별 답변이 있어요. · 가장 최근 주({c.window.to_week} 시작 주) 답변</p>
+  <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>. 그 페이지의 질문 목록에서 “{q.text}”를 찾으면 원문과 회차별 답변이 있어요. · 가장 최근 주({c.window.to_week} 시작 주) 답변 <button type="button" id="qcopy" style="padding:10px 0;background:none;border:0;color:var(--accent);text-decoration:underline;font:inherit;cursor:pointer" data-q={q.text} hidden>질문 복사</button><span id="qmsg" role="status"></span></p>
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ' 4주를 모은 결과를 먼저, 가장 최근 주의 답을 그 아래에 뒀어요.' : ' 아래는 가장 최근 주의 답이에요.'}</p>
   {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${gi(said(k).group)}`}><i set:html={giftImg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}
   {mix && <p class="clue">두 모습을 겹치면 열리는 질문이에요. 선물은 <b>{mix.label}</b>. {mix.why} <a href={`/solo#k=${mix.pairs[0].join(',')}`}>이 두 모습으로 고르기</a></p>}
@@ -59,5 +59,9 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   <QuestionTable q={q} heading={false} />
   </details>
   <p><a href="/">각자 눈치챈 단서로 선물방 만들기</a></p>
+  <script is:inline>
+    (() => { const b = document.getElementById('qcopy'); if (!navigator.clipboard) return; b.hidden = false;
+      b.addEventListener('click', () => navigator.clipboard.writeText(b.dataset.q).then(() => { document.getElementById('qmsg').textContent = ' 복사했어요. GenRank.com 페이지에서 붙여 넣어 찾으세요.'; }, () => { document.getElementById('qmsg').textContent = ' 복사하지 못했어요. 위 질문을 길게 눌러 복사해 주세요.'; })); })();
+  </script>
 </Base>
 <style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; }   .cpatch .sm { font-size: 22px; } .common { list-style: none; padding: 0; } .common li { margin: 0 0 4px; padding: 13px 16px; background: linear-gradient(#cddcf5, #cddcf5) 0 0 / var(--w) 100% no-repeat #eef3fb; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .common li a { font-weight: 700; } .common li .muted { color: var(--ink); }</style>

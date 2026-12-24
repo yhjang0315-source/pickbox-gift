@@ -448,7 +448,7 @@ function aiDid() {
   const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
   const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
-  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named}`;
+  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named || (best ? '' : 'AI 답은 살 이름을 좁히는 데 썼어요.')}`;
 }
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
@@ -553,7 +553,7 @@ async function showMine() {
     const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>${ready ? '모두 골랐어요' : '나누기를 기다리는 중이에요'}</h2>
-      <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '' : '초대장은 한 번만 쓸 수 있으니, '}다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.</p>
+      <p>${localStorage.getItem(ownKey) ? (ready ? '방장 메뉴에서 “지금 나누기”를 눌러 주세요.' : '모두 고르면 방장 메뉴에서 나눠 주세요.') : '방장이 나누면 이 화면이 결과로 바뀌어요. 닫았다가 다시 열어도 돼요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서 보려면 방장 메뉴의 “방장 링크 복사”를 먼저 해 두세요.' : '초대장은 한 번만 쓸 수 있으니, 다른 브라우저에서 보려면 아래 “내 기록 링크 복사”를 먼저 해 두세요.'}</p>
       <p class="small muted">내가 누른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
@@ -626,6 +626,10 @@ async function showMine() {
           $('poolbox').innerHTML =
             `<div class="pool">${x.img}<p><strong>${o.pool.n ? `${nOf(o.pool.n)}이` : '여럿이'} 눈치챈 ${esc(x.label)}, 이번엔 아무도 못 맡았어요</strong>“${esc(x.text)}”는 대략 ${won(x.min)}원부터라, 누른 사람 가운데는 예산에 맞는 사람이 없었어요. ${o.mates.length}명이 모으면 한 사람에 ${won(each)}원쯤부터예요. 이 단서를 누른 사람에게만 보여요.</p></div>`;
         }
+        // 셋 이하면 남이 눌렀는지는 말하지 않고, 내 예산보다 비싼 내 단서만 두고 함께 사는 길을 알린다
+        const big = !o.pool && o.mates.length <= 3 && me.hi && me.ranking.find((k) => k !== me.pick && byKey[k] && byKey[k].min >= Math.max(me.hi, 50000));
+        if (big)
+          $('poolbox').innerHTML = `<div class="pool">${byKey[big].img}<p><strong>${esc(josa(labelOf(big), '은', '는'))} 혼자 사기엔 비싸요</strong>대략 ${won(byKey[big].min)}원부터예요. 꼭 해 드리고 싶다면 함께 사자고 말을 꺼내 보세요. 내 예산만 보고 하는 말이라, 다른 분이 눌렀는지는 알려 드리지 않아요.</p></div>`;
         if (n > 1) $('votes').textContent = n === info.count ? '나 말고도 눈치챈 사람이 있어요 ' : `${info.count}명 중 ${n}명이 눈치챘어요 `;
         if (!n) {
           $('ctext').textContent = '';

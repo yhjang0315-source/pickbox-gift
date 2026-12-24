@@ -55,6 +55,12 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     </div>
   </section>
 
+  <ol class="steps">
+    <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 친구를 골라 초대해요.</span></li>
+    <li class="g1"><strong>눈치챈 것 누르기</strong><span>각자 본 모습을 3개에서 5개 눌러요. 무엇을 눌렀는지는 나만 봐요.</span></li>
+    <li class="g2"><strong>한 번에 나누기</strong><span>누른 순서, 예산, 선물하는 날, AI 답을 함께 보고 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 보고, 다 끝나면 방을 파해요.</span></li>
+  </ol>
+
   <form id="create" class="create">
     <fieldset>
       <legend>누구 선물인가요?</legend>
@@ -95,11 +101,6 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 답 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
   </ul>)}
 
-  <ol class="steps">
-    <li class="g0"><strong>방 만들기</strong><span>누구 선물인지 정하고, 함께 준비할 친구를 골라 초대해요.</span></li>
-    <li class="g1"><strong>눈치챈 것 누르기</strong><span>각자 본 모습을 3개에서 5개 눌러요. 무엇을 눌렀는지는 나만 봐요.</span></li>
-    <li class="g2"><strong>한 번에 나누기</strong><span>누른 순서, 예산, 선물하는 날, AI 답을 함께 보고 한 사람에 하나씩 나눠요. 맡은 선물은 본인만 보고, 다 끝나면 방을 파해요.</span></li>
-  </ol>
 
   <h2>단서 {every.length}가지, 단서마다 AI에게 물은 질문 하나</h2>
   <p class="muted">AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 매주 한 번씩 4주, 단서마다 24번 물은 GenRank.com 기록({period})이에요. 선물 이름을 누르면 AI마다 한 답을, 브랜드를 누르면 GenRank.com의 그 브랜드 페이지를 볼 수 있어요.</p>
