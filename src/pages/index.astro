@@ -210,7 +210,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .say, .tout, .tchips, .cta { grid-column: 1; }
   .cloth { grid-column: 2; grid-row: 1 / span 4; position: relative; min-height: 500px; } .boj { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .gicon { position: absolute; left: 50%; top: 50%; width: 290px; height: 290px; margin: -152px 0 0 -145px; filter: drop-shadow(0 10px 8px rgba(27, 32, 72, .35)); transition: transform .5s cubic-bezier(.2, .9, .3, 1.3) .75s, opacity .15s .75s; }
-  .tout > * { transition: opacity .25s 1s; } .wrapped .gicon { transform: scale(.3) translateY(30%); opacity: 0; transition: opacity .12s; } .wrapped .tout > * { opacity: 0; transition: opacity .12s; }
+  .wrapped .gicon { transform: scale(.3) translateY(30%); opacity: 0; transition: opacity .12s; }
   .say h1 { margin: 24px 0 10px; } .say .lead { color: var(--ink); font-size: 18px; line-height: 1.5; margin: 0; }
   .faces { display: flex; margin-top: 18px; } .face { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; } .face + .face { border-left: 0; } .face[aria-pressed='true'] { background: var(--ink); color: #fff; } .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } .tc[hidden], .qbox[hidden], .quilt[hidden], .swap[hidden] { display: none; }
   .tchips { margin-top: 22px; } .tout { margin: 20px 0 0; } .tout strong { display: block; font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1.15; } .tout p { margin: 2px 0 0; font-size: 16px; }

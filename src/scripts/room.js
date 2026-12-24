@@ -175,6 +175,14 @@ const ageKey = `pb_age_${room}`,
 // 방장이 고른 나이대와 두 단계 넘게 떨어진 단서(나이대는 서버로 보내지 않으므로, 보내기 전에 이 브라우저에서 순서를 뒤로 옮긴다)
 const farAge = (k) => !!ageOf() && !!byKey[k] && Math.abs(GROUPS.indexOf(byKey[k].group) - ageOf()) >= 2;
 const waitText = (n) => `${info.count ? `${info.count}명이 골랐고, ` : ''}초대한 ${n}명을 기다려요.`;
+// 받을 사람이 방 주소만 보고 눈치채지 않게, 초대장도 내 기록도 없으면 누구 선물인지 가린다
+function veil() {
+  document.title = '선물방 | pickbox';
+  $('title').textContent = '선물방';
+  $('status').textContent = '';
+  $('when').hidden = true;
+}
+let invites = null;
 async function load(focus) {
   let netErr = false;
   info = room
@@ -267,6 +275,7 @@ async function load(focus) {
   $('agetip').hidden = info.aud !== 'kid';
   showAge();
   if (owner && info.invite) {
+    if (invites) ownSteps(invites); // 고른 직후에 ✓가 늦게 붙지 않게 아는 것부터 그린다
     drawInvites();
     if (!info.waiting && info.count < 2) $('ownerfold').open = true;
   } // 아직 아무도 초대 안 했으면 초대 칸을 펼쳐 둔다
@@ -332,9 +341,11 @@ async function load(focus) {
       ? await rpc('pb_invite_open', { p_room: room, p_invite: localStorage.getItem(invKey) }).catch(() => null)
       : null;
   $('status').textContent = said;
+  if (!DEMO && info.invite && !me && !owner && !localStorage.getItem(invKey)) veil();
   const shut = open && info.invite && !me && !owner && (!inv || inv.used);
   $('uninvited').hidden = !shut;
   if (shut) {
+    if (!inv) veil();
     $('usedinv').hidden = !inv;
     $('noinv').hidden = !!inv;
     $('join').hidden = true;
@@ -493,8 +504,6 @@ function whyText(rank, n, cnt, lost) {
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  const did = aiDid(),
-    more = plainText() + aiRole();
   return `<section class="path"><h2>${rows.length > 1 ? `내 단서 ${mine.length}개, AI 답이 모인 정도` : '내 선물에 AI 답이 모인 정도'}</h2><ol>${rows
     .map((k) => {
       const x = byKey[k],
@@ -519,14 +528,12 @@ function pathBox() {
                       ? me.plain && me.plain !== me.pick
                         ? 'AI 답이 덜 모였어요'
                         : '함께 나누면서 넘어갔어요'
-                      : mine.indexOf(k) < mine.indexOf(me.pick) && fitOf(k) > fitOf(me.pick)
-                        ? `${josa(labelOf(me.pick), '이', '가')} 이날에 더 어울려요`
-                        : mine.indexOf(k) < mine.indexOf(me.pick)
-                          ? '함께 나누면서 넘어갔어요'
-                          : '';
+                      : mine.indexOf(k) < mine.indexOf(me.pick)
+                        ? '함께 나누면서 넘어갔어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
+                        : '';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
-    .join('')}</ol>${more || (did ? `<p class="small">${did}</p>` : '')}<p class="small" id="effline"></p></section>`;
+    .join('')}</ol>${plainText()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p></section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -563,10 +570,8 @@ function aiDid() {
     mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
-  // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
-  const named =
-    g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
-  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named || (best || (me.plain && me.plain !== me.pick) ? '' : 'AI 답은 살 이름을 좁히는 데 썼어요.')}`;
+  const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
 }
 function aiRole() {
   const g = byKey[me.pick],
@@ -575,15 +580,15 @@ function aiRole() {
     // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
     const p = byKey[me.plain];
     return p && mine.includes(me.pick) && topHits(p) >= topHits(g)
-      ? `<p class="role">AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요.</p>`
+      ? `AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요.`
       : '';
   }
   if (mine.length < 2 || !mine.includes(me.pick)) return '';
   const hits = (k) => topHits(byKey[k]),
     best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
   if (best === me.pick) return '';
-  if (farAge(best)) return `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나이대가 멀어서 뒤로 보냈어요.</p>`;
-  return `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. 누가 무엇을 맡았는지는 비밀이라, 바꿔 사면 겹칠 수 있어요.</p>`;
+  if (farAge(best)) return `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나이대가 멀어서 뒤로 보냈어요.`;
+  return `AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요.`;
 }
 const cardOf = (g) => cardFor(g.card, info.occ);
 function plainText() {
@@ -620,7 +625,7 @@ async function family() {
         ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
         : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
       : effect === 0
-        ? 'AI 답을 빼고 나눠 봐도 선물은 같았고, AI 답은 살 이름을 고르는 데 썼어요.'
+        ? 'AI 답을 빼고 나눠 봐도 선물은 같았어요.'
         : '';
   return `<p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
@@ -1107,6 +1112,7 @@ async function drawInvites() {
     $('invmsg').textContent = '초대 목록을 못 불러왔어요. 새로고침해 주세요.';
     return;
   }
+  invites = list;
   ownSteps(list);
   const sent = JSON.parse(localStorage.getItem(sentKey) || '[]'),
     left = list.filter((v) => !v.done).length;

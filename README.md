@@ -57,7 +57,7 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0034을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0035을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (필수) 만료된 방과 접속 기록 지우기: 개인정보처리방침에서 약속한 일이라 꼭 켭니다. SQL Editor에서 `create extension if not exists pg_cron; select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. 꼭 바꿔 주세요. `.env`를 비워 두면 `npm run dev`든 `npm run build`든 방 만들기가 막힙니다(시험 방이 운영 데이터베이스에 생기지 않게. 운영 배포만 `vercel.json`의 `PUBLIC_PICKBOX_LIVE=1`로 엽니다). 예시 방과 혼자 고르기는 그대로 됩니다. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
@@ -92,6 +92,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **서버** | `supabase/migrations/`(번호 순서), `supabase/setup.sql`(한 번에 설치) |
 | 표 8개 | `rooms`(방), `members`(참여자, 단서와 맡은 선물), `invites`(초대장), `gifts`·`gift_variants`·`gift_occ`·`gift_low`(단서표, 그날의 질문, 날과 어울리는 것, 예산별 점수), `hits`(남용 막기). 모두 직접 읽기는 막고 `pb_` 함수로만 다룸 |
 | 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0034 철과 예산 계산 손질. 지금 함수는 `supabase/functions.sql`만 보면 됨 |
+| `0035` | AI 답이 갈리는 선물(24번 중 8번 미만)을 누른 순서 두 칸만큼 뒤로 미루기 |
 | **스크립트** | `scripts/data/`(수집), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
 | **테스트** | `tests/gift/`(실제로 나눠 보기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
 | **그림, 글꼴** | `public/gifts/`, `public/fonts/`, `assets/fonts/` |

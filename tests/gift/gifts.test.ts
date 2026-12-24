@@ -28,7 +28,7 @@ describe('gifts', () => {
   });
 });
 
-import { buildClues, buildMixes, buildVariants, clueStrength, lowPick, CLUES, MIXES, PARENT_CLUES, GROUPS, AUDS, audOf, gi, OCC_FIT, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
+import { buildClues, buildMixes, buildVariants, clueStrength, clueScore, lowPick, CLUES, MIXES, PARENT_CLUES, GROUPS, AUDS, audOf, gi, OCC_FIT, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
 import { readFileSync } from 'node:fs';
 import { TOUCH } from '../../src/lib/gift/touch';
 describe('clues', () => {
@@ -51,9 +51,21 @@ describe('clues', () => {
     for (const r of db) r[4] = fix[r[0] as string] ?? r[4];
     expect(db).toEqual(clues.filter((c) => audOf(c.key) === 'parents').map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
   });
+  const sql35 = readFileSync('supabase/migrations/0035_split.sql', 'utf8');
+  const split = {
+    gifts: Object.fromEntries([...sql35.matchAll(/gifts set ai = (-?\d+) where key = '([a-z-]+)';/g)].map((m) => [m[2], Number(m[1])])),
+    variants: Object.fromEntries([...sql35.matchAll(/gift_variants set ai = (-?\d+) where key = '([a-z-]+)' and tag = '(\w+)';/g)].map((m) => [`${m[2]} ${m[3]}`, Number(m[1])])),
+    low: Object.fromEntries([...sql35.matchAll(/gift_low set ai = (-?\d+) where key = '([a-z-]+)' and under = (\d+);/g)].map((m) => [`${m[2]} ${m[3]}`, Number(m[1])])) as Record<string, number>,
+  };
+  it('답이 갈리는 선물을 미루는 점수(0035)가 clues.ts와 같다', () => {
+    const of = (cs: any[], id: (c: any) => string) => Object.fromEntries(cs.filter((c) => clueScore(c) !== clueStrength(c)).map((c) => [id(c), clueScore(c)]));
+    expect(split.gifts).toEqual(of(clues, (c) => c.key));
+    expect(split.variants).toEqual(of(buildVariants(loadAll()), (c) => `${c.key} ${c.tag}`));
+  });
   it('예산이 낮을 때의 AI 점수(0034)가 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0034_low_ai.sql', 'utf8'), rows = [...sql.matchAll(/\('([a-z-]+)', (\d+), (\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
-    expect(rows).toEqual(buildClues(loadAll()).flatMap((c) => (lowPick(c) ?? []).map((l) => [c.key, l.under, l.ai])));
+    const cut = split.low;
+    expect(rows.map(([k, u, ai]) => [k, u, cut[`${k} ${u}`] ?? ai])).toEqual(buildClues(loadAll()).flatMap((c) => (lowPick(c) ?? []).map((l) => [c.key, l.under, l.ai])));
     expect(buildVariants(loadAll()).some((v) => lowPick(v))).toBe(false);
   });
   it('철과 때(0016)가 clues.ts와 같다', () => {

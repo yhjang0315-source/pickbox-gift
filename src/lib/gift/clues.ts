@@ -1229,12 +1229,13 @@ export function lowPick(c: ClueView) {
         next: rest.filter((b) => !three.includes(b) && b.hits * 3 >= rest[0].hits).slice(0, 2),
         hits: three[0].hits,
         least: three.at(-1)!.hits,
-        ai: Math.round(
-          pool
-            .filter((b) => !dear(b))
-            .slice(0, 3)
-            .reduce((s, b) => s + b.hits, 0) / 4,
-        ),
+        ai:
+          Math.round(
+            pool
+              .filter((b) => !dear(b))
+              .slice(0, 3)
+              .reduce((s, b) => s + b.hits, 0) / 4,
+          ) - splitCut(three[0].hits, c.tries),
         split: splitLine(
           c,
           out.map((b) => b.name),
@@ -1296,3 +1297,7 @@ export const topLine = (c: ClueView) => {
   return t.length > 1 ? `공동 1위 ${t.map((b) => b.name).join(', ')}` : `1위 ${t[0].name}`;
 };
 export const clueStrength = (c: ClueView) => Math.round(c.brands.slice(0, 3).reduce((s, b) => s + b.hits, 0) / 4);
+/** 1위가 세 번 중 한 번도 안 나온 선물("갈려요")은 무엇을 살지 또렷하지 않아, 나눌 때 누른 순서 두 칸만큼 뒤로 미룬다(0035) */
+export const SPLIT_STEP = 8;
+export const splitCut = (hits: number, tries: number) => (hits < tries / 3 ? SPLIT_STEP : 0);
+export const clueScore = (c: ClueView) => clueStrength(c) - splitCut(c.brands[0].hits, c.tries);

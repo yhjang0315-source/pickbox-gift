@@ -67,7 +67,7 @@ describe('pb_assign을 실제로 실행', () => {
     const at = async (key: string, hi: number | null, occ: string | null = null) => { const r = await room([['가', ['f-plant', 'f-coffee', 'f-paper'], 0, 50000]], occ, null, 'friend'); return one('public.pb_ai($1, $2, 99, $3)', [r.id, key, hi]); };
     expect(await at('f-plant', 100000)).toBe(5); expect(await at('f-plant', 200000)).toBe(99); expect(await at('f-plant', null)).toBe(99); expect(await at('f-coffee', 30000)).toBe(99);
     const r = await room([['방장', ['f-paper', 'f-towel', 'f-coffee', 'f-glass'], 30000, 50000], ['민지', ['f-paper', 'f-coffee', 'f-robot', 'f-plant'], 50000, 100000], ['수현', ['f-paper', 'f-towel', 'f-plant'], 0, 30000]], 'house', '2027-01-09', 'friend');
-    await r.assign(); const x = (await r.rows())[1]; expect(x.pick).toBe('f-coffee');
+    await r.assign(); const x = (await r.rows())[1]; expect(x.pick).toBe('f-plant'); // 원두는 답이 갈려(24번 중 7번) 두 칸 뒤로 간다(0035)
   });
   it('철 지난 선물은 AI 답이 가장 많이 모였어도 제철 단서보다 앞에 오지 않는다', async () => {
     const r = await room([['가', ['c-warm', 'c-damp', 'c-chair'], 200000, null], ['나', ['c-tea', 'c-herb', 'c-light'], 0, 50000]], 'parents', '2027-05-08');
