@@ -315,7 +315,7 @@ function paint() {
     b.classList.toggle('can', !!mix);
     b.classList.toggle('over', dear && !mix);
     now.textContent = mix
-      ? '겹치면 새 답이 열려요'
+      ? '이으면 새 답이 열려요'
       : dear
         ? '예산보다 비싸요'
         : it.tag || fitsOcc(it)
@@ -328,19 +328,19 @@ function paint() {
   document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => {
     a.querySelector('b')!.textContent = String(order.filter((k) => clue(k).gt === Number(a.dataset.t)).length || '');
   });
-  document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />겹쳐 보세요' : '본 모습을<br />눌러 보세요';
+  document.querySelector('#solo h1')!.innerHTML = uncommon() ? '본 모습 두 개를<br />이어 보세요' : '본 모습을<br />눌러 보세요';
   $('lead').textContent = uncommon()
-    ? '하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.'
+    ? '하나만 보면 흔한 선물이 나와요. 둘을 이으면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.'
     : '무난한 게 제일 좋을 때도 있어요. 누른 것 가운데 때에 맞고 AI 답이 많이 모인 선물부터 보여 드려요. 1개에서 5개까지 눌러 주세요.';
   $('swhint').textContent = uncommon()
     ? '끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.'
-    : '켜면 두 모습을 겹친 선물과 덜 흔한 답부터 보여 줘요.';
+    : '켜면 두 모습을 이은 선물과 덜 흔한 답부터 보여 줘요.';
   const o = opened(),
     first = o.length ? candidates()[0] : undefined; // 열렸다고 알린 답이 맨 앞이 아니면 미리 말해 둔다
   $('open').innerHTML = o.length
-    ? `겹쳤어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : first && !o.some((m) => m.key === first.it.key) ? ` <small>다만 ${o.every((m) => m.max <= budget().lo) ? '고른 예산보다 가벼워서' : '이번에는 덜 맞아서'} ${esc(first.it.label)} 다음에 보여 드려요.</small>` : ''}`
+    ? `두 모습을 이었어요. <b>${o.map((m) => esc(m.label)).join(', ')}</b> 열림${o.every((m) => m.min >= (budget().hi ?? Infinity)) ? ' <small>다만 고른 예산보다 비싸서 뒤에 보여 드려요.</small>' : first && !o.some((m) => m.key === first.it.key) ? ` <small>다만 ${o.every((m) => m.max <= budget().lo) ? '고른 예산보다 가벼워서' : '이번에는 덜 맞아서'} ${esc(first.it.label)} 다음에 보여 드려요.</small>` : ''}`
     : order.length
-      ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 겹쳐 보세요.<br />${partners()
+      ? `${order.length}개 눌렀어요. 이 모습도 보셨으면 이어 보세요.<br />${partners()
           .map((k) => `<button type="button" data-add="${k}">${esc(clue(k).text)}</button>`)
           .join('')}`
       : '';
@@ -502,7 +502,7 @@ function result(focus = true) {
           : '';
     const time = it.tag
       ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.`
-      : fitsOcc(it)
+      : fitsOcc(it) || from.some((k) => fitsOcc(dated(k)))
         ? `${w.o!.name} 선물로 특히 어울려요.`
         : cur.season < 0 && mon
           ? `${mon}월에 쓰기 좋은 선물이에요.`
@@ -559,9 +559,9 @@ function result(focus = true) {
       uncommon() && D.COMMON.includes(it.key) && cur === all[0]
         ? order.length > 1
           ? order.every((k) => D.COMMON.includes(k))
-            ? ' 누른 모습이 모두 흔한 선물 쪽이라 이걸 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.'
+            ? ' 누른 모습이 모두 흔한 선물 쪽이라 이걸 먼저 보여 드려요. 다른 모습을 하나 더 눌러 이어 보세요.'
             : ' 흔한 선물이지만, 함께 누른 다른 모습은 예산이나 때에 덜 맞아 이걸 먼저 보여 드려요.'
-          : ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 겹쳐 보세요.'
+          : ' 흔한 선물이지만 누른 모습이 이것뿐이라 먼저 보여 드려요. 다른 모습을 하나 더 눌러 이어 보세요.'
         : '';
     // 겹친 답이 없으면 까닭과, 누른 것과 만나는 조각 하나를 알려 준다
     const near =
@@ -577,7 +577,7 @@ function result(focus = true) {
             .sort((a, b) => order.indexOf(a.have!) - order.indexOf(b.have!))[0]
         : undefined;
     const hint = near
-      ? `<p class="near">${order.length > 1 ? '누른 모습끼리는 겹쳐서 열리는 답이 없었어요.' : '하나만 눌러서 겹친 답은 없어요.'} “${esc(clue(near.add!).text)}”도 보셨다면 ${esc(near.m.label)} 쪽이 열려요. <button type="button" id="near">그 모습도 봤어요</button></p>`
+      ? `<p class="near">${order.length > 1 ? '누른 모습끼리는 이어서 열리는 답이 없었어요.' : '하나만 눌러서 이은 답은 없어요.'} “${esc(clue(near.add!).text)}”도 보셨다면 ${esc(near.m.label)} 쪽이 열려요. <button type="button" id="near">그 모습도 봤어요</button></p>`
       : '';
     // 누른 것이 모두 철 지난 것이면, 그 달에 맞는 모습을 먼저 권한다
     const cold =
@@ -657,9 +657,9 @@ function result(focus = true) {
       <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select><span class="small muted">바꾸면 바로 다시 골라요</span></p>
       ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
-      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(from.map((k) => it.whys?.[k]).find(Boolean) ?? it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() && !aged ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 이었어요</span> ${esc(from.map((k) => it.whys?.[k]).find(Boolean) ?? it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() && !aged ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
       ${aged}${hint}
-      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : `${low ? '예산에 맞는 이름 가운데' : '이 질문에는'} 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.`}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원(pickbox가 어림한 값).${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
+      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : `${low ? '예산에 맞는 이름 가운데' : '이 질문에는'} 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.`}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원(pickbox가 어림한 값).${over}</p>${next.length ? `<details class="fd aiwhy"${names.length > 1 ? '' : ' open'}><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
       <div class="cols"><div>
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>

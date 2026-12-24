@@ -32,7 +32,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
   <p class="gr-src">출처: <a href={genrankCategoryUrl(c.key)}>GenRank.com {c.name} 페이지</a>. 질문마다 따로 된 주소는 확인하지 못해 품목 페이지로 이어 드려요. 그 페이지의 질문 목록에서 “{q.text}”를 찾으면 원문과 회차별 답변이 있어요. <button type="button" id="qcopy" style="padding:10px 0;background:none;border:0;color:var(--accent);text-decoration:underline;font:inherit;cursor:pointer" data-q={q.text} hidden>질문 복사</button><span id="qmsg" role="status"></span></p>
   <p class="lead">GenRank.com이 매주 AI 여섯 곳에 되풀이해 묻는 질문이에요.{view ? ` 4주를 모은 결과를 먼저, 가장 최근 주(${c.window.to_week} 시작 주)의 답을 그 아래에 뒀어요.` : ` 아래는 가장 최근 주(${c.window.to_week} 시작 주)의 답이에요.`}</p>
   {mix && <ul class="cpatch">{mix.pairs[0].map((k: string) => <li class={`g${gi(said(k).group)}`}><i set:html={giftImg(k)} /><div><span>본 모습</span><strong class="sm">{said(k).text}</strong></div></li>)}</ul>}
-  {mix && <p class="clue">두 모습을 겹치면 열리는 질문이에요. 선물은 <b>{mix.label}</b>. {mixWhy(mix, mix.pairs[0])} <a href={`/solo#k=${mix.pairs[0].join(',')}&b=${mix.min >= 100000 ? 3 : 2}&r=1&s=${mix.key}`}>이 두 모습으로 고르기</a></p>}
+  {mix && <p class="clue">두 모습을 이으면 열리는 질문이에요. 선물은 <b>{mix.label}</b>. {mixWhy(mix, mix.pairs[0])} <a href={`/solo#k=${mix.pairs[0].join(',')}&b=${mix.min >= 100000 ? 3 : 2}&r=1&s=${mix.key}`}>이 두 모습으로 고르기</a></p>}
   {view && !mix && <ul class="cpatch"><li class={`g${gi(view.group)}`}><i set:html={giftImg(view.key)} /><div><span>{oneOf(view.key)} “{view.text}”면</span><strong>{view.label}</strong><span>AI 답 {topLine(view)}, {view.tries}번 중 {view.brands[0].hits}번</span><a class="do" href={`/solo#k=${view.key}`}>이 모습으로 고르기</a></div></li></ul>}
   {view && (
     <section>

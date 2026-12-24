@@ -21,11 +21,11 @@ const data = {
 const BUDGETS = [['3만 원 이하', 0, 30000], ['3~5만 원', 30000, 50000], ['5~10만 원', 50000, 100000], ['10~20만 원', 100000, 200000], ['20만 원 이상', 200000, 0]] as const;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
-<Base title="혼자 고르는 선물, 두 모습을 겹쳐서" description="그 사람에게서 본 모습 두 개를 겹치면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/solo.png">
+<Base title="혼자 고르는 선물, 두 모습을 이어서" description="그 사람에게서 본 모습 두 개를 이으면 새로운 질문이 열려요. AI 여섯 곳의 답에서 많이 나온 이름과 덜 흔한 이름을 나란히 보여 주고, 카드에 적을 한마디까지 챙겨 드려요." jsonLd={jsonLd} ogImage="/og/solo.png">
   <div id="room">
     <form id="solo" novalidate>
-      <h1 tabindex="-1">본 모습 두 개를<br />겹쳐 보세요</h1>
-      <p class="lead" id="lead">하나만 보면 흔한 선물이 나와요. 둘을 겹치면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
+      <h1 tabindex="-1">본 모습 두 개를<br />이어 보세요</h1>
+      <p class="lead" id="lead">하나만 보면 흔한 선물이 나와요. 둘을 이으면 다른 질문이 열려요. 1개에서 5개까지, 마음 쓰이는 순서로 눌러 주세요.</p>
       <label class="sw"><input type="checkbox" role="switch" id="uncommon" aria-describedby="swhint" checked /><i aria-hidden="true"></i><span><b>흔하지 않은 선물로 찾기</b><small id="swhint">끄면 AI가 가장 많이 꼽은 무난한 선물부터 보여 줘요.</small></span></label>
       <details class="about" id="about"><summary><span id="sum">엄마 · 날을 안 정했어요</span></summary>
         <fieldset><legend>누구 선물인가요?</legend><WhoChips /></fieldset>

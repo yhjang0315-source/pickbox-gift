@@ -32,7 +32,7 @@ const jsonLd = {
   <div class="top"><i set:html={giftImg(catGift(c.key), true)} /><div><h1>{c.name}, {clues.length || mixes.length ? '이런 모습을 보셨다면' : 'AI가 함께 꼽은 브랜드'}</h1><p class="lead">{categoryLead(c)}</p></div></div>
   {clues.length > 0 && <ul class="cpatch">{clues.map((k) => (
     <li class={`g${gi(k.group)}`}><i set:html={giftImg(k.key)} /><div><span>{oneOf(k.key)} “{k.text}”면</span><strong>{k.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${k.q}`}>{topLine(k)}, {k.tries}번 중 {k.brands[0].hits}번</a>. {clarity(k)}.</span><a class="do" href={`/solo#k=${k.key}`}>이 모습으로 고르기</a></div></li>))}</ul>}
-  {mixes.length > 0 && <h2>두 모습을 겹치면</h2>}
+  {mixes.length > 0 && <h2>두 모습을 이으면</h2>}
   {mixes.length > 0 && <ul class="cpatch soft">{mixes.map((m) => (
     <li class={`g${gi(m.group)}`}><i set:html={giftImg(mixPic(m))} /><div><span>“{said(m.pairs[0][0]).text}” + “{said(m.pairs[0][1]).text}”</span><strong>{m.label}</strong><span>AI 답 <a href={`/c/${c.key}/q/${m.q}`}>{topLine(m)}, {m.tries}번 중 {m.brands[0].hits}번</a></span><a class="do" href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}>두 모습으로 고르기</a></div></li>))}</ul>}
   <p><a class="cta" href="/">각자 눈치챈 단서로 선물방 만들기</a></p>

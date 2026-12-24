@@ -447,7 +447,8 @@ const list = (g, bs, cls) =>
     .join('')}</ul>`;
 function askBlock(g) {
   // 살 것 상자에 이미 나온 이름은 되풀이하지 않는다
-  const fresh = (l) => l.filter((b) => !g.picks.includes(b.name)),
+  const up = fitLow(g).picks,
+    fresh = (l) => l.filter((b) => !up.includes(b.name)),
     first = fresh(g.brands.slice(0, g.nt)),
     more = fresh(g.brands.slice(g.nt));
   return `<section class="ask"><p class="small muted">이 단서와 이어진 질문에 AI 6곳이 한 답</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에 맞는 이름만 보면 1위가 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번이에요. ${lowOf(g).clear}` : g.clear}</p>
@@ -553,7 +554,7 @@ function whyText(rank, n, cnt, lost, same) {
       ? ` 24번 물었을 때 ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
-    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ` 모두의 순서와 예산${same ? '' : ', AI 답'}을 한꺼번에 따져 나누면서 앞에 누른 것은 뒤로 미뤘어요.`}`;
+    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ` 모두의 순서와 예산${same ? '' : ', AI 답'}을 한꺼번에 따져 나누면서 앞에 누른 것은 뒤로 미뤘어요. 남의 담당은 비밀이라 여기까지만 알려 드려요.`}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
@@ -588,14 +589,14 @@ function noteOf(k, mine) {
 function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path"><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
+  return `<section class="path"><p class="role">${aiRole()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>누른 단서마다 AI 답 견주기</summary><p class="mbt">${rows.length > 1 ? '내가 누른 단서와 AI 답' : '내 선물에 모인 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
     .map((k) => {
       const x = byKey[k],
         l = !tooDear(k) && lowOf(x),
         top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0];
       return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span><b>${esc(labelOf(k))}</b></span><i aria-hidden="true"><b style="width:${Math.round((top.hits / x.tries) * 100)}%"></b></i><span class="mn">${top.hits}번</span><small>${noteOf(k, mine)}, <a href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}</a></small></div>`;
     })
-    .join('')}</div><p class="role">${aiRole()} <span id="effline"></span> ${aiDid()}</p>${plainText()}</section>`;
+    .join('')}</div><p class="role">${aiDid()}</p></details></section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -847,7 +848,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g)}</p>${g.picks.length > 1 ? '' : nextBuy(g)}<details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
         ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
@@ -1353,13 +1354,15 @@ $('invform').addEventListener('submit', async (e) => {
   mk.disabled = false;
   $('invname').value = '';
   justMade = made;
+  $('invmsg').textContent = '초대 목록을 불러오는 중…';
+  await refresh();
+  await drawInvites(); // 목록에 단추가 뜬 뒤에 누르라고 한다
   $('invmsg').textContent = [
     made.length ? `${made.map((x) => `${x}님`).join(', ')} 초대장을 만들었어요. "초대장 보내기"를 눌러 주세요.` : '',
     ...failed,
   ]
     .filter(Boolean)
     .join(' ');
-  await refresh();
   $('invname').focus();
 });
 $('copy').addEventListener('click', () => copyText(link, '링크를 복사했어요.'));

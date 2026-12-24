@@ -1254,7 +1254,7 @@ export function lowPick(c: ClueView) {
         (b) =>
           !dear(b) &&
           !(under <= HIGH_UNDER && b.name.startsWith('맥켈란')) &&
-          b.hits < three[0].hits &&
+          b.hits * 2 <= three[0].hits &&
           maker(b.name) !== maker(three[0].name),
       ),
       cut = out
