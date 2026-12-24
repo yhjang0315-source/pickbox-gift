@@ -6,7 +6,7 @@ import QuestionTable from '../../../../components/data/QuestionTable.astro';
 import { loadQuestionCats, loadAll } from '../../../../lib/genrank/load';
 import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/genrank/links';
 import { SITE_URL } from '../../../../site.config';
-import { commonBrands } from '../../../../lib/genrank/questions';
+import { commonBrands, isBrand } from '../../../../lib/genrank/questions';
 import { buildClues, buildVariants, buildMixes, topLine, duelHtml, CLUES, gi, oneOf } from '../../../../lib/gift/clues';
 import { giftImg, mixPic, askGift } from '../../../../lib/gift/icons';
 
@@ -24,7 +24,7 @@ const pct = (n: number, of: number) => `--w:${Math.round((n / of) * 100)}%`;
 const answered = q.answers.filter((a) => a.brands.length > 0).length;
 const description = view
   ? `"${q.text}" 질문을 AI 여섯 곳에 4주 동안 ${view.tries}번 물은 결과. 많이 나온 순: ${view.brands.map((x) => `${x.name}(${x.hits}번)`).join(', ')}.`
-  : `"${q.text}" 질문에 AI ${answered}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : `: ${[...new Set(q.answers.flatMap((a) => a.brands.slice(0, 2).map((b) => b.name)))].slice(0, 6).join(', ')}`}.`;
+  : `"${q.text}" 질문에 AI ${q.answers.filter((a) => a.brands.some((b) => isBrand(b.name))).length}곳이 답한 브랜드${common.length ? `. 여러 AI가 함께 꼽은 브랜드: ${common.map((x) => x.name).join(', ')}` : `: ${[...new Set(q.answers.flatMap((a) => a.brands.filter((b) => isBrand(b.name)).slice(0, 2).map((b) => b.name)))].slice(0, 6).join(', ')}`}.`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguage: 'ko', name: q.text, description, url: new URL(`/c/${c.key}/q/${q.slug}`, SITE_URL).href, isBasedOn: genrankCategoryUrl(c.key) };
 ---
 <Base title={`${q.text} | AI 답변 모음`} description={description} period={view ? period : `${c.window.to_week} 시작 주`} jsonLd={jsonLd} ogImage={`/og/${c.key}/q/${q.slug}.png`}>

@@ -30,6 +30,9 @@ export function buildQuestionViews(questions: { questions: QItem[] }, results: {
     });
 }
 
+/** 살 수 있는 브랜드가 아닌 이름: 인증 기관, 마트와 쇼핑몰, 앱, 와인 산지 */
+const NOT_BRANDS = new Set(['IFOS', 'GS25', '다이소', '이마트', '롯데마트', '홈플러스', 'Costco', '트레이더스', '와인25플러스', '알리익스프레스', '샤오미 미홈 앱', '나파 밸리', '보르도']);
+export const isBrand = (name: string): boolean => !NOT_BRANDS.has(clean(name)) && !/^(USP|NSF|IFOS|ConsumerLab)\b/.test(name);
 /** 한 질문에서 AI 두 곳 이상이 함께 답한 브랜드(많은 순). 이름만 다른 같은 브랜드는 합치고, 한 AI는 한 번만 센다. */
 export function commonBrands(q: QuestionView): { name: string; slug: string; n: number }[] {
   const count = new Map<string, { name: string; slug: string; by: Set<string> }>();
@@ -39,5 +42,5 @@ export function commonBrands(q: QuestionView): { name: string; slug: string; n: 
     if (b.name === name) x.slug = b.slug;
     x.by.add(a.modelId); count.set(k, x);
   }
-  return [...count.values()].map(({ name, slug, by }) => ({ name, slug, n: by.size })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n);
+  return [...count.values()].map(({ name, slug, by }) => ({ name, slug, n: by.size })).filter((x) => x.n >= 2 && isBrand(x.name)).sort((a, b) => b.n - a.n);
 }

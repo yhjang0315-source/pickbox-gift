@@ -554,7 +554,7 @@ function whyText(rank, n, cnt, lost, same) {
       ? ` 24번 물었을 때 ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번${topHits(g) < 12 ? '이에요. 둘 다 답이 갈리는 편이지만 조금 더 모인 쪽이에요.' : '이라 답이 더 모인 쪽이에요.'}`
       : '';
   if (lost === null)
-    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ` 모두의 순서와 예산${same ? '' : ', AI 답'}을 한꺼번에 따져 나누면서 앞에 누른 것은 뒤로 미뤘어요. 남의 담당은 비밀이라 여기까지만 알려 드려요.`}`;
+    return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 누른 단서예요.' : `내가 ${rank + 1}번째로 누른 단서예요.`}${own || clearer || ` 모두의 순서와 예산${same ? '' : ', AI 답'}을 한꺼번에 따지고 닮은 선물도 피해 나누면서 앞에 누른 것은 뒤로 미뤘어요. 남의 담당은 비밀이라 여기까지만 알려 드려요.`}`;
   const by = {
     votes: n - (cnt[over] || 0),
     ai: (fitLow(g).ai - fitLow(byKey[over]).ai) / 4,
@@ -664,7 +664,7 @@ function plainText() {
 function gapLine() {
   const mine = (me?.ranking ?? []).filter((k) => byKey[k]).sort((a, b) => rowHits(b) - rowHits(a));
   if (mine.length < 2 || rowHits(mine[0]) - rowHits(mine.at(-1)) < 4) return '';
-  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고(1위가 24번 중 ${rowHits(mine[0])}번), ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요(${rowHits(mine.at(-1))}번).`;
+  return ` 내 단서 가운데 AI 답은 ${labelOf(mine[0])} 쪽이 가장 모였고(1위가 24번 중 ${rowHits(mine[0])}번${tooDear(mine[0]) ? ', 다만 내 예산보다 비싸요' : ''}), ${labelOf(mine.at(-1))} 쪽이 가장 갈렸어요(${rowHits(mine.at(-1))}번).`;
 }
 // 함께 보는 것은 이름과 "샀어요"까지. 남의 선물은 서버가 아예 주지 않는다
 const getMates = () =>
@@ -1005,7 +1005,7 @@ function refreshPicks() {
     $('agewarn').innerHTML =
       `이번 선물은 “${GROUPS[age]}”에게 드려요. “${esc(textOf(held))}”는 ${farAge(held) ? '나이대가 멀어서' : '조금 큰 아이 모습이라 작은 부품이 있을 수 있어서'} 넣지 않았어요. <button type="button" class="linkish" id="keepfar">그래도 넣기</button>`;
   }
-  if (order.length >= 3 || !order.length) $('err').textContent = '';
+  $('err').textContent = '';
   $('order').textContent = order.length
     ? `${order.length}개 눌렀어요${order.length < 3 ? `. ${3 - order.length}개만 더 눌러 주세요` : order.length === 5 ? '. 바꾸려면 누른 걸 다시 눌러 빼 주세요' : ''}`
     : '';
@@ -1221,7 +1221,8 @@ function ownSteps(list) {
   $('status').after($('ownsteps')); // 다른 칸이 자리를 옮겨도 늘 맨 위에 둔다
   $('ownsteps').hidden = info.status !== 'open';
   $('ownsteps').innerHTML =
-    `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}`;
+    `<ol aria-label="방장이 할 일">${todo.map(([t, ok], i) => `<li${ok ? ' class="ok"' : ''}${i === at ? ' aria-current="step"' : ''}>${ok ? '<span aria-label="했어요">✓</span> ' : `${i + 1}. `}${t}</li>`).join('')}</ol>${todo[at][2] ? `<p class="small">${todo[at][2]}</p>` : ''}${at === 2 && info.count > 1 ? '<p><button type="button" class="primary" id="assigntop">지금 나누기</button></p>' : ''}`;
+  if ($('assigntop')) $('assigntop').onclick = () => $('assign').click(); // 메뉴까지 내려가지 않아도 되게
 }
 let synced = 0;
 async function drawInvites() {
@@ -1310,6 +1311,7 @@ $('invlist').addEventListener('click', async (e) => {
     );
     if (ok) mark(); // 복사도 못 했으면 보냈다고 적지 않는다
   } else if (confirm(`${name}님 초대를 거둘까요? 이미 골랐다면 고른 내용도 지워져요.`)) {
+    $('invmsg').textContent = `${name}님 초대를 거두는 중이에요.`;
     await rpc('pb_uninvite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_invite: li.dataset.t })
       .catch(() => {
         $('invmsg').textContent = '거두지 못했어요. 잠시 뒤 다시 눌러 주세요.';

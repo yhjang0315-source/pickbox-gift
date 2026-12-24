@@ -1177,6 +1177,16 @@ legend:focus {
 .blist .lk a {
   padding: 12px 0;
 }
+@media (max-width: 520px) {
+  .blist li {
+    grid-template-columns: 1fr;
+  }
+  .blist .lk {
+    grid-column: 1;
+    grid-row: auto;
+    flex-wrap: wrap;
+  }
+}
 .blist.first li {
   display: block;
   border: 0;
