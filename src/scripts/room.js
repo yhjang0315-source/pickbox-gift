@@ -593,7 +593,7 @@ function pathBox() {
         top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0];
       return `<div class="mr${k === me.pick ? ' mine' : ''}" role="listitem"><span><b>${esc(labelOf(k))}</b></span><i aria-hidden="true"><b style="width:${Math.round((top.hits / x.tries) * 100)}%"></b></i><span class="mn">${top.hits}번</span><small>${noteOf(k, mine)}, <a href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}</a></small></div>`;
     })
-    .join('')}</div><p class="role">${aiRole()} <span id="effline"></span> ${aiDid()}${aloneText()}</p>${plainText()}</section>`;
+    .join('')}</div><p class="role">${aiRole()} <span id="effline"></span> ${aiDid()}</p>${plainText()}</section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -641,7 +641,9 @@ function aiDid() {
 // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러나므로 접지 않는다
 function aloneText() {
   const g = fitLow(byKey[me.pick]);
-  return g.solo?.other > 1 ? ` 한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.` : '';
+  return g.solo?.other > 1
+    ? `<p class="small">한 곳에만 물었다면 AI 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.</p>`
+    : '';
 }
 // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
 function aiRole() {
@@ -843,7 +845,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원(pickbox가 어림한 값)${money(g)}</p><details class="fd aiwhy"><summary>다른 이름과 AI 여섯 곳의 답 보기</summary>${nextBuy(g)}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${
       g
         ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서도 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div>${pathBox()}${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`

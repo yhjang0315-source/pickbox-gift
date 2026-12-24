@@ -40,7 +40,17 @@ interface Item {
   pairs?: [string, string][];
   on?: number[] | null;
   occ?: string;
-  low?: { under: number; picks: string[]; next: Brand[]; html: string; ai: number; hits: number; least: number }[];
+  low?: {
+    under: number;
+    picks: string[];
+    next: Brand[];
+    html: string;
+    ai: number;
+    hits: number;
+    least: number;
+    rare: Brand[];
+    rareHtml: string;
+  }[];
   tag?: string;
 }
 interface Occ {
@@ -72,7 +82,11 @@ const D = JSON.parse(document.getElementById('solodata')!.textContent!) as {
 };
 /** 아이 피부에 쓰는 것은 덜 흔한 이름을 앞세우지 않는다 */
 const SKIN = ['k-lotion', 'km-bath'];
-for (const i of [...D.clues, ...D.variants, ...D.mixes]) if (SKIN.includes(i.key)) i.rare = [];
+for (const i of [...D.clues, ...D.variants, ...D.mixes])
+  if (SKIN.includes(i.key)) {
+    i.rare = [];
+    i.low?.forEach((l) => (l.rare = []));
+  }
 const $ = (id: string) => document.getElementById(id)!;
 const when = (window as any).pbWhen as {
   get(): { o: Occ | null; day: string | null; bad: boolean };
@@ -221,7 +235,7 @@ function candidates(): Cand[] {
                   ? '흔한 선물이라 뒤로 갔어요'
                   : vague(it)
                     ? `AI 답이 갈려서(1위 ${it.tries}번 중 ${it.top[0].hits}번) 뒤로 갔어요`
-                    : skip && !it.rare.length
+                    : skip && !rareOf(it).length
                       ? '덜 흔한 답이 없어서 뒤로 갔어요'
                       : '',
       cost:
@@ -235,7 +249,7 @@ function candidates(): Cand[] {
         (skip && D.COMMON.includes(k) ? 16 : 0) +
         vague(it) +
         (chore(k) ? 12 : 0) +
-        (skip && !it.rare.length ? 6 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
+        (skip && !rareOf(it).length ? 6 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
@@ -251,7 +265,7 @@ function candidates(): Cand[] {
       cost:
         ageCost(p) +
         Math.min(...p.map((k) => order.indexOf(k))) -
-        3 -
+        7 -
         (lowOf(it)?.ai ?? it.ai) / 8 +
         over(it) * (it.max < lo * 0.7 ? 4 : 1) +
         (seasonOf(it) > 0 ? 24 : 0) + // 더운 달의 초콜릿
@@ -360,6 +374,8 @@ function save(result: boolean) {
 const priceText = (it: Item) => (budget().hi && it.min < budget().hi! ? `${won(budget().hi!)}원까지 보기` : '가격 보기');
 /** 예산 때문에 비싼 이름을 뺐으면, 남은 이름으로 다시 센 것 */
 const lowOf = (it: Item) => (budget().hi ? it.low?.find((l) => budget().hi! <= l.under) : undefined);
+/** 지금 예산에서 권할 수 있는 덜 흔한 이름 */
+const rareOf = (it: Item) => lowOf(it)?.rare ?? it.rare;
 const shopUrl = (name: string, it: Item) => {
   const { hi } = budget(),
     last = it.shop.split(' ').pop()!,
@@ -461,7 +477,9 @@ function result(focus = true) {
   } else {
     const { from } = cur,
       low = lowOf(cur.it),
-      it: Item = low ? { ...cur.it, picks: low.picks, next: low.next, pick: low.html, rare: [], duel: '' } : cur.it,
+      it: Item = low
+        ? { ...cur.it, picks: low.picks, next: low.next, pick: low.html, pickRare: low.rareHtml, rare: low.rare, duel: '' }
+        : cur.it,
       w = when.get(),
       { lo, hi } = budget(),
       mon = month(),
@@ -618,7 +636,7 @@ function result(focus = true) {
     box.checked = !box.checked;
     // 위 상자에 이미 나온 이름은 아래에서 되풀이하지 않는다
     const rareFirst = uncommon() && it.rare.length > 0,
-      names = rareFirst ? [it.rare[0].name, ...it.top.slice(0, 3).map((b) => b.name)] : it.picks,
+      names = rareFirst ? [it.rare[0].name, ...(low ? low.picks.slice(0, 1) : it.top.slice(0, 3).map((b) => b.name))] : it.picks,
       next = hi && it.max > hi ? it.next.filter((b) => !names.includes(b.name)).slice(0, 2) : [],
       left = it.rare.filter((b) => !names.includes(b.name)),
       few = left.length
@@ -632,7 +650,7 @@ function result(focus = true) {
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(from.map((k) => it.whys?.[k]).find(Boolean) ?? it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${ahead}${passed !== was ? day : ''}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>${mixedAges() && !aged ? '<p class="small">나이대가 꽤 다른 모습을 함께 눌렀어요. 사기 전에 권장 나이를 꼭 확인하세요.</p>' : ''}
       ${aged}${hint}
-      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : '이 질문에는 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.'}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원(pickbox가 어림한 값).${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
+      ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 것이라, 덜 흔한 이름 대신 많이 나온 이름을 보여 드려요.' : `${low ? '예산에 맞는 이름 가운데' : '이 질문에는'} 덜 흔하다고 할 만한 답이 없어서, 많이 나온 이름을 보여 드려요.`}</p>` : ''}<div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원(pickbox가 어림한 값).${over}</p>${next.length ? `<details class="fd aiwhy"><summary>다른 이름 보기</summary><div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 답' : '그다음으로 많이 나온 답'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div></details>` : ''}</div>
       <div class="cols"><div>
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>

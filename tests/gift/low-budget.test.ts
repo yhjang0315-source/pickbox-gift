@@ -29,6 +29,18 @@ it('예산이 낮으면 선물방 결과에서도 값이 높은 편인 이름을
   expect(room).toContain('const g = fitLow(byKey[me.pick]);\n  const rank');
 });
 
+it('비싼 이름을 뺀 예산에서도 살 수 있는 덜 흔한 답이 있으면 버리지 않는다', () => {
+  const views = buildClues(loadAll()), sets = (u: number) => [LUXE, ...(u <= 100000 ? [HIGH] : []), ...(u <= 50000 ? [DEAR] : [])];
+  let kept = 0;
+  for (const c of views) for (const l of lowPick(c) ?? []) {
+    for (const b of l.rare) expect(sets(l.under).some((s) => s.has(b.name)), `${c.key} ${l.under} ${b.name}`).toBe(false);
+    expect(!!l.rareHtml).toBe(l.rare.length > 0);
+    kept += l.rare.length;
+  }
+  expect(kept).toBeGreaterThan(5);
+  expect(lowPick(views.find((c) => c.key === 'f-plant')!)!.find((l) => l.under >= 100000)!.rare.map((b) => b.name).join()).toContain('팜');
+});
+
 it('그날에 맞춰 바뀐 질문에는 원래 질문의 예산용 이름이 섞이지 않는다', () => {
   // 값이 없으면 JSON에서 칸이 사라져 원래 단서의 이름(스파클링 와인에 레드와인)이 남는다
   for (const f of ['src/pages/r.astro', 'src/pages/solo.astro']) expect(readFileSync(f, 'utf8')).toMatch(/low: lowPick\(c\).*\?\? null/);

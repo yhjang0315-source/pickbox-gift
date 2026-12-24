@@ -1244,6 +1244,19 @@ export function lowPick(c: ClueView) {
       rest = pool.filter((b) => !dear(b)).filter((b, i, all) => all.findIndex((o) => maker(o.name) === maker(b.name)) === i),
       three = rest.filter((b) => b.hits * 2 >= rest[0].hits).slice(0, 3); // 첫 이름의 절반도 안 나온 이름은 나란히 권하지 않는다
     if (!three.length || !shown.some(dear)) return [];
+    // 비싼 이름을 빼도 예산 안에 덜 흔한 답이 남아 있으면 그대로 보인다
+    // 맥켈란 12년은 10만 원 안에서 사기 어려워 보여 덜 흔한 답으로 앞세우지 않는다
+    const rare = c.rare.filter(
+        (b) =>
+          !dear(b) &&
+          !(under <= HIGH_UNDER && b.name.startsWith('맥켈란')) &&
+          b.hits < three[0].hits &&
+          maker(b.name) !== maker(three[0].name),
+      ),
+      cut = out
+        .slice(0, 3)
+        .map((b) => escHtml(b.name))
+        .join(', ');
     return [
       {
         under,
@@ -1253,6 +1266,10 @@ export function lowPick(c: ClueView) {
         hits: three[0].hits,
         clear: clearOf(three[0].hits / c.tries), // 예산에 맞는 이름만 놓고 본 또렷함
         least: three.at(-1)!.hits,
+        rare,
+        rareHtml: rare.length
+          ? `<div class="pickone many"><span>예산에 맞춰 ${cut}처럼 값이 높은 편인 이름은 뺐어요. 남은 이름에서 덜 흔한 답과 많이 나온 답이에요</span><ul>${li(rare[0]).replace('<li>', '<li><small>덜 흔한 답</small>')}${li(three[0]).replace('<li>', '<li><small>예산에 맞는 이름 중 가장 많이 나온 답</small>')}</ul></div>`
+          : '',
         solo: soloAsk(
           c,
           three.map((b) => b.name),
@@ -1266,12 +1283,7 @@ export function lowPick(c: ClueView) {
               .reduce((s, b) => s + b.hits, 0) / 4,
           ) - splitCut(three[0].hits, c.tries),
         split: splitLine(c, outAll),
-        html: `<div class="pickone many"><span>예산에 맞춰 ${out
-          .slice(0, 3)
-          .map((b) => escHtml(b.name))
-          .join(
-            ', ',
-          )}처럼 값이 높은 편인 이름은 빼고 골랐어요${three[0].hits * 2 < c.tries ? `. 남은 이름은 ${clearOf(three[0].hits / c.tries)}` : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
+        html: `<div class="pickone many"><span>예산에 맞춰 ${cut}처럼 값이 높은 편인 이름은 빼고 골랐어요${three[0].hits * 2 < c.tries ? `. 남은 이름은 ${clearOf(three[0].hits / c.tries)}` : ''}</span><ul>${three.map(li).join('')}</ul></div>`,
       },
     ];
   });
