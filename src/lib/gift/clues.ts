@@ -28,7 +28,7 @@ export const ALL_GROUPS: ClueGroup[] = [...GROUPS.parents, ...GROUPS.friend, ...
 export const gi = (group: string) => Math.max(0, ALL_GROUPS.indexOf(group as ClueGroup)) % 4;
 export interface ClueDef { key: string; group: ClueGroup; text: string; label: string; cat: string; q: string; min: number; max: number }
 /** n: 4주 동안 한 번이라도 답에 넣은 AI 수, hits: 전체 물은 횟수(tries) 중 답에 나온 횟수 */
-export interface ClueBrand { name: string; slug: string; n: number; hits: number }
+export interface ClueBrand { name: string; slug: string; n: number; hits: number; /** 이 이름을 가장 자주 답한 AI와 그 횟수 */ most?: [string, number] }
 export interface Duel { top: { name: string; slug: string; hits: number }; steady: number; recent: number; asked: number; ai: number; rival?: { name: string; slug: string; hits: number }; fans: string[] }
 export interface ClueView extends ClueDef { duel: Duel; question: string; tries: number; /** AI들이 댄 서로 다른 이름 수(같은 이름은 합쳐서) */ named: number; from: string; to: string; brands: ClueBrand[]; rare: ClueBrand[] }
 
@@ -207,7 +207,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
       for (const [m, v] of Object.entries(b.by)) x.per[m] = Math.max(x.per[m] ?? 0, v);
       by.set(name, x);
     }
-    const list = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0) }))
+    const list = [...by].map(([name, x]) => ({ name, slug: x.slug, n: Object.keys(x.per).length, hits: Object.values(x.per).reduce((a, v) => a + v, 0), most: Object.entries(x.per).sort((a, b) => b[1] - a[1]).map(([m, v]) => [shortModelName(m, m), v] as [string, number])[0] }))
       .sort((a, b) => b.hits - a.hits || b.n - a.n || a.name.localeCompare(b.name, 'ko'));
     // 공동 1위면 더 많은 AI가 앞세운 이름을 먼저 둔다
     const tied = list.filter((b) => b.hits === list[0]?.hits), per = (n: string, m: string) => by.get(n)!.per[m] ?? 0;
@@ -262,7 +262,7 @@ export function pickHtml(c: ClueView, rare = false): string {
   // 1위가 24번 중 3분의 1도 안 되면 하나를 밀지 않고 셋을 나란히 둔다
   const three = pickList(c), top = ties(c);
   // 공동 1위도 하나를 밀지 않는다
-  if (three.length > 1) return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, AI ${b.n}곳</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
+  if (three.length > 1) return `<div class="pickone many"><span>${x.top.hits >= c.tries / 3 ? (top.length > 1 ? `공동 1위가 ${top.length}개예요. 마음에 드는 쪽으로 골라요` : '1위와 한 번 차이예요. 마음에 드는 쪽으로 골라요') : 'AI 답이 갈려요. 이 중에서 골라 보세요'}</span><ul>${three.map((b) => `<li><strong${rareGlyph(b.name)}>${nameLink(b)}</strong> ${c.tries}번 중 ${b.hits}번, ${x.top.hits < c.tries / 3 && b.most && b.most[1] > b.hits / 2 ? `그중 ${b.most[1]}번이 ${b.most[0]}` : `AI ${b.n}곳`}</li>`).join('')}</ul><p>AI ${x.ai}곳이 이름을 ${c.named}가지나 댔는데, 두 곳 이상이 함께 답한 것만 추렸어요.</p></div>`;
   return `<div class="pickone"><span>AI 답으로 하나만 꼽으면</span><strong${rareGlyph(x.top.name)}>${nameLink(x.top)}</strong><p>${why} ${rivalLine(c)}</p></div>`;
 }
 /** pickbox가 값이 높은 명품으로 본 이름. 예산 상한이 20만 원 이하면 살 것으로 권하지 않는다(가격 자료가 아니라 우리 판단이라 판정 방법 페이지에 적는다) */

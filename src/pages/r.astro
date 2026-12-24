@@ -129,6 +129,7 @@ const BUDGETS = [
       <fieldset class="step" data-step="3" hidden>
         <legend class="q" tabindex="-1"><span>요즘 <span id="whom">부모님</span>, 이런 모습 보셨어요?</span></legend>
         <p class="muted small">마음 쓰이는 순서로 3개에서 5개. 다시 누르면 빠져요.</p>
+        <p class="small" id="overnote" hidden><span class="ovk" aria-hidden="true"></span> 테두리만 있는 단서는 내 예산보다 비싼 선물이에요.</p>
         <p class="small" id="agehint" hidden></p>
         <nav class="tabs" aria-label="단서 묶음">{AUDS.flatMap((a) => GROUPS[a.key].map((gr, i) => <a href={`#cg${ALL_GROUPS.indexOf(gr)}`} class={`g${i}`} data-aud={a.key} data-t={ALL_GROUPS.indexOf(gr)} hidden={a.key !== 'parents'}>{gr}<b></b></a>))}</nav>
         {ALL_GROUPS.map((gr, i) => (

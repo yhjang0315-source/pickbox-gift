@@ -96,9 +96,12 @@ function markPicks() {
   const o = occOf(),
     [, hi] = budget();
   document.querySelectorAll('.pick').forEach((b) => {
-    b.querySelector('.now').textContent =
-      hi && step === 3 && byKey[b.dataset.key] && byKey[b.dataset.key].min >= hi ? '내 예산보다 비싸요' : fitOf(b.dataset.key) < 0 ? (swapped(b.dataset.key) || fitsOcc(b.dataset.key) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : '';
+    const k = b.dataset.key,
+      over = !!hi && step === 3 && !!byKey[k] && byKey[k].min >= hi;
+    b.classList.toggle('over', over);
+    b.querySelector('.now').textContent = over ? '' : fitOf(k) < 0 ? (swapped(k) || fitsOcc(k) ? `${o.name} 선물로 어울려요` : `${month()}월에 쓰기 좋아요`) : '';
   });
+  $('overnote').hidden = !document.querySelector('.pick.over');
 }
 // 서버(pb_room_gifts)가 뒤로 보내는 생활용품
 const homely = (k) =>
@@ -319,7 +322,8 @@ function showForm() {
   goStep(1, false);
 }
 // 한 화면에 질문 하나씩
-let step = 1;
+let step = 1,
+  warned = '';
 function goStep(n, focus = true) {
   step = n;
   $('err').textContent = '';
@@ -333,7 +337,10 @@ function goStep(n, focus = true) {
     else x.removeAttribute('aria-current');
   });
   $('bar').classList.toggle('still', n < 3);
-  if (n === 3) markPicks(); // 앞에서 고른 예산에 맞춰 표시한다
+  if (n === 3) {
+    markPicks(); // 앞에서 고른 예산에 맞춰 표시한다
+    refreshPicks();
+  }
   $('back').hidden = n === 1;
   $('tray').hidden = n !== 3;
   $('order').hidden = n !== 3;
@@ -446,7 +453,7 @@ function pathBox() {
                 ? '철이 지났어요'
                 : homely(k)
                   ? '이날 선물로는 생활용품에 가까워요'
-                  : '함께 따져 보니 뒤로 갔어요';
+                  : '';
       return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
@@ -462,7 +469,12 @@ const fitLow = (g) => (g && g.low && me.hi && me.hi <= g.low.under ? { ...g, pic
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
-  const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
+  const same = !me.plain || me.plain === me.pick,
+    ranked = me.ranking.filter((k) => byKey[k]).sort((a, b) => hits(b) - hits(a));
+  // 내 단서끼리만 견준 수라 남이 무엇을 눌렀는지는 드러나지 않는다
+  if (same && ranked.length > 1 && ranked.includes(me.pick) && ranked.every((k) => byKey[k].tries === g.tries))
+    return `AI에게 ${g.tries}번씩 물었을 때 1위가 나온 횟수는 ${ranked.map((k) => (k === me.pick ? `<b>${esc(labelOf(k))} ${hits(k)}번</b>` : `${esc(labelOf(k))} ${hits(k)}번`)).join(', ')}이에요.`;
+  const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
   // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
   const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
   return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named || (best || (me.plain && me.plain !== me.pick) ? '' : 'AI 답은 살 이름을 좁히는 데 썼어요.')}`;
@@ -482,7 +494,8 @@ function aiRole() {
 }
 // 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
 function cardOf(g) {
-  if (!/새집|새 집|집들이/.test(g.card) || ['house', 'wed'].includes(info.occ)) return g.card;
+  const fits = /새 자리/.test(g.card) ? ['job', 'open', 'leave'] : /새집|새 집|집들이/.test(g.card) ? ['house', 'wedding'] : null;
+  if (!fits || fits.includes(info.occ)) return g.card;
   return '매일 쓰는 거라 좋은 걸로 골랐어요.';
 }
 function plainText() {
@@ -537,9 +550,10 @@ async function sendFamImage() {
 }
 const priceLink = (n, g) => `<a href="${shopUrl(n, g.shop)}" target="_blank" rel="noopener">${me.hi ? '예산 안 가격' : '가격 보기'}</a>`;
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
+const maker = (n) => n.split(' ')[0]; // 같은 회사 이름을 대안이라고 내놓지 않는다
 const nextBuy = (g) => {
-  const more = me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1) ? (g.nextb ?? g.brands).filter((b) => b.name !== g.picks[0]).slice(0, 2) : [];
-  return more.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
+  const more = me.hi && g.max > me.hi && (g.nextb || g.picks.length === 1) ? (g.nextb ?? g.brands).filter((b) => !g.picks.some((n) => maker(n) === maker(b.name))).slice(0, 2) : [];
+  return more.length ? `<div class="nextbuy"><p class="small"><b>그다음으로 많이 나온 답</b></p>${more.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${g.tries}번 중 ${b.hits}번</span> ${priceLink(b.name, g).replace('<a ', '<a class="pl" ')}</p>`).join('')}</div>` : '';
 };
 async function showMine() {
   $('join').hidden = true;
@@ -730,7 +744,7 @@ function refreshPicks() {
     const i = order.indexOf(b.dataset.key);
     b.setAttribute('aria-pressed', String(i >= 0));
     b.querySelector('.no').textContent = i >= 0 ? i + 1 : '';
-    b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}번째, ` : ''}${b.dataset.text}`);
+    b.setAttribute('aria-label', `${i >= 0 ? `${i + 1}번째, ` : ''}${b.dataset.text}${b.classList.contains('over') ? ', 내 예산보다 비싸요' : ''}`);
     b.disabled = i < 0 && order.length >= 5;
   });
   $('tray').innerHTML = [0, 1, 2, 3, 4].map((i) => `<i class="${order[i] ? `${gOf(order[i])} on` : ''}">${order[i] ? i + 1 : ''}</i>`).join('');
@@ -809,6 +823,16 @@ $('join').addEventListener('submit', async (e) => {
     return;
   }
   const [lo, hi] = budget();
+  // 누른 것이 모두 예산보다 비싸면 남의 단서를 맡게 되니, 저장하기 전에 한 번만 알리고 예산에 맞는 모습을 짚어 준다
+  const now = `${order}|${hi}`;
+  if (hi && warned !== now && order.every((k) => byKey[k].min >= hi)) {
+    warned = now;
+    const near = [...document.querySelectorAll('.pick:not(.over)')].filter((b) => b.offsetParent && fitOf(b.dataset.key) <= 0),
+      same = near.filter((b) => order.some((k) => byKey[k].group === byKey[b.dataset.key].group)),
+      tip = [...new Set([...same, ...near])].slice(0, 3).map((b) => `“${b.dataset.text}”`);
+    $('err').textContent = `누른 단서가 모두 내 예산보다 비싸요.${tip.length ? ` ${tip.join(', ')} 가운데 본 적 있는 것도 눌러 주세요.` : ''} 이대로 두려면 한 번 더 누르세요.`;
+    return;
+  }
   $('err').textContent = '';
   $('go').disabled = true;
   const goText = $('go').textContent;
