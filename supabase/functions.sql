@@ -216,7 +216,7 @@ AS $function$
     'pool', (select json_build_object('key', t.k, 'n', case when (select count(*) from ms) > 3 then t.n end) from (
         select k, (select count(*) from ms where k = any(ms.ranking)) as n from me, unnest(me.ranking) k
          where not exists (select 1 from ms o where o.pick = k) and exists (select 1 from public.pb_room_gifts(p_room) g where g.key = k and g.min >= 50000 and not exists (select 1 from ms b where k = any(b.ranking) and (b.budget_hi is null or b.budget_hi > g.min)))) t
-      where t.n > 1 and (select count(*) from ms) > 2 order by t.n desc, t.k limit 1))
+      where t.n > 1 and (select count(*) from ms) > 3 order by t.n desc, t.k limit 1))
   from r where p_token = r.owner_token or exists (select 1 from me)
 $function$;
 

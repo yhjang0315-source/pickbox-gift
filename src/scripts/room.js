@@ -213,6 +213,7 @@ async function load(focus) {
   $('invbox').hidden = !info.invite;
   $('linkshare').hidden = !!info.invite;
   $('expectrow').hidden = !!info.invite;
+  $('agetip').hidden = info.aud !== 'kid';
   if (owner && info.invite) {
     drawInvites();
     if (!info.waiting && info.count < 2) $('ownerfold').open = true;
@@ -433,13 +434,21 @@ function pathBox() {
     })
  .join('')}</ol>${plainText()}${aiRole()}</details>`;
 }
+// 사흘 안에 줘야 하면 배송부터 살피게 한다
+function soonText() {
+  const t = new Date(),
+    left = info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : 99;
+  return left >= 0 && left <= 3 && !me.bought ? `<p class="small"><b>${left ? `${left}일 남았어요.` : '오늘이에요.'}</b> 배송이 늦을 수 있으니 가까운 매장에서 바로 살 수 있는지 먼저 보세요.</p>` : '';
+}
 // 예산이 낮으면 명품을 뺀 이름을 권한다
 const fitLow = (g) => (g && g.low && me.hi && me.hi <= g.low.under ? { ...g, picks: g.low.picks, duel: g.low.html, nextb: g.low.next } : g);
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => byKey[k].brands[0].hits, mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
   const best = (!me.plain || me.plain === me.pick) && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
-  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+  // 후보를 나란히 보여 줄 때는 살 것 상자에 같은 말이 있다
+  const named = g.picks.length > 1 && !g.nextb ? '' : `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+  return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 ${named ? '모였고, ' : '모였어요.'}` : ''}${named}`;
 }
 function aiRole() {
   const g = byKey[me.pick], mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi));
@@ -591,7 +600,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}<p>${aiDid()}</p></div>` : ''}
-    <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p><p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}</div>` : ''}
+    <div class="dtop">${g ? `<div class="buybox"><p class="small">AI에게 물은 말: “${esc(g.question)}”</p>${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}</div>` : ''}
     <div id="saved"></div></div>
     ${
       g
@@ -615,7 +624,7 @@ async function showMine() {
           const x = byKey[o.pool.key],
             each = Math.ceil(x.min / o.mates.length / 1000) * 1000;
           $('poolbox').innerHTML =
-            `<div class="pool">${x.img}<p><strong>${o.pool.n ? `${nOf(o.pool.n)}이` : '여럿이'} 눈치챈 ${esc(x.label)}, 이번엔 아무도 못 맡았어요</strong>“${esc(x.text)}”는 대략 ${won(x.min)}원부터라 예산에 맞는 사람이 없었어요. ${o.mates.length}명이 모으면 한 사람에 ${won(each)}원쯤부터예요. 이 단서를 누른 사람에게만 보여요.</p></div>`;
+            `<div class="pool">${x.img}<p><strong>${o.pool.n ? `${nOf(o.pool.n)}이` : '여럿이'} 눈치챈 ${esc(x.label)}, 이번엔 아무도 못 맡았어요</strong>“${esc(x.text)}”는 대략 ${won(x.min)}원부터라, 누른 사람 가운데는 예산에 맞는 사람이 없었어요. ${o.mates.length}명이 모으면 한 사람에 ${won(each)}원쯤부터예요. 이 단서를 누른 사람에게만 보여요.</p></div>`;
         }
         if (n > 1) $('votes').textContent = n === info.count ? '나 말고도 눈치챈 사람이 있어요 ' : `${info.count}명 중 ${n}명이 눈치챘어요 `;
         if (!n) {

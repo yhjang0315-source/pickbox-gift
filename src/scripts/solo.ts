@@ -113,6 +113,8 @@ const fits = (m: Item) => (!m.on || m.on.includes(month())) && (!m.occ || !when.
 /** 연인 사이의 날에는 휴지나 프라이팬 같은 살림을 뒤로 보낸다 */
 const SWEET = ['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'], DAILY = ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon', 'f-pot', 'f-bowl', 'fm-tissue', 'fm-korbowl', 'fm-knife'];
 const chore = (k: string, o = when.get().o?.key) => !!o && SWEET.includes(o) && DAILY.includes(k);
+/** 겹쳐 보라고 권할 짝: 철과 날은 물론 예산과도 맞아야 한다 */
+const worth = (m: Item) => fits(m) && !(budget().hi && m.min >= budget().hi!) && !chore(m.key);
 const pairOf = (m: Item, keys: string[]) => m.pairs!.find((p) => p.every((k) => keys.includes(k)));
 /** 흔하지 않은 선물로 찾기. 끄면 겹치기를 열지 않고 가장 많이 나온 답을 앞에 둔다 */
 const uncommon = () => ($('uncommon') as HTMLInputElement).checked;
@@ -182,8 +184,9 @@ const partners = () =>
   [
     ...new Set(
       D.mixes
-        .filter((m) => fits(m))
+        .filter((m) => worth(m))
         .flatMap((m) => m.pairs!)
+        .filter((p) => !p.some((k) => chore(k)))
         .filter((p) => p.some((k) => order.includes(k)) && !p.every((k) => order.includes(k)))
         .map((p) => p.find((k) => !order.includes(k))!),
     ),
@@ -198,7 +201,7 @@ function paint() {
     b.setAttribute('aria-pressed', String(i >= 0));
     b.querySelector('.no')!.textContent = i >= 0 ? String(i + 1) : '';
     b.disabled = i < 0 && order.length >= 5;
-    const mix = uncommon() && i < 0 && !b.disabled ? D.mixes.find((m) => fits(m) && !pairOf(m, order) && pairOf(m, [...order, k])) : undefined;
+    const mix = uncommon() && i < 0 && !b.disabled ? D.mixes.find((m) => worth(m) && !pairOf(m, order) && pairOf(m, [...order, k])) : undefined;
     b.classList.toggle('can', !!mix);
     now.textContent = mix
       ? '겹치면 새 답이 열려요'
@@ -340,7 +343,7 @@ function result(focus = true) {
   out.hidden = false;
   if (!cur) {
     out.innerHTML =
-      '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="again">단서 다시 고르기</button>';
+      '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 모습을 더 눌러 보세요.</p><button type="button" class="primary big" id="back">넘긴 후보 다시 보기</button> <button type="button" id="again">단서 다시 고르기</button>';
   } else {
     const { from } = cur,
       low = cur.it.low && budget().hi && budget().hi! <= cur.it.low.under ? cur.it.low : null,
@@ -377,6 +380,9 @@ function result(focus = true) {
         !uncommon() && cur === all[0] && first && first !== cur && it.top[0].hits > first.it.top[0].hits
           ? ` 먼저 누른 ${first.it.label}보다 AI 답이 더 모여서 앞에 뒀어요(1위가 ${it.tries}번 중 ${it.top[0].hits}번, ${first.it.label} 1위는 ${first.it.top[0].hits}번).`
           : '';
+    // 사흘 안에 줘야 하면 배송부터 살피게 한다
+    const due = w.day ? Math.round((Date.parse(w.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5) : 99,
+      soon = due >= 0 && due <= 3 ? ` ${due ? `${due}일 뒤라` : '오늘이라'} 배송이 늦을 수 있어요. 가까운 매장에서 바로 살 수 있는지 먼저 보세요.` : '';
     const plainOnly =
       uncommon() && D.COMMON.includes(it.key) && cur === all[0]
         ? order.length > 1
@@ -387,8 +393,8 @@ function result(focus = true) {
     const near =
       uncommon() && from.length === 1 && !opened().length && order.length < 5
         ? D.mixes
-            .filter((m) => fits(m))
-            .flatMap((m) => m.pairs!.map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) })))
+            .filter((m) => worth(m))
+            .flatMap((m) => m.pairs!.filter((p) => !p.some((k) => chore(k))).map((p) => ({ m, have: p.find((k) => order.includes(k)), add: p.find((k) => !order.includes(k)) })))
             .filter((x) => x.have && x.add)
             .sort((a, b) => order.indexOf(a.have!) - order.indexOf(b.have!))[0]
         : undefined;
@@ -439,7 +445,7 @@ function result(focus = true) {
       <div class="buybox">${rareFirst ? it.pickRare : it.pick}<p class="tip"><b>살 때 볼 것</b> ${esc(it.tip)}</p><p class="buy">${names.length > 1 ? '' : price(names[0])}</p><p class="small">대략 ${won(it.min)}~${won(it.max)}원.${over}</p>${next.length ? `<div class="nextbuy"><p class="small"><b>예산에 안 맞으면 다음 답</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">예산 안 가격</a></p>`).join('')}</div>` : ''}</div>
       <div class="cols"><div>
       <div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>
-      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${lead && time ? ' ' : ''}${time}${plainOnly}</p>
+      <p class="ok">${from.length > 1 ? `<span class="aibadge">두 모습을 겹쳤어요</span> ${esc(it.why)}` : '내가 누른 모습에서 바로 이어진 선물이에요.'}${lead || ' '}${lead && time ? ' ' : ''}${time}${soon}${plainOnly}</p>
       ${hint}
       <div class="touch g${it.g}"><div><strong>사기 전에 슬쩍 물어보기</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div></div><div>
       <h2>이렇게 건네 보세요</h2>
@@ -526,6 +532,12 @@ function result(focus = true) {
     note.addEventListener('input', () => history.replaceState({ card: { key: it.key, text: note.value } }, ''));
     document.getElementById('cal')?.addEventListener('click', () => calendar(plan));
   }
+  document.getElementById('back')?.addEventListener('click', () => {
+    gone = [];
+    shown = null;
+    history.replaceState(null, '', save(true));
+    result();
+  });
   $('again').addEventListener('click', () => {
     gone = [];
     shown = null;

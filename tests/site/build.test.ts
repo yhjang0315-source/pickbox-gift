@@ -13,6 +13,9 @@ describe('built site', () => {
   it('index has 출처 link to GenRank home', () => {
     expect(html('index.html')).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr"[^>]*>출처: GenRank\.com<\/a>/);
   });
+  it('빌드한 사이트에는 방을 만들 서버 주소가 들어 있고 개발 경고는 없다', () => {
+    for (const f of ['index.html', 'r/index.html']) { expect(html(f)).toMatch(/"?SUPABASE_URL"?\s*[:=]\s*"https:\/\//); expect(html(f)).not.toContain('개발 모드:'); }
+  });
   it('every category page exists', () => {
     for (const c of [...all, ...loadMoreCats()]) {
       expect(existsSync(`dist/c/${c.consensus.key}/index.html`)).toBe(true);

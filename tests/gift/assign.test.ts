@@ -102,7 +102,9 @@ describe('pb_assign을 실제로 실행', () => {
     expect(p.filter((x) => x === 'k-cuddle' || x === 'k-doll')).toHaveLength(1);
     const f = await room([['가', ['f-robot', 'f-paper', 'f-towel'], 30000, 50000], ['나', ['f-robot', 'f-coffee', 'f-hand'], 50000, 100000], ['다', ['f-robot', 'f-towel', 'f-bowl'], 0, 30000]], null, null, 'friend');
     await f.assign(); expect((await f.rows()).map((x) => x.pick)).not.toContain('f-robot');
-    for (const t of f.tokens) { const o = await one('public.pb_mates($1, $2)', [f.id, t]); expect(o.pool).toEqual({ key: 'f-robot', n: null }); expect(o.lost).toBeNull(); }
+    for (const t of f.tokens) { const o = await one('public.pb_mates($1, $2)', [f.id, t]); expect(o.pool).toBeNull(); expect(o.lost).toBeNull(); } // 셋이면 남이 누른 단서가 드러나서 알리지 않는다
+    const f4 = await room([['가', ['f-robot', 'f-paper', 'f-towel'], 30000, 50000], ['나', ['f-robot', 'f-coffee', 'f-hand'], 50000, 100000], ['다', ['f-robot', 'f-towel', 'f-bowl'], 0, 30000], ['라', ['f-glass', 'f-candle', 'f-hand'], 50000, 100000]], null, null, 'friend');
+    await f4.assign(); expect((await one('public.pb_mates($1, $2)', [f4.id, f4.tokens[0]])).pool).toEqual({ key: 'f-robot', n: 3 }); expect((await one('public.pb_mates($1, $2)', [f4.id, f4.tokens[3]])).pool).toBeNull();
     expect((await one('public.pb_mates($1, $2)', [f.id, f.owner])).pool).toBeNull();
     // 누른 사람 가운데 한 명이라도 예산이 되면 "예산에 맞는 사람이 없었다"고 하지 않는다
     const h = await room([['사위', ['c-hike', 'c-warm', 'c-coffee'], 50000, 100000], ['막내', ['c-hike', 'c-ginseng', 'c-neck'], 30000, 50000], ['큰딸', ['c-hike', 'c-ginseng', 'c-warm', 'c-quilt'], 100000, 200000]]);
