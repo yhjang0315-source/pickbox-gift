@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { DEAR, HIGH, LUXE, buildClues, lowPick } from '../../src/lib/gift/clues';
+import { DEAR, HIGH, LUXE, buildClues, buildVariants, lowPick, splitLine } from '../../src/lib/gift/clues';
 import { loadAll } from '../../src/lib/genrank/load';
 
 const room = readFileSync('src/scripts/room.js', 'utf8');
@@ -27,4 +27,21 @@ it('예산이 낮으면 선물방 결과에서도 값이 높은 편인 이름을
   expect(at('f-pot', 100000)).not.toMatch(/스타우브|르크루제/);
   // 살 것 상자를 그리는 곳이 이 규칙을 지나야 한다
   expect(room).toContain('const g = fitLow(byKey[me.pick]);\n  const rank');
+});
+
+it('그날에 맞춰 바뀐 질문에는 원래 질문의 예산용 이름이 섞이지 않는다', () => {
+  // 값이 없으면 JSON에서 칸이 사라져 원래 단서의 이름(스파클링 와인에 레드와인)이 남는다
+  for (const f of ['src/pages/r.astro', 'src/pages/solo.astro']) expect(readFileSync(f, 'utf8')).toMatch(/low: lowPick\(c\).*\?\? null/);
+  for (const v of buildVariants(loadAll())) {
+    const base = { ...buildClues(loadAll()).find((c) => c.key === v.key)!, picks: ['원래'], low: lowPick(buildClues(loadAll()).find((c) => c.key === v.key)!) ?? null };
+    const merged = { ...base, ...JSON.parse(JSON.stringify({ picks: ['바뀐 질문'], low: lowPick(v) ?? null })) };
+    expect(fitLow(merged, 100000).picks).toEqual(['바뀐 질문']);
+  }
+});
+
+it('AI마다 가장 자주 답한 이름의 수를 더하면 여섯 곳이 된다', () => {
+  for (const c of buildClues(loadAll())) {
+    const t = splitLine(c), n = [...t.matchAll(/(\d)곳(?: 모두|\(|,|\.|은)/g)].reduce((s, m) => s + Number(m[1]), 0);
+    expect(n, `${c.key} ${t}`).toBe(6);
+  }
 });

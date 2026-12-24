@@ -172,10 +172,11 @@ function candidates(): Cand[] {
                 : skip && !it.rare.length
                   ? '덜 흔한 답이 없어서 뒤로 갔어요'
                   : '',
-      cost: (season > 0 ? (skip ? 4 : 24) : 0) + (skip ? n + 1 - (lowOf(it)?.ai ?? it.ai) / 8 : (1 - (lowOf(it)?.hits ?? it.top[0].hits) / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
+      cost: (season > 0 ? 24 : 0) - (it.tag ? 2 : 0) + (skip ? n + 1 - (lowOf(it)?.ai ?? it.ai) / 8 : (1 - (lowOf(it)?.hits ?? it.top[0].hits) / it.tries) * 24 + n) + season + over(it) * (it.max < lo * 0.7 ? 3 : 1) + (skip && D.COMMON.includes(k) ? 16 : 0) + vague(it) + (chore(k) ? 12 : 0) + (skip && !it.rare.length ? 3 : 0), // 덜 흔한 이름을 댈 수 있는 선물이 먼저
     };
   });
   // 겹쳐서 열린 답은 두 단서 중 먼저 누른 것보다 앞에 온다
+  // 그날에 맞춘 질문이 따로 있는 단서가 끼어 있으면, 겹친 답보다 그 답을 먼저 권한다
   // 예산 하한의 70%에도 못 미치는 겹친 답은 낱개 뒤로 보낸다
   const mixed = opened().map((it) => {
     const p = pairOf(it, order)!;
@@ -184,7 +185,7 @@ function candidates(): Cand[] {
       from: [...p],
       over: over(it) === 40,
       season: it.on ? -0.75 : 0,
-      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - (lowOf(it)?.ai ?? it.ai) / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (mixChore(it.key, p) ? 14 : 0),
+      cost: Math.min(...p.map((k) => order.indexOf(k))) - 3 - (lowOf(it)?.ai ?? it.ai) / 8 + over(it) * (it.max < lo * 0.7 ? 4 : 1) + vague(it) + (mixChore(it.key, p) || it.key === 'm-stick' || it.key === 'm-grain' ? 14 : 0) + (p.some((k) => dated(k).tag) ? 8 : 0),
     };
   });
   return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
@@ -267,7 +268,7 @@ function save(result: boolean) {
 }
 
 /** 쇼핑 링크의 글. shopUrl이 예산 상한을 거는 조건과 늘 같아야 한다 */
-const priceText = (it: Item) => (budget().hi && it.min < budget().hi! ? '예산 안 가격' : '가격 보기');
+const priceText = (it: Item) => (budget().hi && it.min < budget().hi! ? `${won(budget().hi!)}원까지 보기` : '가격 보기');
 /** 예산 때문에 비싼 이름을 뺐으면, 남은 이름으로 다시 센 것 */
 const lowOf = (it: Item) => (budget().hi ? it.low?.find((l) => budget().hi! <= l.under) : undefined);
 const shopUrl = (name: string, it: Item) => {
@@ -374,7 +375,7 @@ function result(focus = true) {
       : it.max <= lo
         ? ' 예산보다 가벼워요. 아래 곁들임을 함께 넣어도 좋아요.'
         : hi && it.max > hi
-          ? ' “예산 안 가격”이 비어 있으면 다른 이름을 보세요.'
+          ? ` “${won(hi)}원까지 보기”가 비어 있으면 다른 이름을 보세요.`
           : '';
     const time = it.tag
       ? `${w.o!.name} 선물이라 질문도 거기에 맞춰 바꿨어요.`

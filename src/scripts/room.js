@@ -394,7 +394,7 @@ function whyText(rank, n, cnt, lost) {
   if (rank < 0) {
     // AI 답이 없었다면 내 단서를 맡았을 사람: 겹침 탓이 아니라 AI 답 때문이라고 바로 적는다
     if (me.plain && me.plain !== me.pick && mine.includes(me.plain))
-      return `<span class="aibadge">AI 답으로 바뀌었어요</span> AI 답이 없었다면 내가 누른 ${q(me.plain)}로 정했을 거예요. AI 답까지 넣어 모두의 선물을 다시 나누니, 다른 사람이 눈치챈 이 선물이 나에게 왔어요.${g.brands[0].hits > byKey[me.plain].brands[0].hits ? ` AI 답 1위도 ${esc(josa(labelOf(me.plain), '은', '는'))} ${byKey[me.plain].brands[0].hits}번, ${esc(josa(g.label, '은', '는'))} ${g.brands[0].hits}번이라 이쪽에 더 모였어요.` : ''}`;
+      return `<span class="aibadge">AI 답으로 바뀌었어요</span> AI 답이 없었다면 내가 누른 ${q(me.plain)}로 정했을 거예요. AI 답까지 넣어 모두의 선물을 다시 나누니, 다른 사람이 눈치챈 이 선물이 나에게 왔어요.${topHits(g) > topHits(byKey[me.plain]) ? ` AI 답 1위도 ${esc(josa(labelOf(me.plain), '은', '는'))} ${topHits(byKey[me.plain])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번이라 이쪽에 더 모였어요.` : ''}`;
     if (mine.every(dear)) return '내가 누른 단서는 모두 내 예산보다 비싸서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
     if (lost) return '내가 누른 단서는 겹치거나 예산과 안 맞아서, 다른 사람이 눈치챈 걸 맡았어요.';
     if (free.every(light)) return '내가 누른 단서는 내 예산보다 가벼워서, 다른 사람이 눈치챈 것 중 예산에 맞는 걸 맡았어요.';
@@ -414,7 +414,7 @@ function whyText(rank, n, cnt, lost) {
   if (!over) return '내가 누른 단서예요. 더 먼저 누른 것은 내 예산보다 비싸서 이걸로 정했어요.';
   // 셋 이하인 방에서는 남이 무엇을 눌렀는지 짐작되는 말은 빼고, 내 예산에서 온 까닭만 짚는다
   const own = light(over) && !light(me.pick) ? ` 먼저 누른 ${q(over)}는 내 예산보다 가벼운 선물이에요.` : '';
-  const hit = (x) => `${esc(x.lead)}, 24번 중 ${x.brands[0].hits}번`;
+  const hit = (x) => `${lowOf(x) ? `예산에 맞는 1위 ${esc(lowOf(x).picks[0])}` : esc(x.lead)}, 24번 중 ${topHits(x)}번`;
   // 내가 누른 두 단서끼리만 견주므로 남이 무엇을 눌렀는지는 드러나지 않는다
   // AI 답이 없었다면 맡았을 것과만 견준다. 다른 단서와 견주면 아래 '온 길'의 말과 어긋난다
   const was = turned && mine.includes(me.plain) ? me.plain : null;
@@ -442,7 +442,7 @@ function pathBox() {
   const mine = me.ranking.filter((k) => byKey[k]), rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
   return `<details class="fd path"><summary>이 선물이 나에게 온 길 보기</summary><ol>${rows
     .map((k) => {
-      const x = byKey[k], top = x.brands[0], on = k === me.pick;
+      const x = byKey[k], l = lowOf(x), top = l ? { name: l.picks[0], hits: l.hits } : x.brands[0], on = k === me.pick;
       const note = on
         ? '내 담당'
         : k === me.plain
@@ -456,9 +456,9 @@ function pathBox() {
                 : homely(k)
                   ? '이날 선물로는 생활용품에 가까워요'
                   : '';
-      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
+      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
- .join('')}</ol>${plainText()}${aiRole()}</details>`;
+ .join('')}</ol><p class="small">${aiDid()}</p>${plainText()}${aiRole()}</details>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -479,7 +479,7 @@ const topHits = (g) => {
   return lowOf(g)?.hits ?? f.brands[0].hits;
 };
 const lowOf = (g) => (g && g.low && me.hi ? g.low.find((l) => me.hi <= l.under) : undefined);
-const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next, ai: l.ai } : g; };
+const fitLow = (g) => { const l = lowOf(g); return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next, ai: l.ai, split: l.split } : g; };
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
   const g = fitLow(byKey[me.pick]), hits = (k) => topHits(byKey[k]), mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
@@ -498,12 +498,12 @@ function aiRole() {
   if (me.plain && me.plain !== me.pick) {
     // 다른 사람의 담당이 바뀌면서 나까지 바뀐 경우: 맡은 쪽 답이 덜 모였어도 틀린 게 아니라고 알려 준다
     const p = byKey[me.plain];
-    return p && mine.includes(me.pick) && p.brands[0].hits >= g.brands[0].hits
+    return p && mine.includes(me.pick) && topHits(p) >= topHits(g)
       ? `<p class="role">AI 답으로 다른 사람의 담당이 바뀌면서 내 담당도 함께 바뀌었어요. 그래서 답이 더 모인 ${esc(labelOf(me.plain))} 대신 이걸 맡았어요.</p>`
       : '';
   }
   if (mine.length < 2 || !mine.includes(me.pick)) return '';
-  const hits = (k) => byKey[k].brands[0].hits, best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
+  const hits = (k) => topHits(byKey[k]), best = mine.reduce((a, k) => (hits(k) > hits(a) ? k : a), me.pick);
   return best === me.pick ? '' : `<p class="role">AI 답은 ${esc(labelOf(best))}에서 더 모였지만, 나눌 때는 누른 순서와 예산, 겹치는지도 함께 봐요. 누가 무엇을 맡았는지는 비밀이라, 바꿔 사면 겹칠 수 있어요.</p>`;
 }
 // 카드 문구가 집들이용이면 다른 날에는 그날에 맞는 말로 바꾼다
@@ -528,7 +528,7 @@ async function family() {
       ? `<div class="beforeafter"><i><img class="gi" src="/gifts/gift.webp" width="320" height="320" alt="" /></i><p>각자 예산 안에서 첫 단서대로 샀다면 ${mates.length > 3 ? `선물 ${spare}개가` : '선물이'} 겹칠 뻔했어요</p><strong>나눈 뒤 겹침 0개</strong></div>`
       : '';
   return `<h3>함께 준비한 사람들</h3>
-    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? mates.length > 3 ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : ' AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.' : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답을 각자 살 이름을 좁히는 데 썼어요.' : ''}</p>
+    <p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.${effect ? mates.length > 3 ? ` AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.` : ' AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.' : effect === 0 ? ' AI 답을 빼고 다시 나눠 봐도 맡은 선물은 같았어요. 이번에는 AI 답을 각자 살 이름을 고르는 데 썼어요.' : ''}</p>
     <ul class="mates">${mates.map((m, i) => `<li class="g${i % 4}"><img src="/gifts/gift.webp" width="320" height="320" alt="" /><strong>${esc(m.nickname)}</strong><span>${m.bought ? '✓ 샀어요' : '아직 준비 중'}</span></li>`).join('')}</ul>
     <p class="small muted">산 사람 ${nb}/${mates.length}명.${nb === mates.length ? ' 모두 샀어요! 방장은 이제 방을 파해도 돼요.' : ''}</p>
     <button type="button" class="primary" id="famimg">다 나눴다는 그림 보내기</button> <p class="small muted">그림에도 선물 이름은 안 나와요.</p>`;
@@ -566,7 +566,7 @@ async function sendFamImage() {
 const priceLink = (n, g) => {
   const out = !!lowOf(g)?.out.includes(n),
     cap = !!me.hi && !out;
-  return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? '예산 안 가격' : '가격 보기'}</a>`;
+  return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? `${won(me.hi)}원까지 보기` : '가격 보기'}</a>`;
 };
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
 const maker = (n) => n.split(' ')[0]; // 같은 회사 이름을 대안이라고 내놓지 않는다
@@ -642,7 +642,7 @@ async function showMine() {
       : me.hi && x.min >= me.hi
         ? '. 내 예산보다 비싸요. 맞는 단서가 모자라 배정된 거라 다른 분과 나눠 내면 좋아요.'
         : me.hi && x.max > me.hi
-          ? '. "예산 안 가격"이 비어 있으면 다른 이름을 보세요.'
+          ? `. "${won(me.hi)}원까지 보기"가 비어 있으면 다른 이름을 보세요.`
           : '';
   box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
     <div class="gift ${gOf(me.pick)}${seen ? '' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
@@ -650,7 +650,7 @@ async function showMine() {
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     <div id="saved"></div>
-    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}<p>${aiDid()}</p></div>` : ''}
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">맡은 이유를 확인하는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}<p>${fitLow(g).split}</p></div>` : ''}
     <div class="dtop">${g ? `<div class="buybox">${g.duel}<p class="tip"><b>살 때 볼 것</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${soonText()}<p class="small">선물용으로 대략 ${won(g.min)}~${won(g.max)}원${money(g)}</p>${nextBuy(g)}<p class="small muted">AI에게 물은 말: “${esc(g.question)}” 이름을 누르면 GenRank 기록이 열려요.</p></div>` : ''}</div>
     ${
       g
@@ -659,7 +659,7 @@ async function showMine() {
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}
-    <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. 품질 평가나 구매 권유가 아니에요.</p></details></div>`;
+    <details class="fd"><summary>이 숫자는 어떻게 나왔나요?</summary><p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}에서 두 곳 이상이 답한 것만 많이 나온 순으로 보여 줘요. "AI마다 가장 자주 답한 이름"은 한 AI가 네 번 중 두 번 이상 답한 것 가운데 고르고, 횟수가 같으면 전체에서 더 많이 나온 이름으로 세요. 품질 평가나 구매 권유가 아니에요.</p></details></div>`;
   if (g && g.picks.length > 1) box.querySelectorAll('.buybox .many li').forEach((li, i) => li.insertAdjacentHTML('beforeend', priceLink(g.picks[i], g).replace('<a ', '<a class="pl" ')));
   if (g)
     getMates()
