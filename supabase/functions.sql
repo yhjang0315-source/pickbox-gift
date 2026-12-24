@@ -315,15 +315,20 @@ AS $function$
   where r.id = p_room
 $function$;
 
-CREATE OR REPLACE FUNCTION public.pb_room_info(p_room text)
+CREATE OR REPLACE FUNCTION public.pb_room_info(p_room text, p_keys text[])
  RETURNS json
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select json_build_object('title', r.title, 'status', r.status, 'expected', r.expected, 'occ', r.occ, 'day', r.day, 'aud', r.aud, 'invite', r.invite_only,
-    'host', exists (select 1 from public.members m where m.id = r.owner_member and m.room_id = r.id), 'waiting', (select count(*) from public.invites i where i.room_id = r.id and i.member_id is null),
-    'count', (select count(*) from public.members m where m.room_id = r.id))
+  select case when not r.invite_only or r.owner_token::text = any(p_keys)
+      or exists (select 1 from public.members m where m.room_id = r.id and m.token::text = any(p_keys))
+      or exists (select 1 from public.invites i where i.room_id = r.id and i.token::text = any(p_keys))
+    then json_build_object('title', r.title, 'status', r.status, 'expected', r.expected, 'occ', r.occ, 'day', r.day, 'aud', r.aud, 'invite', r.invite_only,
+      'host', exists (select 1 from public.members m where m.id = r.owner_member and m.room_id = r.id),
+      'waiting', (select count(*) from public.invites i where i.room_id = r.id and i.member_id is null),
+      'count', (select count(*) from public.members m where m.room_id = r.id))
+    else json_build_object('status', r.status, 'invite', true) end
   from public.rooms r where r.id = p_room and r.expires_at > now()
 $function$;
 

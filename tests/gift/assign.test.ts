@@ -87,7 +87,7 @@ describe('pb_assign을 실제로 실행', () => {
   });
   it('친구 집들이 방은 친구 단서로만, 아이 방의 여분은 누른 묶음에서 채운다', async () => {
     const f = await room(Array.from({ length: 5 }, (_, i) => [`친구${i}`, ['f-paper', 'f-towel', 'f-bowl'], 0, 50000] as Who), 'house', null, 'friend');
-    expect((await one('public.pb_room_info($1)', [f.id])).aud).toBe('friend');
+    expect((await one('public.pb_room_info($1, $2)', [f.id, []])).aud).toBe('friend');
     await f.assign(); const p = (await f.rows()).map((x) => x.pick);
     expect(new Set(p).size).toBe(5); expect(p.every((k) => k.startsWith('f-'))).toBe(true); expect(p).toEqual(expect.arrayContaining(['f-paper', 'f-towel']));
     const k = await room(Array.from({ length: 4 }, (_, i) => [`이모${i}`, ['k-clothes', 'k-wear', 'k-lotion'], 20000, 100000] as Who), 'birth', null, 'kid');
@@ -96,7 +96,7 @@ describe('pb_assign을 실제로 실행', () => {
     await expect(room([['가', ['c-tea', 'f-paper', 'f-towel'], 0, 50000]], null, null, 'friend')).rejects.toThrow('bad ranking');
     await expect(room([['가', ['c-tea', 'c-herb', 'c-wine'], 0, 50000]], null, null, '없는표')).rejects.toThrow();
     // 예전 화면은 aud 없이 부른다
-    const old = await one('public.pb_create_room($1)', ['옛 방']); expect((await one('public.pb_room_info($1)', [old.room])).aud).toBe('parents');
+    const old = await one('public.pb_create_room($1)', ['옛 방']); expect((await one('public.pb_room_info($1, $2)', [old.room, []])).aud).toBe('parents');
   });
   it('방장 열쇠가 다르거나 이미 나눈 방이면 거절한다', async () => {
     const r = await room([['가', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000]]);
@@ -107,7 +107,7 @@ describe('pb_assign을 실제로 실행', () => {
     const r = await room([['비밀이름', ['c-tea', 'c-herb', 'c-wine'], 0, 50000], ['나', ['c-tea', 'c-coffee', 'c-wine'], 0, 50000]]);
     const see = (t: string) => one('public.pb_mates($1, $2)', [r.id, t]);
     expect(await see(r.tokens[0]) ?? null).toBeNull();
-    expect(JSON.stringify(await one('public.pb_room_info($1)', [r.id]))).not.toContain('비밀이름');
+    expect(JSON.stringify(await one('public.pb_room_info($1, $2)', [r.id, []]))).not.toContain('비밀이름');
     await r.assign();
     const rows = await r.rows();
     for (const [i, t] of [...r.tokens, r.owner].entries()) {
@@ -157,7 +157,9 @@ describe('pb_assign을 실제로 실행', () => {
     const mine = (await join('나', owner)).token; await expect(join('나 또', owner)).rejects.toThrow('owner joined');
     await one('public.pb_leave($1, $2)', [id, mine]); expect(await one('public.pb_owner_joined($1, $2)', [id, owner])).toBe(false);
     await join('나', owner); expect(await one('public.pb_owner_joined($1, $2)', [id, owner])).toBe(true);
-    expect((await one('public.pb_room_info($1)', [id]))).toMatchObject({ invite: true, waiting: 1, count: 2 });
+    expect(await one('public.pb_room_info($1, $2)', [id, []])).toEqual({ status: 'open', invite: true }); // 열쇠가 없으면 누구 선물인지 주지 않는다
+    expect(await one('public.pb_room_info($1, $2)', [id, ['없는 열쇠']])).toEqual({ status: 'open', invite: true });
+    for (const k of [owner, me, a, b]) expect(await one('public.pb_room_info($1, $2)', [id, [k]])).toMatchObject({ title: '친구 선물', invite: true, waiting: 1, count: 2 });
     expect((await one('public.pb_invites($1, $2)', [id, owner])).map((x: any) => [x.name, x.done])).toEqual([['민지', true], ['수현', false]]);
     await one('public.pb_leave($1, $2)', [id, me]); expect((await open(a)).used).toBe(false); // 참여를 취소하면 같은 초대장으로 다시 들어온다
     await join('민지', a);

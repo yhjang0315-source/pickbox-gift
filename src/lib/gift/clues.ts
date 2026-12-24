@@ -1028,6 +1028,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     .filter((x) => x.fans.length) // 다른 회사 이름을 먼저 견준다
     .sort(
       (x, y) =>
+        Number(y.b.hits === brands[0].hits) - Number(x.b.hits === brands[0].hits) || // 공동 1위가 있으면 그 이름부터 견준다
         Number(maker(x.b.name) === maker(brands[0].name)) - Number(maker(y.b.name) === maker(brands[0].name)) ||
         y.fans.length - x.fans.length ||
         y.b.hits - x.b.hits,
@@ -1155,6 +1156,7 @@ export const LUXE = new Set([
   '프레떼',
   '아르테미데',
   '루이스폴센',
+  'Flos',
   '브레빌 밤비노 플러스',
   '브레빌 바리스타 익스프레스',
   'Breville Barista Express Impress',
@@ -1204,6 +1206,11 @@ export function splitLine(c: ClueView, out: string[] = []): string {
     .map(([n, ai]) => `<b>${escHtml(n)}</b> ${ai.length}곳${ai.length === 1 ? `(${ai[0]})` : ''}`)
     .join(', ')}.${rest > 0 ? ` 나머지 ${rest}곳은 다른 답이었어요.` : ''}`;
 }
+/** AI 한 곳에만 물었다면 권한 이름과 다른 답을 먼저 들었을 AI 수. 그 AI에서 권한 이름이 가장 잦은 답과 같은 횟수면 같은 답으로 본다 */
+export function soloAsk(c: ClueView, picks: string[], out: string[] = []): { ai: number; other: number } {
+  const rows = c.perAi.map(([, names]) => names.filter(([n]) => !out.includes(n))).filter((n) => n.length);
+  return { ai: rows.length, other: rows.filter((n) => !n.some(([x, h]) => h === n[0][1] && picks.includes(x))).length };
+}
 /** 예산 상한이 낮은 순서대로, 그 상한에서 권하지 않을 이름과 대신 권할 이름. 상한이 낮을수록 더 많이 뺀다 */
 export function lowPick(c: ClueView) {
   // 많이 나온 이름을 다 빼고 나면 덜 흔한 이름에서 채운다
@@ -1229,6 +1236,11 @@ export function lowPick(c: ClueView) {
         next: rest.filter((b) => !three.includes(b) && b.hits * 3 >= rest[0].hits).slice(0, 2),
         hits: three[0].hits,
         least: three.at(-1)!.hits,
+        solo: soloAsk(
+          c,
+          three.map((b) => b.name),
+          out.map((b) => b.name),
+        ),
         ai:
           Math.round(
             pool

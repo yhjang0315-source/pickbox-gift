@@ -227,12 +227,12 @@
      "ranking": [
       "f-whisky",
       "f-pot",
-      "f-towel"
+      "f-light"
      ],
      "lo": 30000,
      "hi": 50000,
      "status": "done",
-     "pick": "f-towel",
+     "pick": "f-light",
      "plain": null,
      "bought": false
     },
@@ -257,7 +257,7 @@
      "mine": {
       "f-whisky": 1,
       "f-pot": 1,
-      "f-towel": 1
+      "f-light": 1
      },
      "lost": null,
      "pool": null

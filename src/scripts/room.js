@@ -183,10 +183,12 @@ function veil() {
   $('when').hidden = true;
 }
 let invites = null;
+// 방장, 고른 사람, 초대받은 사람임을 보여 주는 열쇠. 하나도 안 맞으면 서버가 방 이름과 날을 주지 않는다
+const keysOf = () => [ownKey, meKey, invKey].map((k) => localStorage.getItem(k)).filter(Boolean);
 async function load(focus) {
   let netErr = false;
   info = room
-    ? await rpc('pb_room_info', { p_room: room }).catch(() => {
+    ? await rpc('pb_room_info', { p_room: room, p_keys: keysOf() }).catch(() => {
         netErr = true;
         return null;
       })
@@ -203,6 +205,7 @@ async function load(focus) {
     $('room').hidden = true;
     return;
   }
+  if (info.title == null) info.title = '';
   applyTime();
   document.title = `${info.title.replace(/ 선물$/, '')} 선물방 | pickbox`;
   $('title').textContent = `${info.title.replace(/ 선물$/, '')} 선물방`;
@@ -531,9 +534,9 @@ function pathBox() {
                       : mine.indexOf(k) < mine.indexOf(me.pick)
                         ? '함께 나누면서 넘어갔어요' // 닮은 선물이나 남의 몫 때문일 수도 있어 까닭을 지어내지 않는다
                         : '';
-      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
+      return `<li class="${on ? 'on' : ''}"><span class="pt">“${esc(textOf(k))}”</span><span class="pl"><b>${esc(x.label)}</b></span><span class="pb" aria-hidden="true"><i style="width:${Math.round((top.hits / x.tries) * 100)}%"></i></span>${note ? `<em>${note}</em>` : ''}<a class="pn" href="/c/${x.cat}/q/${x.q}">${l && !(me.hi && x.min >= me.hi) ? '예산에 맞는 ' : x.nt > 1 ? '공동 ' : ''}1위 ${esc(top.name)}, ${x.tries}번 중 ${top.hits}번</a></li>`;
     })
-    .join('')}</ol>${plainText()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p></section>`;
+    .join('')}</ol>${plainText()}<p class="role">${aiRole() || aiDid()} <span id="effline"></span></p>${rows.length > 1 ? '<p class="small muted">인형 둘, 옷 둘처럼 닮은 선물도 한 방에서 함께 나가지 않게 피해요.</p>' : ''}</section>`;
 }
 // 방장이 정한 나이대와 먼 선물이면 사기 전에 확인하게 한다
 function ageText() {
@@ -561,7 +564,7 @@ const topHits = (g) => {
 const lowOf = (g) => (g && g.low && me.hi ? g.low.find((l) => me.hi <= l.under) : undefined);
 const fitLow = (g) => {
   const l = lowOf(g);
-  return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next, ai: l.ai, split: l.split } : g;
+  return l ? { ...g, picks: l.picks, duel: l.html, nextb: l.next, ai: l.ai, split: l.split, solo: l.solo } : g;
 };
 // 선물이 바뀌었든 아니든, AI 답이 내게 해 준 일을 한 줄로 늘 보여 준다
 function aiDid() {
@@ -570,7 +573,11 @@ function aiDid() {
     mine = me.ranking.filter((k) => byKey[k] && !(me.hi && byKey[k].min >= me.hi) && byKey[k].max > me.lo);
   const same = !me.plain || me.plain === me.pick;
   const best = same && mine.length > 1 && mine.includes(me.pick) && mine.every((k) => k === me.pick || hits(k) < hits(me.pick));
-  const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.`;
+  // AI 한 곳에만 물었을 때와 견준다. 여섯 곳을 모은 까닭이 여기서 드러난다
+  const alone = g.solo?.other > 1
+    ? ` AI 한 곳에만 물었다면 여섯 곳 중 ${g.solo.other}곳에서는 다른 이름을 먼저 들었을 거예요.`
+    : '';
+  const named = `AI 여섯 곳이 댄 이름 ${g.named}가지를 살 것 ${g.picks.length}개로 좁혔어요.${alone}`;
   return `${best ? `AI 답도 ${mine.length < me.ranking.length ? '예산에 맞는' : '누른'} ${mine.length}개 가운데 이 선물에서 가장 모였고, ` : ''}${named}`;
 }
 function aiRole() {
@@ -625,7 +632,7 @@ async function family() {
         ? `AI 답을 빼고 다시 나눠 보니 ${mates.length}명 중 ${effect}명의 선물이 달랐어요.`
         : 'AI 답을 빼고 다시 나눠 보니 선물이 달라지는 사람이 있었어요.'
       : effect === 0
-        ? 'AI 답을 빼고 나눠 봐도 선물은 같았어요.'
+        ? '나누기는 AI 답을 빼도 같았어요.'
         : '';
   return `<p class="aidid">선물 이름은 <strong>맡은 사람만</strong> 볼 수 있어요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요! 방장은 이제 방을 파해도 돼요.</p>' : ''}
@@ -1280,7 +1287,7 @@ if (room && !DEMO)
       $('invname') === document.activeElement
     )
       return;
-    const now = await rpc('pb_room_info', { p_room: room }).catch(() => undefined);
+    const now = await rpc('pb_room_info', { p_room: room, p_keys: keysOf() }).catch(() => undefined);
     if (now === undefined || editing || !$('join').hidden) return;
     if (!now || now.status !== info.status || now.count !== info.count) load(false);
   }, 15000);
