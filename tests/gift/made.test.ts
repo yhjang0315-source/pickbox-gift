@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MADE, madeFor, madeHtml } from '../../src/lib/gift/made.js';
+import { MADE, madePic, madeFor, madeHtml } from '../../src/lib/gift/made.js';
 import { buildMade } from '../../src/lib/gift/made-ai';
 import { CLUES, OCCASIONS } from '../../src/lib/gift/clues';
 
@@ -10,6 +11,9 @@ describe('만들거나 맞춤 주문하기', () => {
       for (const k of m.clues ?? []) expect(clues.has(k), `${m.key} ${k}`).toBe(true);
       for (const o of m.occ ?? []) expect(occ.has(o), `${m.key} ${o}`).toBe(true);
     }
+  });
+  it('카드마다 그림이 있다', () => {
+    for (const m of MADE) expect(existsSync(`public/gifts/${madePic(m.key)}.webp`), m.key).toBe(true);
   });
   it('남은 날보다 오래 걸리는 것은 빼고, 고른 단서에 맞는 것을 먼저 준다', () => {
     const at = (left: number | null) => madeFor({ aud: 'parents', clues: ['c-tea'], occ: 'jubilee', left }).map((m) => m.key);

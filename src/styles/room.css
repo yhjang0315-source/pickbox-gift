@@ -1498,6 +1498,20 @@ legend:focus {
   background: #fdf0ea;
   border-radius: 16px;
 }
+.mades .mh {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.mades .mh img {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+.mades .mk b {
+  white-space: nowrap;
+}
 .mades h3 {
   margin: 0;
   font-family: var(--display);
