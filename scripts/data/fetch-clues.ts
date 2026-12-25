@@ -2,11 +2,12 @@
 // 실행: npm run fetch:clues  (GenRank API 키 필요)
 import { writeFileSync } from 'node:fs';
 import { createClient } from '../../src/lib/genrank/api';
+import { MADE } from '../../src/lib/gift/made.js';
 import { clean, CLUES, MIXES, VARIANTS } from '../../src/lib/gift/clues';
 
 interface Raw { question: { slug: string }; models: { model_id: string }[]; entities: { id: string; slug: string; name: string }[];
   cells_4w: { from_week: string; to_week: string; cells: { entity_id: string; model_id: string; trials: number; mentions: number }[] } }
-const client = createClient(), slugs = [...new Set([...CLUES, ...VARIANTS, ...MIXES].map((c) => c.q))], results: Raw[] = [];
+const client = createClient(), slugs = [...new Set([...CLUES, ...VARIANTS, ...MIXES, ...MADE.filter((m) => m.q)].map((c) => c.q!))], results: Raw[] = [];
 for (let i = 0; i < slugs.length; i += 50) results.push(...((await client.fetchJson('/questions/results', { slugs: slugs.slice(i, i + 50).join(',') })) as { results: Raw[] }).results);
 const out: Record<string, unknown> = {};
 for (const r of results) {

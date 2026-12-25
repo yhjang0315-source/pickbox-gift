@@ -1,4 +1,5 @@
 // 혼자 쓰기: 서버에 아무것도 보내지 않고 이 화면에서 후보를 정한다. 고른 내용은 주소의 # 뒤에만 남는다.
+import { madeFor, madeHtml } from '../lib/gift/made.js';
 import { pairWhy } from '../lib/gift/pairwhy';
 import { mountBojagi } from './bojagi';
 import { cardFor } from './card.js';
@@ -77,6 +78,7 @@ const D = JSON.parse(document.getElementById('solodata')!.textContent!) as {
   SEASON: Record<string, { on: number[]; off: number[] }>;
   COMMON: string[];
   OCC_FIT: Record<string, string[]>;
+  MADE_AI: Parameters<typeof madeHtml>[1];
   AUDS: { key: string; who: string[] }[];
   from: string;
   to: string;
@@ -110,6 +112,16 @@ const audOf = (k: string) => (k[0] === 'f' ? 'friend' : k[0] === 'k' ? 'kid' : '
 /** 출산·백일·돌 선물이면 큰 아이 묶음은 보이지 않는다(방과 같은 규칙) */
 const TOO_OLD: Record<string, number[]> = { birth: [10, 11], d100: [10, 11], dol: [10, 11] };
 const kept: Record<string, string[]> = {};
+/** 공방과 주문제작. 고른 단서, 받는 분, 날, 남은 날수로 고른다 */
+function made() {
+  const w = when.get(),
+    left = w.day ? Math.max(0, Math.round((Date.parse(w.day) - Date.parse(when.today)) / 864e5)) : null;
+  return madeHtml(
+    madeFor({ aud: audNow(), clues: auto ? [] : order, occ: w.o?.key, who: form.who.value, left }),
+    D.MADE_AI,
+    left,
+  );
+}
 /** 고른 사람의 단서표만 보인다. 묶음이 바뀌면 다른 표에서 누른 것은 따로 둔다 */
 function table() {
   const a = audNow(),
@@ -713,6 +725,7 @@ function result(focus = true) {
         ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 이름 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">${rareFirst ? '덜 흔하다고 더 좋은 건 아니에요. ' : ''}사기 전에 후기를 확인하세요. <a href="/c/${it.cat}/q/${it.q}">AI별 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 순위</a></p></section>${aside ? '</details>' : ''}
       <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요, 다음 후보</button> ${flips ? `<button type="button" id="flip">${uncommon() ? '무난한 선물 보기' : '흔하지 않은 선물 보기'}</button>` : ''}${gone.length ? ' <button type="button" id="back">뺀 선물 다시 넣기</button>' : ''}</p>
+      ${made()}
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${auto ? esc(clue(c.from[0]).text.replace(/다$/, '다면')) : c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && (c.why.startsWith('철이') || c.from.length > 1 || order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k)))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>다음 기념일에 쓸 단서</h2><p class="muted">이번에 안 쓴 단서를 다가오는 날에 맞춰 뒀어요.${idleText(idle, from)}${order.some((k) => apart(k, from)) ? ' 나이대가 먼 단서는 뺐어요.' : ''} AI 답은 ${D.to} 주까지의 기록이라, 브랜드는 그때 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">${auto ? '단서 고르기' : '단서 다시 고르기'}</button></p>

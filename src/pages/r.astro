@@ -6,6 +6,7 @@ import { weekRange } from '../lib/genrank/period';
 import { GIFTS } from '../lib/gift/gifts';
 import { COMMON, pickList, buildClues, buildVariants, OCCASIONS, SEASON, clarity, pickHtml, splitLine, soloAsk, lowPick, clueScore, shopWord, ties, topLine, ALL_GROUPS, AUDS, GROUPS, OCC_FIT, audOf, type ClueView } from '../lib/gift/clues';
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
+import { buildMade } from '../lib/gift/made-ai';
 import { giftImg } from '../lib/gift/icons';
 import DEMOS from '../lib/gift/demo.json';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
@@ -174,6 +175,6 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
     </div>
   </section>
 
-  <script type="application/json" id="roomdata" set:html={JSON.stringify({ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS, COMMON }).replace(/</g, '\\u003c')} />
+  <script type="application/json" id="roomdata" set:html={JSON.stringify({ SUPABASE_URL, SUPABASE_KEY, clues, variants, OCCASIONS, SEASON, legacy, GROUPS: ALL_GROUPS, AUDS, OCC_FIT, SPARE_CARD, DEMOS, COMMON, MADE_AI: buildMade() }).replace(/</g, '\\u003c')} />
   <script>import '../scripts/room.js';</script>
 </Base>

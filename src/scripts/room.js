@@ -2,6 +2,7 @@
 import { mountBojagi } from './bojagi';
 import { drawResult } from './room-image.js';
 import { cardFor } from './card.js';
+import { madeFor, madeHtml } from '../lib/gift/made.js';
 import { sumHtml } from '../lib/gift/summary.js';
 const {
   SUPABASE_URL,
@@ -17,6 +18,7 @@ const {
   SPARE_CARD,
   DEMOS,
   COMMON,
+  MADE_AI,
 } = JSON.parse(document.getElementById('roomdata').textContent);
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -518,6 +520,17 @@ function askBlock(g) {
     ${more.length ? `<details class="fd"><summary>다른 이름 ${more.length}개 더 보기</summary>${list(g, more, '')}</details>` : ''}
     ${rare.length ? `<details class="fd"><summary>덜 흔한 이름 ${rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상에서 나왔지만 ${g.tries}번 중 4~8번뿐인 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI별 답 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 순위</a></p></section>`;
+}
+// 맡은 선물을 사는 대신 만들거나 주문하는 길. 맡은 선물과 이어지는 것만 보여 줘 남의 선물과 덜 겹친다
+function madeBlock(g) {
+  const left = info.day
+    ? Math.max(0, Math.round((Date.parse(info.day) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5))
+    : null;
+  return madeHtml(
+    madeFor({ aud: g.key[0] === 'f' ? 'friend' : g.key[0] === 'k' ? 'kid' : 'parents', clues: [g.key], left, only: true }),
+    MADE_AI,
+    left,
+  );
 }
 function cardBlock(g) {
   return `    <details class="fd"><summary>함께 넣을 것, 카드 문구</summary><div class="touch ${gOf(g.key)}"><div><strong>함께 넣으면 좋은 것</strong>${esc(g.add)}</div><div><strong>카드 문구</strong><span id="cardline">“${esc(cardOf(g))}”</span></div></div></details>`;
@@ -1051,7 +1064,7 @@ async function showMine() {
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
-        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div><div id="sumbox"></div>${cardBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div><div id="sumbox"></div>${cardBlock(g)}${madeBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="sumbox"></div><div id="fam"></div>`
     }
     ${g ? '' : boughtBtn}

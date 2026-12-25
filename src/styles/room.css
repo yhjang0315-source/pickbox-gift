@@ -1482,3 +1482,62 @@ legend:focus {
   gap: 8px 14px;
   margin: 10px 0 18px;
 }
+/* 만들거나 맞춤 주문하기 */
+.made {
+  margin: 40px 0 0;
+}
+.mades {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.mades > li {
+  padding: 20px;
+  background: #fdf0ea;
+  border-radius: 16px;
+}
+.mades h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.mades p {
+  margin: 8px 0 0;
+}
+.mades .mk b {
+  margin-right: 8px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+}
+.mades .mn {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.mades .mn a {
+  display: inline-block;
+  padding: 4px 0;
+}
+.mades .ml {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mades .ml a {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
