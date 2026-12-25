@@ -507,17 +507,25 @@ const list = (g, bs, cls) =>
       <span class="lk"><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank.com 기록</a>${priceLink(b.name, g)}</span></li>`,
     )
     .join('')}</ul>`;
+// 1위만 보고 끝내지 않으려는 사람에게 다섯째까지 편다. 횟수가 같으면 같은 순위(solo.ts의 topFive와 같다)
+function topFive(g) {
+  if (g.five.length < 2) return '';
+  let n = 0;
+  const rows = list(g, g.five, '').replace(/<span class="bn">/g, (t) => {
+    const b = g.five[n++];
+    return `${t}<span class=\"rk\">${g.five.filter((x) => x.hits > b.hits).length + 1}위</span>`;
+  });
+  return `<details class="fd top5"><summary>${g.five.length}위까지 보기</summary>${lowOf(g) ? '<p class="small">내 예산보다 비싼 이름도 들어 있어요.</p>' : ''}${rows}</details>`;
+}
 function askBlock(g) {
   // 살 것 상자에 이미 나온 이름은 되풀이하지 않는다
   const up = [...fitLow(g).picks, ...nextNames(fitLow(g))],
     fresh = (l) => l.filter((b) => !up.includes(b.name)),
     first = fresh(g.brands.slice(0, g.nt)),
-    more = fresh(g.brands.slice(g.nt)),
     rare = fresh(g.rare);
   return `<section class="ask"><p class="small muted">AI 6곳에 물은 질문</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에서는 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번으로 1위예요. ${lowOf(g).clear}` : g.clear}</p>
     ${first.length ? list(g, first, 'first') : ''}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 ${g.brands[0].hits}번씩 나와 공동 1위예요.</p>` : ''}
-    ${more.length ? `<details class="fd"><summary>다른 이름 ${more.length}개 더 보기</summary>${list(g, more, '')}</details>` : ''}
     ${rare.length ? `<details class="fd"><summary>덜 흔한 이름 ${rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상에서 나왔지만 ${g.tries}번 중 4~8번뿐인 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI별 답 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 순위</a></p></section>`;
 }
@@ -1055,12 +1063,12 @@ async function showMine() {
             ? `. 내 예산으로는 작은 것이나 기본형만 있을 수 있어요.`
             : `. 내 예산에 맞는 상품이 없으면 다른 이름을 보세요.`
           : '';
-  box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
+  box.innerHTML = `<h2 class="aihead">AI는 이렇게 추천해요!</h2><p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
     <div class="gift ${gOf(me.pick)}${seen ? ' done' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">보통 ${won(g.min)}~${won(g.max)}원(pickbox 어림값)${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">보통 ${won(g.min)}~${won(g.max)}원(pickbox 어림값)${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g

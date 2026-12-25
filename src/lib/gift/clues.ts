@@ -73,6 +73,7 @@ export interface ClueView extends ClueDef {
   from: string;
   to: string;
   brands: ClueBrand[];
+  /** 많이 나온 순으로 다섯까지. '5위까지 보기'에 쓴다 */ five: ClueBrand[];
   /** AI 이름과, 그 AI가 자주 답한 이름들(많이 나온 순) */ perAi: [string, [string, number][]][];
   /** 많이 나왔지만 살 물건이 아니라 뺀 답 */ skipped: string[];
   rare: ClueBrand[];
@@ -1054,6 +1055,7 @@ function attach(c: ClueDef, cats: LoadedCategory[], all: Record<string, Cells>):
     fans: r?.fans ?? [],
   };
   return {
+    five: list.slice(0, 5),
     ...c,
     question: q.text,
     tries,

@@ -1541,3 +1541,85 @@ legend:focus {
   font-weight: 700;
   font-size: 16px;
 }
+/* 단서 없이 찾았을 때 고르는 기준 */
+.forwho {
+  margin: 0 0 14px;
+  font-weight: 700;
+  font-size: 19px;
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+}
+#room .ways button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--mist);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+#room .ways button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+#room .ways button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.ways i {
+  width: 72px;
+  height: 72px;
+}
+.ways i img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ways b,
+.ways small {
+  display: block;
+}
+.ways b {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.ways small {
+  margin-top: 2px;
+  font-size: 15px;
+}
+@media (max-width: 720px) {
+  .ways {
+    grid-template-columns: 1fr 1fr;
+  }
+  #room .ways button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.aihead {
+  margin: 0 0 6px;
+}
+.top5 .rk {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.top5 ol {
+  list-style: none;
+  padding: 0;
+}
