@@ -1,4 +1,4 @@
-/** 단서 없이 넓게 찾은 사람에게 보여 줄 기준. 어느 선물이 어디에 드는지는 pickbox가 정하고, 그 안의 순서는 AI 답이 모인 정도로 정한다. */
+/** 단서 없이 넓게 찾은 사람에게 보여 줄 카테고리. 어느 선물이 어디에 드는지는 pickbox가 정하고, 그 안의 순서는 AI 답이 모인 정도로 정한다. */
 export type Way = 'most' | 'memo' | 'daily' | 'rare' | 'light';
 export const WAYS: { key: Way; name: string; text: string }[] = [
   { key: 'most', name: '가장 많이 나온 것', text: '이맘때 선물 가운데 AI가 같은 답을 가장 많이 한 거예요. 팔린 양을 센 건 아니에요.' },

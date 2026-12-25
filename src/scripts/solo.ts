@@ -126,18 +126,62 @@ const madeNow = () =>
     occ: when.get().o?.key,
     who: form.who.value,
     left: daysLeft(),
-    memo: auto && way === 'memo',
+    memo: auto && (!way || way === 'memo'),
   });
-/** 단서 없이 넓게 찾았을 때: 기준마다 선물 하나씩 보여 주고 고르게 한다 */
-const wayBox = (ways: Map<Way, string[]>) =>
-  ways.size > 1
-    ? `<div class="ways" role="group" aria-label="추천 기준">${WAYS.filter((x) => ways.has(x.key))
-        .map((x) => {
-          const it = dated(ways.get(x.key)![0]);
-          return `<button type="button" data-way="${x.key}" aria-pressed="${x.key === way}"><i aria-hidden="true">${it.img}</i><span><b>${x.name}</b><small>${esc(it.label)}</small></span></button>`;
-        })
-        .join('')}</div>`
-    : '';
+/** 단서 없이 넓게 찾았을 때: 카테고리마다 추천을 하나씩, 한 화면에 모두 보여 준다 */
+function board(ways: Map<Way, string[]>) {
+  const w = when.get(),
+    out = $('out');
+  const card = ({ key, name, text }: (typeof WAYS)[number]) => {
+    const [first, ...others] = ways.get(key)!,
+      it = dated(first),
+      low = lowOf(it),
+      rare = key === 'rare' ? rareOf(it)[0] : undefined,
+      brand = rare?.name ?? low?.picks[0] ?? it.five[0].name,
+      hits = rare?.hits ?? hitsOf(it);
+    return `<section class="cat" data-cat="${key}"><h2>${name}</h2><p class="small">${text}</p>
+      <div class="catm"><i aria-hidden="true">${it.img}</i><div><h3>${esc(it.label)}</h3><p><b>${esc(brand)}</b> <span class="nw">${it.tries}번 중 ${hits}번</span></p><p class="small">보통 ${won(it.min)}~${won(it.max)}원(pickbox 어림값)</p></div></div>
+      <p class="catb"><a class="pl" href="${esc(shopUrl(brand, it))}" target="_blank" rel="noopener">${priceText(it)}</a> <button type="button" data-more="${it.key}">자세히 보기</button> <button type="button" data-have="${it.key}">이미 있대요</button></p>
+      ${topFive(it)}
+      ${
+        others.length
+          ? `<p class="cato">다른 선물 ${others
+              .slice(0, 3)
+              .map((k) => `<button type="button" data-more="${k}">${esc(dated(k).label)}</button>`)
+              .join('')}</p>`
+          : ''
+      }</section>`;
+  };
+  out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1><p class="forwho">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</p>
+    <p>단서를 안 골라서 카테고리별로 하나씩 추천해요.</p>
+    ${budgetBox()}
+    <div class="board">${WAYS.filter((x) => ways.has(x.key))
+      .map(card)
+      .join('')}</div>
+    ${madeHtml(madeNow(), D.MADE_AI, daysLeft())}
+    <p class="row" style="margin-top:30px">${gone.length ? '<button type="button" id="back">뺀 선물 다시 넣기</button> ' : ''}<button type="button" id="again" class="ghost">단서 고르기</button></p>
+    <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 ${D.from} 주부터 ${D.to} 주까지의 GenRank.com 기록이고, 카테고리는 pickbox가 나눴어요.</p>`;
+  out.querySelectorAll<HTMLElement>('[data-more]').forEach((b) =>
+    b.addEventListener('click', () => {
+      way = b.closest<HTMLElement>('[data-cat]')!.dataset.cat as Way;
+      shown = b.dataset.more!;
+      history.pushState(null, '', save(true));
+      result();
+    }),
+  );
+  out.querySelectorAll<HTMLElement>('[data-have]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const at = b.closest<HTMLElement>('[data-cat]')!.dataset.cat!;
+      gone.push(b.dataset.have!);
+      goneFor = who();
+      history.pushState(null, '', save(true));
+      result(false);
+      (out.querySelector<HTMLElement>(`[data-cat=${at}] [data-have]`) ?? $('again')).focus({ preventScroll: true });
+    }),
+  );
+}
+const budgetBox = () =>
+  `<p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select></p>`;
 /** 고른 사람의 단서표만 보인다. 묶음이 바뀌면 다른 표에서 누른 것은 따로 둔다 */
 function table() {
   const a = audNow(),
@@ -424,7 +468,7 @@ function save(result: boolean) {
     p = new URLSearchParams({ w: who(), a: audNow(), k: auto ? '' : order.join(','), b: form.budget.value });
   if (w.o) p.set('o', w.o.key);
   if (w.o && w.day) p.set('d', w.day);
-  if (!uncommon()) p.set('c', '1');
+  if (!($('uncommon') as HTMLInputElement).checked) p.set('c', '1'); // 보고 있는 카테고리가 아니라 스위치 그대로
   if (audNow() === 'kid' && age.value) p.set('g', age.value);
   if (gone.length) p.set('x', gone.join(','));
   if (result) {
@@ -552,13 +596,22 @@ function calendar(list: { o: Occ; it: Item }[]) {
 }
 
 function result(focus = true) {
-  let ways = new Map<Way, string[]>();
   if (auto || !order.length) {
     auto = true;
-    ways = wayPicks();
-    const want = way || (($('uncommon') as HTMLInputElement).checked ? 'rare' : 'most');
-    way = ways.has(want) ? want : ([...ways.keys()][0] ?? '');
-    order = way ? ways.get(way)! : [];
+    const ways = wayPicks();
+    if (!($('uncommon') as HTMLInputElement).checked) ways.delete('rare'); // 흔하지 않은 선물을 안 찾는다고 했다
+    if (!shown || !way || !ways.get(way)?.includes(shown)) {
+      shown = null;
+      way = '';
+      order = [];
+    } else order = ways.get(way)!;
+    if (!shown && ways.size) {
+      form.hidden = true;
+      $('out').hidden = false;
+      board(ways);
+      bindEnds(focus);
+      return;
+    }
   }
   const all = candidates(),
     cur = all.find((c) => c.it.key === shown) ?? all[0],
@@ -749,7 +802,7 @@ function result(focus = true) {
     const nowWay = auto ? WAYS.find((x) => x.key === way) : undefined,
       madeList = madeNow();
     out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1><p class="forwho">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</p>${warmer}${cheaper}
-      <p class="budnow"><label for="budnow">예산</label> <select id="budnow">${[...form.querySelectorAll<HTMLInputElement>('input[name=budget]')].map((r) => `<option value="${r.value}"${r.checked ? ' selected' : ''}>${esc(r.nextElementSibling!.textContent!)}</option>`).join('')}</select></p>${wayBox(ways)}
+      ${budgetBox()}
       ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       ${auto ? '' : `<div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>`}
       ${aged}
@@ -781,7 +834,7 @@ function result(focus = true) {
       ${madeHtml(madeList, D.MADE_AI, daysLeft())}
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${auto ? esc(clue(c.from[0]).text.replace(/다$/, '다면')) : c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && (c.why.startsWith('철이') || c.from.length > 1 || order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k)))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>다음 기념일에 쓸 단서</h2><p class="muted">이번에 안 쓴 단서를 다가오는 날에 맞춰 뒀어요.${idleText(idle, from)}${order.some((k) => apart(k, from)) ? ' 나이대가 먼 단서는 뺐어요.' : ''} AI 답은 ${D.to} 주까지의 기록이라, 브랜드는 그때 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
-      <p class="row" style="margin-top:30px"><button type="button" id="again" class="ghost">${auto ? '단서 고르기' : '단서 다시 고르기'}</button></p>
+      <p class="row" style="margin-top:30px">${auto ? '<button type="button" id="toboard">카테고리별 추천으로</button> ' : ''}<button type="button" id="again" class="ghost">${auto ? '단서 고르기' : '단서 다시 고르기'}</button></p>
       <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 ${D.from} 주부터 ${D.to} 주까지의 GenRank.com 기록이고, 단서와 카드 문구는 pickbox가 썼어요.</p>`;
     if (names.length > 1)
       out.querySelectorAll('.buybox .many li').forEach((li, i) => li.insertAdjacentHTML('beforeend', price(names[i]))); // 후보가 여럿이면 이름마다
@@ -817,23 +870,12 @@ function result(focus = true) {
       history.replaceState(null, '', save(true));
       result();
     });
-    $('budnow').addEventListener('change', (e) => {
-      form.querySelector<HTMLInputElement>(`input[name=budget][value="${(e.target as HTMLSelectElement).value}"]`)!.checked =
-        true;
+    document.getElementById('toboard')?.addEventListener('click', () => {
       shown = null;
-      history.replaceState(null, '', save(true));
+      way = '';
+      history.pushState(null, '', save(true));
       result();
-      $('budnow').focus({ preventScroll: true });
     });
-    out.querySelectorAll<HTMLElement>('[data-way]').forEach((b) =>
-      b.addEventListener('click', () => {
-        way = b.dataset.way as Way;
-        shown = null;
-        history.pushState(null, '', save(true));
-        result(false);
-        $('out').querySelector<HTMLElement>(`[data-way=${way}]`)!.focus({ preventScroll: true });
-      }),
-    );
     out.querySelector('a[href="#made"]')?.addEventListener('click', (e) => {
       e.preventDefault(); // 주소의 # 뒤에는 고른 내용이 있어 바꾸지 않는다
       out.querySelector('.made')?.scrollIntoView({ block: 'start' });
@@ -877,6 +919,17 @@ function result(focus = true) {
     note.addEventListener('input', () => history.replaceState({ card: { key: it.key, text: note.value } }, ''));
     document.getElementById('cal')?.addEventListener('click', () => calendar(plan));
   }
+  bindEnds(focus);
+}
+/** 결과 화면마다 있는 단추 */
+function bindEnds(focus: boolean) {
+  document.getElementById('budnow')?.addEventListener('change', (e) => {
+    form.querySelector<HTMLInputElement>(`input[name=budget][value="${(e.target as HTMLSelectElement).value}"]`)!.checked = true;
+    shown = null;
+    history.replaceState(null, '', save(true));
+    result();
+    $('budnow').focus({ preventScroll: true });
+  });
   document.getElementById('back')?.addEventListener('click', () => {
     gone = [];
     shown = null;
@@ -890,7 +943,7 @@ function result(focus = true) {
   });
   if (focus) {
     scrollTo(0, 0);
-    out.querySelector<HTMLElement>('h1')!.focus({ preventScroll: true });
+    $('out').querySelector<HTMLElement>('h1')!.focus({ preventScroll: true });
   }
 }
 function edit(focus = false) {
