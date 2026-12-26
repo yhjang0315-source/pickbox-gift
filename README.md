@@ -97,7 +97,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **데이터** | `data/raw/<품목>/`(수집 원본), `data/clue_cells.json`(단서별 4주 기록), `data/sample/`(테스트용) |
 | **서버** | `supabase/migrations/`(번호 순서), `supabase/setup.sql`(한 번에 설치) |
 | 표 8개 | `rooms`(방), `members`(참여자, 단서와 맡은 선물), `invites`(초대장), `gifts`·`gift_variants`·`gift_occ`·`gift_low`(단서표, 그날의 질문, 날과 어울리는 것, 예산별 점수), `hits`(남용 막기). 모두 직접 읽기는 막고 `pb_` 함수로만 다룸 |
-| 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0035 철과 예산, 갈린 답 계산 손질, 0036 열쇠 없이는 방 정보 안 주기, 0037 내 단서 먼저와 "이미 있대요, 바꾸기", 0038 이름 없는 요약. 지금 함수는 `supabase/functions.sql`만 보면 됨 |
+| 마이그레이션 묶음 | 0001~0017 방과 나누기, 0018 친구·아이 단서, 0019~0026 초대장과 비밀, 0027~0035 철과 예산, 갈린 답 계산 손질, 0036 열쇠 없이는 방 정보 안 주기, 0037 내 단서 먼저와 "이미 있대요, 바꾸기", 0038 이름 없는 요약, 0039 예산과 단서 없이도 저장. 지금 함수는 `supabase/functions.sql`만 보면 됨 |
 | **스크립트** | `scripts/data/`(수집), `scripts/dev/`(메모리 Postgres로 선물방 돌리기), `scripts/db/`(SQL 합치기), `scripts/images/`(그림 자르기), `scripts/check/`(출시 점검) |
 | **테스트** | `tests/gift/`(실제로 나눠 보기, 단서), `tests/genrank/`(데이터), `tests/site/`(완성된 사이트, 링크) |
 | **그림, 글꼴** | `public/gifts/`, `public/fonts/`, `assets/fonts/` |

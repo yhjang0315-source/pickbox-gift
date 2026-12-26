@@ -100,7 +100,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   </form>
 
   <h2>혼자 고를 때는 단서 두 개를 함께 고르세요</h2>
-  <p class="muted">단서 두 개를 함께 고르면 하나만 골랐을 때 안 나오던 선물이 나와요.</p>
+  <p class="muted">서로 맞는 단서 두 개를 고르면 하나만 골랐을 때 안 나오던 선물이 나와요.</p>
   <details class="mixfold"><summary>함께 고른 예시 보기</summary>
   {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
     <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 이름 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}

@@ -138,9 +138,14 @@ function board(ways: Map<Way, string[]>) {
       low = lowOf(it),
       rare = key === 'rare' ? rareOf(it)[0] : undefined,
       brand = rare?.name ?? low?.picks[0] ?? it.five[0].name,
-      hits = rare?.hits ?? hitsOf(it);
+      hits = rare?.hits ?? hitsOf(it),
+      // 횟수가 같은 1위가 둘이면 둘 다 적는다
+      tie = !rare && !low ? it.five.filter((b) => b.hits === hits).slice(0, 2) : [],
+      named = tie.length ? tie : [{ name: brand, slug: rare?.slug ?? it.five.find((b) => b.name === brand)?.slug }],
+      link = (b: { name: string; slug?: string }) =>
+        b.slug ? `<a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>` : esc(b.name);
     return `<section class="cat" data-cat="${key}"><h2>${name}</h2><p class="small">${text}</p>
-      <div class="catm"><i aria-hidden="true">${it.img}</i><div><h3>${esc(it.label)}</h3><p><b>${esc(brand)}</b> <span class="nw">${it.tries}번 중 ${hits}번</span></p><p class="small">약 ${won(it.min)}~${won(it.max)}원</p></div></div>
+      <div class="catm"><i aria-hidden="true">${it.img}</i><div><h3>${esc(it.label)}</h3><p><b>${named.map(link).join(', ')}</b> <span class="nw">${named.length > 1 ? '똑같이 ' : ''}${it.tries}번 중 ${hits}번</span></p><p class="small">약 ${won(it.min)}~${won(it.max)}원</p></div></div>
       <p class="catb"><a class="pl" href="${esc(shopUrl(brand, it))}" target="_blank" rel="noopener">${priceText(it)}</a> <button type="button" data-more="${it.key}">자세히 보기</button> <button type="button" data-have="${it.key}">이미 있대요</button></p>
       ${topFive(it)}
       ${
@@ -432,9 +437,11 @@ function paint() {
     a.querySelector('b')!.textContent = String(order.filter((k) => clue(k).gt === Number(a.dataset.t)).length || '');
   });
   document.querySelector('#solo h1')!.innerHTML = uncommon() ? '단서 두 개를<br />함께 골라 보세요' : '단서를<br />골라 주세요';
+  // 아이 선물은 나이에 맞아야 해서 나이대는 받는다
+  const free = audNow() === 'kid' ? '나이대만 골라도 추천받을 수 있어요.' : '안 골라도 추천은 받을 수 있어요.';
   $('lead').textContent = uncommon()
-    ? '두 개를 함께 고르면 덜 흔한 선물이 나와요. 안 골라도 추천은 받을 수 있어요.'
-    : 'AI가 가장 많이 답한 무난한 선물부터 보여 줘요. 안 골라도 추천은 받을 수 있어요.';
+    ? `서로 맞는 단서 두 개를 고르면 새 선물이 나와요. ${free}`
+    : `AI가 가장 많이 답한 무난한 선물부터 보여 줘요. ${free}`;
   $('go').textContent = order.length ? '선물 보기' : '단서 없이 추천받기';
   $('swhint').textContent = uncommon() ? '끄면 무난한 선물부터 보여 줘요.' : '켜면 덜 흔한 선물부터 보여 줘요.';
   const o = opened(),
@@ -529,16 +536,25 @@ const idleText = (idle: string[], from: string[]) => {
   const full = idle.filter((k) => later(from, [k]).length),
     none = idle.filter((k) => !full.includes(k)),
     names = (l: string[]) => l.map((k) => esc(clue(k).label)).join(', ');
-  return `${full.length ? ` ${names(full)} 단서는 그날에 다른 선물이 있어서 뺐어요.` : ''}${none.length ? ` ${names(none)} 단서는 맞는 기념일이 없어서 뺐어요.` : ''}`;
+  return `${full.length ? ` ${names(full)} 단서는 그날에 다른 선물이 있어서 뺐어요.` : ''}${none.length ? ` ${names(none)} 단서는 열 달 안에 맞는 기념일이 없어서 뺐어요.` : ''}`;
 };
 function later(used: string[], only = order) {
   const now = when.get(),
     left = only.filter((k) => !used.includes(k) && !gone.includes(k) && !tooDear(k) && !apart(k, used)); // 예산보다 비싸다고 한 것을 다른 날에 다시 권하지 않는다
   // 2주 전에 알려 주므로, 2주가 안 남은 날은 뺀다
   const soon = new Date(Date.parse(when.today) + 15 * 864e5).toISOString().slice(0, 10);
+  // 열 달 넘게 남은 날은 '다음 기념일'로 권하지 않는다
+  const far = new Date(Date.parse(when.today) + 300 * 864e5).toISOString().slice(0, 10);
   const days = Object.values(when.all)
     .filter(
-      (o) => o.day && next(o) && o.day >= soon && o.key !== 'newyear' && o.key !== now.o?.key && (!now.day || o.day > now.day),
+      (o) =>
+        o.day &&
+        next(o) &&
+        o.day >= soon &&
+        o.day <= far &&
+        o.key !== 'newyear' &&
+        o.key !== now.o?.key &&
+        (!now.day || o.day > now.day),
     )
     .sort((a, b) => a.day!.localeCompare(b.day!));
   const out: { o: Occ; it: Item }[] = [];

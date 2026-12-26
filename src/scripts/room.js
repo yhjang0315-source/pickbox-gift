@@ -869,7 +869,7 @@ async function family() {
           : '');
   if ($('didrow')) $('didrow').hidden = effect === 0; // 위에서 이미 말했다
   if (!(effect && mates.length > 3)) showGap();
-  return `<div class="sendbox"><div><p class="aidid">누가 무엇을 맡았는지는 <strong>본인만</strong> 알아요. 방장에게도 안 보여요.</p>
+  return `<div class="sendbox"><div><p class="aidid">누가 무엇을 맡았는지는 <strong>본인에게만</strong> 보여 줘요. 방장에게도 안 보여요.</p>
     ${nb === mates.length ? '<p class="small">모두 샀어요. 방장은 이제 방을 파해도 돼요.</p>' : ''}
     <button type="button" class="primary" id="famimg">결과 그림 보내기</button> <p class="small muted">그림에 선물 이름은 없어요.</p></div><img id="fampre" class="fampre" alt="보낼 그림 미리보기. 이름과 준비 상태만 있고 선물 이름은 없어요" hidden /></div>`;
 }
@@ -1190,7 +1190,16 @@ function loadDraft() {
   } catch {}
 }
 function goLabel() {
-  $('go').textContent = step < 3 ? '다음' : editing ? '고친 내용 저장' : order.length ? '다 골랐어요' : '단서 없이 저장';
+  $('go').textContent =
+    step < 3
+      ? '다음'
+      : editing
+        ? '고친 내용 저장'
+        : order.length
+          ? '다 골랐어요'
+          : info.aud === 'kid'
+            ? '단서를 하나 골라 주세요'
+            : '단서 없이 저장';
 }
 function refreshPicks() {
   goLabel();
@@ -1516,7 +1525,7 @@ $('invlist').addEventListener('click', async (e) => {
   if (!b) return;
   const name = li.querySelector('strong').textContent;
   if (b.classList.contains('send')) {
-    const text = `${name}님을 초대해요. ${shareText()} 예산과 단서는 아는 만큼만 고르면 돼요.`,
+    const text = `${name}님을 초대해요. ${shareText()} ${info.aud === 'kid' ? '아이에게 맞는 단서를 하나만 골라도 돼요.' : '예산과 단서는 아는 만큼만 고르면 돼요.'}`,
       url = inviteLink(li.dataset.t);
     const mark = () => {
       localStorage.setItem(

@@ -27,9 +27,9 @@ const jsonLd = {
   url: new URL(`/c/${c.key}`, SITE_URL).href,
   itemListElement: c.brands.filter((b) => b.bucket !== 'none').map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: has.has(b.slug) ? new URL(`/c/${c.key}/b/${encodeURIComponent(b.slug)}`, SITE_URL).href : genrankEntityUrl(b.slug) })),
 };
-// 한 쪽에 같은 그림이 되풀이되지 않게, 이미 나온 그림이면 두 모습 가운데 아직 안 나온 쪽 그림을 쓴다
+// 한 쪽에 같은 그림이 되풀이되지 않게, 이미 나온 그림이면 두 모습 가운데 아직 안 나온 쪽 그림을 쓴다. 다른 품목의 그림(차에 온수매트)은 쓰지 않는다
 const shownPics = new Set<string>([catGift(c.key), ...clues.map((k) => k.key)]);
-const PICS = Object.fromEntries(mixes.map((m) => { const p = [mixPic(m), ...m.pairs[0]].find((x) => !shownPics.has(x) && giftImg(x)) ?? mixPic(m); shownPics.add(p); return [m.key, p]; }));
+const PICS = Object.fromEntries(mixes.map((m) => { const p = [mixPic(m), ...m.pairs[0].filter((k: string) => said(k).cat === c.key)].find((x) => !shownPics.has(x) && giftImg(x)) ?? mixPic(m); shownPics.add(p); return [m.key, p]; }));
 const picOf = (m: { key: string }) => PICS[m.key];
 ---
 <Base title={`${c.name}${c.name.includes('선물') ? '' : ' 선물'}, AI가 함께 꼽은 브랜드`} description={description} period={period} jsonLd={jsonLd} ogImage={`/og/${c.key}.png`}>

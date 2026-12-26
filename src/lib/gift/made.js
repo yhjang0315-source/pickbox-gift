@@ -46,8 +46,9 @@ const span = (d) => (d < 7 ? `${d}일` : d % 7 ? `${d}일` : `${d / 7}주`);
 export function madeHtml(list, ai, left) {
   if (!list.length) return '';
   const one = (m) => {
+    const shoot = m.key === 'photo' || m.key === 'baby';
     const a = m.q && ai[m.q];
-    return `<li><div class="mh"><img src="/gifts/${madePic(m.key)}.webp" width="320" height="320" alt="" loading="lazy" decoding="async" /><div><h3>${m.name}</h3><p class="mk"><b>${m.kind === 'make' ? '직접 만들기' : '주문제작'}</b> 넉넉히 ${span(m.days)} 전에 ${m.kind === 'make' || m.key === 'photo' || m.key === 'baby' ? '예약' : '주문'}하세요</p></div></div><p>${m.text}</p>${
+    return `<li><div class="mh"><img src="/gifts/${madePic(m.key)}.webp" width="320" height="320" alt="" loading="lazy" decoding="async" /><div><h3>${m.name}</h3><p class="mk"><b>${m.kind === 'make' ? '직접 만들기' : shoot ? '사진 촬영' : '주문제작'}</b> 넉넉히 ${span(m.days)} 전에 ${m.kind === 'make' || shoot ? '예약' : '주문'}하세요</p></div></div><p>${m.text}</p>${
       a ? `<p class="small">AI에게 “${esc(m.ask)}”라고 ${a.tries}번 물었을 때 AI 두 곳 이상이 답한 이름이에요(${a.month}).</p><ul class="mn">${a.names.map((n) => `<li><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(n.slug)}">${esc(n.name)}</a> ${n.hits}번</li>`).join('')}</ul>` : ''
     }<p class="ml">${m.links.map((l) => `<a href="${l.u}" target="_blank" rel="noopener noreferrer">${esc(l.t)}<span class="sr-only">(새 창)</span></a>`).join('')}</p></li>`;
   };
