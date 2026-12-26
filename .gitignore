@@ -5,3 +5,7 @@ dist
 .screens
 .env
 __pycache__/
+video/live2/
+video/live.js
+video/*.wav
+video/*.mp4

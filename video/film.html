@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="nm/@fontsource/do-hyeon/korean-400.css"><link rel="stylesheet" href="nm/@fontsource/do-hyeon/latin-400.css">
+<style>
+@font-face{font-family:P;font-weight:500;src:url(nm/pretendard/dist/public/static/Pretendard-Medium.otf)}@font-face{font-family:P;font-weight:700;src:url(nm/pretendard/dist/public/static/Pretendard-Bold.otf)}
+*{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden}
+body{font:500 36px/1.5 P;word-break:keep-all;color:var(--t)}
+canvas{position:absolute;inset:0;width:1920px;height:1080px}
+.x{position:absolute;opacity:0}
+h1,h2,.lab{font-family:'Do Hyeon',P;font-weight:400;line-height:1.16;letter-spacing:-.01em}
+h1{font-size:132px}h2{font-size:92px}.m{font-size:66px}
+.l{display:block;overflow:hidden;padding-bottom:.06em}.l>span{display:block}
+p{margin-top:26px}
+.ph{position:absolute;width:390px;height:800px;transform-origin:0 0}
+.ph .s{position:absolute;inset:0;border-radius:44px;overflow:hidden;background:#fff;box-shadow:0 0 0 11px #11152f}
+.ph img{width:390px;height:800px;display:block}
+.dot{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;background:#1b204855;border:4px solid #fff;opacity:0}
+.lab{position:absolute;text-align:center;font-size:50px;white-space:nowrap}
+.pill{display:inline-block;background:#1b2048;color:#fff;border-radius:16px;padding:14px 34px 10px;font:400 50px/1.2 'Do Hyeon'}
+</style></head><body><canvas id="c" width="1920" height="1080"></canvas><div id="phs"></div><div id="txt"></div>
+<script id="vs" type="x">
+precision highp float;attribute vec3 a;uniform float A,N,T,K,M,Q,G;uniform vec3 O;
+const float P=6.2831853;
+// 보자기 꾸러미: 아래는 둥글고 목에서 조였다가 위로 벌어지는 회전체. 가로 선의 굵기로 빛과 조각보를 그린다
+float rad(float q,float an){float t=q/.7,b=q<.7?.78*sqrt(max(0.,1.-pow(abs(t*2.-.9)/1.1,2.3))):0.;float n=.13;
+  if(q>.7){float w=(q-.7)/.3;n=.15+.42*pow(w,.85)*(1.+.62*sin(an*4.+.6))+.07*exp(-pow((q-.74)/.03,2.));}
+  return max(b,n)*(1.+.055*sin(an*13.)*smoothstep(.15,.62,q)*(1.-smoothstep(.62,.72,q)));}
+vec3 bun(vec2 c,float s,float u,float q,float yaw,float n){
+  float an=u*P,r=rad(q,an),dq=(rad(q+.006,an)-rad(q-.006,an))/.012/1.5,da=(rad(q,an+.02)-rad(q,an-.02))/.04;
+  float y=q*1.5-.75,ph=an+yaw;vec3 e=vec3(cos(ph),0.,sin(ph)),tg=vec3(-sin(ph),0.,cos(ph));
+  vec3 nn=normalize(e*r-tg*da-vec3(0.,clamp(dq,-4.,4.)*r,0.));vec3 p=e*r+vec3(0.,y,0.);
+  float tl=.3;p=vec3(p.x,p.y*cos(tl)+p.z*sin(tl)*-1.,p.z*cos(tl)+p.y*sin(tl));nn=vec3(nn.x,nn.y*cos(tl)-nn.z*sin(tl),nn.z*cos(tl)+nn.y*sin(tl));
+  vec3 l=normalize(vec3(-.55,.6,.62));float df=max(0.,dot(nn,l));
+  float ck=mod(floor(an/P*8.+floor(q*7.)*.5)*3.+floor(q*7.)*5.,4.)/3.;float seam=smoothstep(.0,.05,abs(fract(an/P*8.+floor(q*7.)*.5)-.5)*2.-.0);
+  float dark=mix(.2,.92,ck)*mix(1.,.45,df)+.12*(1.-df);dark=mix(.95,dark,seam);if(q>.7)dark=mix(.88,.3,smoothstep(.1,.8,df))*(.75+.25*sin(an*22.));
+  return vec3(c+p.xy*s,step(0.,nn.z)*1.5*s/n*clamp(dark,.06,1.02));}
+vec3 S(float k,float u,float v){
+  if(k<.5){float g=min(floor(v*3.),2.),f=fract(v*3.);float o=g<.5?O.x:g<1.5?O.y:O.z;return bun(vec2((g-1.)*1.12,-.27+o),.54,u,f,T*.35+.5,N/3.);}
+  if(k<1.5){float x=(u*2.-1.)*A*1.12,tw=sin(x*1.5+.9+T*.5);float y=-.25+.24*sin(x*1.25+T*.6)+(v-.5)*1.25*tw+.06*sin(v*9.+x*3.);return vec3(x,y,1.1/N*(.2+.8*abs(tw)*(.5+.5*sin(v*P+x*2.))));}
+  if(k<2.5){float x=(v*2.-1.)*A*1.04,y=1.1-u*2.2;float f=.5+.5*sin(x*10.+.5*sin(y*1.7+T*.9)+T*.25);return vec3(x+.03*sin(y*2.4+T+x*3.),y,2.*A/N*(.1+.85*f*f));}
+  if(k<3.5)return bun(vec2(-A*.53,-.4),.72+.02*sin(T*6.),u,v,T*.9,N);
+  if(k<4.5){float g=min(floor(v*3.),2.),f=fract(v*3.);vec2 o=vec2((g-1.)*1.12,-.06);float r=mix(.2,2.6,u*u),an=f*P+T*.06;return vec3(o+r*vec2(cos(an),sin(an)),P*r/N*3.*(.24+.16*sin(f*P*10.)));}
+  if(k<5.5){float i=min(floor(v*24.),23.),f=fract(v*24.);vec2 g=vec2(mod(i,6.),floor(i/6.)),h=vec2(.128,.088);
+    vec2 o=vec2(-A*.875+h.x,.24)+g*vec2(.283,-.203);float on=smoothstep(i,i+1.,G);return vec3(o+vec2(u*2.-1.,1.-f*2.)*h,2.*h.y*24./N*mix(.14,1.04,on));}
+  return bun(vec2(A*.46,-.06),1.06,u,v,T*.4,N);}
+vec3 F(float u){float m=smoothstep(a.y*.4,a.y*.4+.6,M);if(m<=0.)return S(K,u,a.y);if(m>=1.)return S(K+1.,u,a.y);return mix(S(K,u,a.y),S(K+1.,u,a.y),m);}
+void main(){vec3 p=F(a.x),q=F(a.x+.002);vec2 d=q.xy-p.xy;float l=length(d);d=l>1e-6?d/l:vec2(1.,0.);if(p.x!=p.x)p=vec3(0.);
+  vec2 o=p.xy+vec2(-d.y,d.x)*a.z*p.z*.5;gl_Position=vec4(o.x/A,o.y,0.,1.);}
+</script>
+<script src="live.js"></script><script src="film.js"></script></body></html>
