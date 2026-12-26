@@ -63,6 +63,11 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
           <div class="tchips">{TRY.map((c, i) => c.aud === f.aud && <button type="button" class={`tc g${gi(c)}`} data-i={i} aria-pressed={c.key === f.keys[0] ? 'true' : 'false'}>{c.text}</button>)}</div>
           <div class="tout" aria-live="polite"><i set:html={giftImg(f.keys[0])} /><div><strong>{by(f.keys[0]).label}</strong><p>AI 답 {ties(by(f.keys[0])).length > 1 && '공동 '}1위 <a href={genrankEntityUrl(by(f.keys[0]).brands[0].slug)}>{by(f.keys[0]).brands[0].name}</a>{ties(by(f.keys[0])).slice(1).map((b) => `, ${b.name}`).join('')}, <span class="nw">24번 중 {by(f.keys[0]).brands[0].hits}번</span></p></div></div>
         </li>
+        {SWAP.filter((w) => w.aud === f.aud).map((w) => <li>
+          <h3>AI 답도 보고 나눠요</h3>
+          <p>{w.who} 고른 단서에서 {w.a.label}{josa(w.a.label, '과', '와').slice(w.a.label.length)} {w.b.label}{josa(w.b.label, '이', '가').slice(w.b.label.length)} 나왔어요. AI가 같은 답을 더 많이 한 {w.b.label}{josa(w.b.label, '을', '를').slice(w.b.label.length)} 맡아요.</p>
+          <ul class="vs">{[w.a, w.b].map((c, i) => { const t = topOf(c, w.hi); return <li class={i ? 'win' : ''}><span class="vt">{i ? 'AI 답을 보고 나누면' : 'AI 답 없이 나누면'}</span><i set:html={giftImg(c.key)} /><b>{c.label}</b><small>{t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a></small><span class="vb" aria-hidden="true"><span style={`width:${(t.hits / c.tries) * 100}%`} /></span><span class="vn">{c.tries}번 중 <strong>{t.hits}번</strong> 같은 답</span></li>; })}</ul>
+        </li>)}
         <li>
           <h3>한 사람에 하나씩, 내 것만 보여요</h3><p>{ps[0].who} 화면이에요. 다른 사람 선물은 싸여 있어요.</p>
           <div class="quilt">{ps.map(({ who, c, t }, i) => i ? (
@@ -70,13 +75,10 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
           ) : (
             <span class={`patch g${i} q${i}`}><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span></span></span>
           ))}</div>
-          {SWAP.filter((w) => w.aud === f.aud).map((w) => <details class="fd"><summary>AI 답이 담당을 바꾸기도 해요</summary>
-            <p>{w.who} 고른 {w.a.label}{josa(w.a.label, '과', '와').slice(w.a.label.length)} {w.b.label} 중에서 AI가 같은 답을 더 많이 한 {w.b.label}{josa(w.b.label, '을', '를').slice(w.b.label.length)} 맡았어요.</p>
-            <ul class="vs">{[w.a, w.b].map((c, i) => { const t = topOf(c, w.hi); return <li class={i ? 'win' : ''}><i set:html={giftImg(c.key)} /><b>{c.label}</b><small>{t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span></small></li>; })}</ul></details>)}
         </li>
         <li>
-          <h3>모두의 답은 이름 없이 모여요</h3><p>누가 골랐는지는 안 나와요.</p>
-          <div class="sum" set:html={sumHtml(DEMOS[n].people[0].mates.sum, (k: string) => ({ label: by(k).label, img: giftImg(k) }))} />
+          <h3>모두의 답은 이름 없이 모여요</h3><p>예산 평균과 중간값, 겹친 선물이 나와요. 누가 골랐는지는 안 나와요.</p>
+          <details class="fd"><summary>모인 답 보기</summary><div class="sum" set:html={sumHtml(DEMOS[n].people[0].mates.sum, (k: string) => ({ label: by(k).label, img: giftImg(k) }))} /></details>
         </li>
       </ol>
       <p class="exgo"><a href={`/r?demo=1&aud=${f.aud}`}>예시 방 직접 눌러 보기</a></p>
@@ -214,7 +216,15 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .tchips { display: flex; flex-wrap: wrap; gap: 8px; } .tc { font: inherit; font-size: 17px; padding: 10px 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--t); color: var(--ink); cursor: pointer; text-align: left; } .tc[aria-pressed='true'] { background: var(--c); color: var(--on); font-weight: 700; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .tout { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: center; margin-top: 12px; padding: 16px 20px; background: #fff; border-radius: 16px; } .tout i { width: 120px; height: 120px; } .tout strong { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.2; } .tout p { margin: 4px 0 0; }
   .ex .sum { margin: 0; background: #fff; border-radius: 16px; } .ex .fd { margin-top: 14px; } .exgo { margin: 28px 0 8px; font-weight: 700; }
-  .vs { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .vs li { display: grid; grid-template-columns: 84px 1fr; gap: 0 14px; align-items: center; padding: 14px; background: #fff; border-radius: 16px; } .vs .win { box-shadow: inset 0 0 0 3px var(--accent); } .vs i { grid-row: 1 / span 2; width: 84px; height: 84px; } .vs b { align-self: end; font-family: var(--display); font-weight: 400; font-size: 24px; } .vs small { align-self: start; font-size: 15px; }
+  .vs { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .vs li { display: grid; grid-template-columns: 96px 1fr; gap: 0 16px; align-content: start; padding: 18px 20px 20px; background: #fff; border-radius: 16px; }
+  .vs .vt { grid-column: 1 / -1; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
+  .vs i { grid-row: span 2; width: 96px; height: 96px; } .vs i :global(img) { width: 100%; height: 100%; }
+  .vs b { align-self: end; font-family: var(--display); font-weight: 400; font-size: 24px; } .vs small { align-self: start; font-size: 0.95rem; }
+  .vs .vb { grid-column: 1 / -1; height: 14px; margin-top: 14px; border-radius: 7px; background: #dfe3ee; overflow: hidden; } .vs .vb span { display: block; height: 100%; border-radius: 7px; background: #5b6385; }
+  .vs .vn { grid-column: 1 / -1; margin-top: 8px; }
+  .vs .win { background: #2f4b9e; color: #fff; } .vs .win a { color: inherit; } .vs .win .vb { background: rgb(255 255 255 / 0.25); } .vs .win .vb span { background: #f4b731; }
+  @media (max-width: 600px) { .vs { grid-template-columns: 1fr; gap: 10px; } .vs li { grid-template-columns: 68px 1fr; padding: 14px 16px 16px; } .vs i { width: 68px; height: 68px; } .vs .vt { margin-bottom: 4px; } .vs .vb { margin-top: 8px; } .vs .vn { margin-top: 4px; } }
   .opt { margin: 14px 0 0; border-radius: 14px; background: var(--mist); padding: 0 18px; } .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; } .opt[open] { padding-bottom: 18px; } .opt .other { margin-top: 4px; } .whenbox { margin: 0 0 22px; } .whenbox > summary span { color: var(--accent); margin-left: 8px; } .whenbox fieldset { margin: 0; } .whenbox legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .opt .chip span { background: #fff; } .opt .chip input:checked + span { background: var(--accent); }
   .alonep { margin: 18px 0 0; } .linkish { font: inherit; font-weight: 700; padding: 10px 2px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
   .create { margin: 80px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
