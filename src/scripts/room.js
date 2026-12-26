@@ -143,7 +143,8 @@ const homely = (k) =>
   !!(info && info.occ) &&
   ((['xmas', 'child', 'bday'].includes(info.occ) && ['k-lotion', 'k-wear'].includes(k)) ||
     (['valentine', 'white', 'pepero', 'love', 'couple', 'anniv'].includes(info.occ) &&
-      ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon', 'f-pot', 'f-bowl'].includes(k)));
+      ['f-paper', 'f-towel', 'f-robot', 'f-pan', 'f-spoon', 'f-pot', 'f-bowl'].includes(k)) ||
+    (info.occ === 'bday' && ['f-paper', 'f-towel'].includes(k)));
 // 결과 화면에 적는 때 이야기
 function timeText(k) {
   const o = occOf(),

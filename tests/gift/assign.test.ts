@@ -4,7 +4,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dumpFunctions } from '../../scripts/db/functions';
-import { CLUES } from '../../src/lib/gift/clues';
+import { CLUES, GROUPS } from '../../src/lib/gift/clues';
 
 type Who = [name: string, ranking: string[], lo: number, hi: number | null];
 let db: PGlite;
@@ -105,7 +105,7 @@ describe('pb_assign을 실제로 실행', () => {
     for (const x of [rows[0], rows[3]]) expect(CLUES.find((c) => c.key === x.pick)!.min).toBeLessThan(200000); // 예산을 모르면 비싼 것을 맡기지 않는다
     expect(CLUES.find((c) => c.key === rows[2].pick)!.min).toBeLessThan(100000);
     const o = await one('public.pb_mates($1, $2)', [r.id, r.tokens[0]]);
-    expect(o.sum).toEqual({ avg: 60000, mid: 60000, unset: 2, picks: [{ key: 'c-tea', n: 1 }] });
+    expect(o.sum).toEqual({ avg: null, mid: null, unset: 2, picks: [{ key: 'c-tea', n: 1 }] });
     // 한 명만 예산을 정했으면 그 사람 예산이 드러나므로 평균을 주지 않는다
     const s = await room([['가', [], 0, null], ['나', [], 30000, 50000], ['다', [], 0, null]]); await s.assign();
     expect((await one('public.pb_mates($1, $2)', [s.id, s.tokens[0]])).sum).toEqual({ avg: null, mid: null, unset: 2, picks: null });
@@ -186,6 +186,7 @@ describe('pb_assign을 실제로 실행', () => {
     };
     const kid = ['k-lotion', 'k-doll', 'k-wear'], home = ['f-paper', 'f-glass', 'f-candle'];
     for (const k of ['k-lotion', 'k-wear']) { expect(await fit('child', 'kid', kid, k)).toBeGreaterThan(2); expect(await fit('dol', 'kid', kid, k)).toBeLessThanOrEqual(0); }
+    for (const k of ['f-paper', 'f-towel']) expect(await fit('bday', 'friend', home, k)).toBeGreaterThan(2);
     expect(await fit('white', 'friend', home, 'f-paper')).toBeGreaterThan(2); expect(await fit('house', 'friend', home, 'f-paper')).toBeLessThanOrEqual(0);
   }, 60000);
   it('예산에 맞는 내 단서가 남아 있으면 남의 단서보다 먼저 맡는다(닮은 선물이 있어도)', async () => {
@@ -193,6 +194,12 @@ describe('pb_assign을 실제로 실행', () => {
     const r = await room([['이모', ['k-cuddle', 'k-sound', 'k-block'], 20000, 100000], ['삼촌', ['k-doll', 'k-cuddle', 'k-wear'], 20000, 100000], ['고모', ['k-wear', 'k-clothes', 'k-lotion'], 20000, 100000]], null, null, 'kid');
     await r.assign(); for (const x of await r.rows()) expect(x.ranking).toContain(x.pick);
   });
+  it('아이 선물은 바꿔도 고른 나이대에서 나오고, 다 떨어지면 바로 옆 나이대에서 나온다', async () => {
+    const r = await room([['가', ['k-ride'], 30000, 50000], ['나', ['k-ride', 'k-all'], 30000, 50000], ['다', ['k-ride', 'k-sound'], 50000, 100000]], null, null, 'kid');
+    await r.assign(); const at = async (i: number) => GROUPS.kid.indexOf(CLUES.find((c) => c.key === '' + pick[i])!.group as never), home = GROUPS.kid.indexOf(CLUES.find((c) => c.key === 'k-ride')!.group as never);
+    let pick: string[] = [];
+    for (const [i, t] of r.tokens.entries()) { await one('public.pb_swap($1, $2)', [r.id, t]); pick = (await r.rows()).map((x) => x.pick); expect(Math.abs((await at(i)) - home), pick[i]).toBeLessThanOrEqual(i ? 1 : 0); }
+  }, 60000);
   it('이미 가진 선물은 겹치지 않는 다른 선물로 바꾸고, 그 방에서 다시 나오지 않는다', async () => {
     const k = ['c-tea', 'c-coffee', 'c-neck', 'c-herb'], r = await room([['가', k, 0, 100000], ['나', k, 0, 100000], ['다', k, 0, 100000], ['라', k, 0, 100000]]);
     const swap = (t: string) => one('public.pb_swap($1, $2)', [r.id, t]), me = (t: string) => one('public.pb_me($1, $2)', [r.id, t]);

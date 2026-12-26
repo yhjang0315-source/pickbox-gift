@@ -241,8 +241,8 @@ AS $function$
       where t.n > 1 and (select count(*) from ms) > 3 order by t.n desc, t.k limit 1),
     -- 이름 없는 요약. 셋부터는 모두에게, 둘이면 두 사람이 모두 동의했을 때 두 사람에게만 준다
     'sum', (select case when r.summed and (count(*) > 2 or (bool_and(ms.shared) and exists (select 1 from me))) then json_build_object(
-        -- 예산을 안 정한 사람은 빼고 센다. 셋 이상인 방에서 한 명만 정했으면 그 사람 예산이 그대로 드러나므로 주지 않는다
-        'avg', case when count(b.v) > 1 or count(*) = 2 then (round(avg(b.v) / 5000) * 5000)::int end, 'mid', case when count(b.v) > 1 or count(*) = 2 then (round(percentile_cont(0.5) within group (order by b.v)::numeric / 5000) * 5000)::int end, 'unset', count(*) - count(b.v),
+        -- 예산을 안 정한 사람은 빼고 센다. 셋 이상인 방에서 둘 이하만 정했으면 내 것을 빼서 남의 예산을 알 수 있으므로 주지 않는다
+        'avg', case when count(b.v) > 2 or count(*) = 2 then (round(avg(b.v) / 5000) * 5000)::int end, 'mid', case when count(b.v) > 2 or count(*) = 2 then (round(percentile_cont(0.5) within group (order by b.v)::numeric / 5000) * 5000)::int end, 'unset', count(*) - count(b.v),
         'picks', (select json_agg(json_build_object('key', p.k, 'n', p.n) order by p.n desc, p.k) from (select u.k, count(*)::int as n from ms x, unnest(x.ranking) u(k) group by u.k) p)) end
       from ms cross join lateral (select (case when ms.budget_hi is null then nullif(ms.budget_lo, 0) else (ms.budget_lo + ms.budget_hi) / 2.0 end)::numeric as v) b),
     -- 둘인 방에서 내가 동의했는지. 상대가 동의했는지는 알리지 않는다
@@ -326,8 +326,10 @@ AS $function$
     ((case when v.key is not null or extract(month from coalesce(r.day, case when r.occ is null then (r.created_at at time zone 'Asia/Seoul')::date end))::int = any(g.on_months) or exists (select 1 from public.gift_occ o where o.occ = r.occ and o.key = g.key) then -0.75
           when extract(month from coalesce(r.day, case when r.occ is null then (r.created_at at time zone 'Asia/Seoul')::date end))::int = any(g.off_months) then 5 else 0 end)
      + (case when (r.occ in ('xmas','child','bday') and g.key in ('k-lotion','k-wear')) or (r.occ in ('valentine','white','pepero','love','couple','anniv')
-          and g.key in ('f-paper','f-towel','f-robot','f-pan','f-spoon','f-pot','f-bowl')) then 3 else 0 end)
-     + (case when r.aud = 'kid' and not exists (select 1 from public.members x join public.gifts h on h.key = any(x.ranking) where x.room_id = p_room and h.grp = g.grp) then 8 else 0 end))::real
+          and g.key in ('f-paper','f-towel','f-robot','f-pan','f-spoon','f-pot','f-bowl')) or (r.occ = 'bday' and g.key in ('f-paper','f-towel')) then 3 else 0 end)
+     -- 방에서 고른 나이대에서 한 단계 멀면 18, 그다음부터 한 단계마다 6씩 더
+     + (case when r.aud = 'kid' then coalesce((select case when min(d) = 0 then 0 else 12 + 6 * min(d) end from (
+          select abs(h.grp - g.grp) as d from public.members x join public.gifts h on h.key = any(x.ranking) where x.room_id = p_room) t), 0) else 0 end))::real
   from public.rooms r join public.gifts g on g.aud = r.aud
   left join public.gift_variants v on v.key = g.key and v.tag = case when r.occ in ('seollal','chuseok') then 'holiday' when r.occ in ('xmas','jubilee','anniv') then 'party' end
   where r.id = p_room
