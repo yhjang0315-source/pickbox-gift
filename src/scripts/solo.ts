@@ -132,8 +132,10 @@ const madeNow = () =>
 function board(ways: Map<Way, string[]>) {
   const w = when.get(),
     out = $('out');
+  const seen = new Set([...ways.values()].map((l) => l[0])); // 한 번 나온 선물은 다른 카테고리에 또 적지 않는다
   const card = ({ key, name, text }: (typeof WAYS)[number]) => {
-    const [first, ...others] = ways.get(key)!,
+    const [first, ...rest] = ways.get(key)!,
+      others = rest.filter((k) => !seen.has(k)).slice(0, 3),
       it = dated(first),
       low = lowOf(it),
       rare = key === 'rare' ? rareOf(it)[0] : undefined,
@@ -144,6 +146,7 @@ function board(ways: Map<Way, string[]>) {
       named = tie.length ? tie : [{ name: brand, slug: rare?.slug ?? it.five.find((b) => b.name === brand)?.slug }],
       link = (b: { name: string; slug?: string }) =>
         b.slug ? `<a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>` : esc(b.name);
+    others.forEach((k) => seen.add(k));
     return `<section class="cat" data-cat="${key}"><h2>${name}</h2><p class="small">${text}</p>
       <div class="catm"><i aria-hidden="true">${it.img}</i><div><h3>${esc(it.label)}</h3><p><b>${named.map(link).join(', ')}</b> <span class="nw">${named.length > 1 ? '똑같이 ' : ''}${it.tries}번 중 ${hits}번</span></p><p class="small">약 ${won(it.min)}~${won(it.max)}원</p></div></div>
       <p class="catb"><a class="pl" href="${esc(shopUrl(brand, it))}" target="_blank" rel="noopener">${priceText(it)}</a> <button type="button" data-more="${it.key}">자세히 보기</button> <button type="button" data-have="${it.key}">이미 있대요</button></p>
@@ -305,7 +308,7 @@ function wayPicks() {
     // '가장 많이 나온 것'은 말 그대로 횟수로만 줄 세운다
     if (key === 'most') l.sort((a, b) => hitsOf(dated(b)) - hitsOf(dated(a)));
     // 앞 기준에서 이미 맨 앞에 놓은 선물은 뒤로 돌려 기준마다 다른 선물을 보인다
-    l = [...l.filter((k) => !used.has(k)), ...l.filter((k) => used.has(k))].slice(0, 5);
+    l = [...l.filter((k) => !used.has(k)), ...l.filter((k) => used.has(k))].slice(0, 12);
     if (!l.length || used.has(l[0])) continue; // 새로 보일 선물이 없는 기준은 내지 않는다
     used.add(l[0]);
     out.set(key, l);

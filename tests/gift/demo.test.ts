@@ -9,7 +9,7 @@ const FILE = 'src/lib/gift/demo.json';
 const ROOMS = [
   { aud: 'parents', occ: 'seollal', title: '엄마 선물', who: [['큰딸', ['c-hike', 'c-warm', 'c-neck'], 200000, 500000], ['둘째 사위', ['c-neck', 'c-ginseng', 'c-coffee'], 100000, 200000], ['막내', ['c-neck', 'c-coffee', 'c-tea'], 50000, 100000]] },
   { aud: 'friend', occ: 'house', title: '친구 선물', who: [['민지', ['f-paper', 'f-decor', 'f-glass'], 100000, 200000], ['수현', ['f-paper', 'f-plant', 'f-pot'], 50000, 100000], ['지훈', ['f-whisky', 'f-pot', 'f-light'], 30000, 50000]] },
-  { aud: 'kid', occ: 'xmas', title: '조카 선물', who: [['이모', ['k-doll', 'k-figure', 'k-first'], 50000, 100000], ['삼촌', ['k-doll', 'k-first', 'k-magnet'], 30000, 50000], ['고모', ['k-magnet', 'k-doll', 'k-figure'], 100000, 200000]] },
+  { aud: 'kid', occ: 'child', title: '조카 선물', who: [['이모', ['k-doll', 'k-figure', 'k-first'], 50000, 100000], ['삼촌', ['k-doll', 'k-first', 'k-magnet'], 30000, 50000], ['고모', ['k-magnet', 'k-doll', 'k-figure'], 100000, 200000]] },
 ] as const;
 
 it('예시 방 세 개는 실제로 나눈 결과다', async () => {

@@ -815,7 +815,9 @@ function scene(mates, spare) {
     <p class="small muted">${mates.length}명 중 ${nb}명이 샀어요</p></section>`;
 }
 // 누가 골랐는지 없는 요약. 둘인 방은 둘 다 동의해야 서버가 준다
-function sumBox({ sum, shared }) {
+function sumBox({ sum, shared, mates }) {
+  // 셋 이상인 방에서 둘만 예산을 정했으면 평균에서 내 것을 빼 상대의 예산을 알 수 있으므로 적지 않는다
+  if (sum && mates?.length > 2 && mates.length - (sum.unset ?? 0) < 3) sum = { ...sum, avg: null, mid: null };
   const ask = typeof shared === 'boolean',
     btn = (t, on) => `<button type="button" id="share2" data-on="${on}">${t}</button>`;
   if (sum)
@@ -1690,7 +1692,7 @@ $('expected').addEventListener('change', async (e) => {
 $('assign').addEventListener('click', async () => {
   if (
     !confirm(
-      `${info.aud === 'kid' && !ageOf() ? '아이 나이대를 정하지 않아서, 나이대가 다른 선물이 섞일 수 있어요. ' : ''}${me ? '' : '방장님은 아직 단서를 안 골라서 빠져요. '}${info.waiting ? `아직 안 고른 ${info.waiting}명은 빠져요. ` : ''}${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 고칠 수 없어요.`,
+      `${info.aud === 'kid' && !ageOf() ? '아이 나이대를 정하지 않아서, 나이대가 다른 선물이 섞일 수 있어요. ' : ''}${me || info.host ? '' : '방장님은 아직 단서를 안 골라서 빠져요. '}${info.waiting ? `아직 안 고른 ${info.waiting}명은 빠져요. ` : ''}${info.count}명에게 지금 나눌까요? 나눈 뒤에는 새로 참여하거나 고칠 수 없어요.`,
     )
   )
     return;
