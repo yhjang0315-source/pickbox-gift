@@ -1,51 +1,34 @@
-# 배경음: 가야금처럼 뜯는 소리와 나무 두드리는 소리를 계산으로 만든다(외부 음원 없음)
+# 배경음: 천을 댄 피아노처럼 둥근 건반 소리와 낮은 화음만 쓴다. 계산으로 만들며 외부 음원은 없다
 import numpy as np, wave
-sr=44100;D=70.5;n=int(sr*D);L=np.zeros(n+sr*4);Rr=np.zeros(n+sr*4);rng=np.random.default_rng(7);B=60/104
-def add(t,x,g=1,pan=0):
-    i=int(t*sr);L[i:i+len(x)]+=x*g*np.sqrt((1-pan)/2)*1.4;Rr[i:i+len(x)]+=x*g*np.sqrt((1+pan)/2)*1.4
-def pluck(f,d=1.8,b=.5):
-    N=int(sr/f);x=rng.uniform(-1,1,N);x=np.convolve(x,np.ones(5)/5,'same');m=int(d*sr);y=np.empty(m);buf=x.copy();
-    # Karplus-Strong을 한 주기씩
-    k=0
-    while k<m:
-        e=min(N,m-k);y[k:k+e]=buf[:e];buf=.996*((1-b)*buf+b*np.roll(buf,1));k+=N
-    y*=np.minimum(1,np.linspace(0,m/200,m));y[-2000:]*=np.linspace(1,0,2000);return y
-def wood(f=900,d=.09):
-    t=np.arange(int(d*sr))/sr;return np.sin(2*np.pi*f*t)*np.exp(-t*60)
-def drum(d=.45):
-    t=np.arange(int(d*sr))/sr;return np.sin(2*np.pi*(52*t+22*(1-np.exp(-t*22))/22*3))*np.exp(-t*9)
-def shk(d=.06):
-    t=np.arange(int(d*sr))/sr;x=rng.normal(0,1,len(t));return np.diff(x,prepend=0)*np.exp(-t*70)
-def bell(f,d=2.2):
-    t=np.arange(int(d*sr))/sr;return (np.sin(2*np.pi*f*t)+.4*np.sin(2*np.pi*f*2.76*t)*np.exp(-t*4))*np.exp(-t*2.6)
-def pad(fs,d):
-    t=np.arange(int(d*sr))/sr;e=np.minimum(1,t/1.2)*np.minimum(1,(d-t)/1.2);return sum(np.sin(2*np.pi*f*t+.3*np.sin(2*np.pi*.25*t))+.25*np.sin(4*np.pi*f*t) for f in fs)*e/len(fs)
-G=196.;sc=[0,2,4,7,9,12,14,16,19,21];F=lambda i:G*2**(sc[i]/12)
-# 도입: 상자 셋
-for i,t in enumerate([1.05,1.75,2.45]):add(t,drum(),.75);add(t,pluck(F([0,0,0][i])),.5);add(t,wood(500),.3)
-for t,i in [(6.9,4),(7.25,3),(8.4,2),(8.75,1)]:add(t,pluck(F(i)),.42)
-add(10.9,bell(F(5)),.16);add(10.9,drum(),.6);add(10.9,pluck(F(0)),.5);add(11.0,pluck(F(3)),.4);add(11.1,pluck(F(5)),.4)
-ch=[[0,3,5,7,5,3],[4,7,9,7,5,4],[2,3,7,8,7,3],[1,3,6,7,6,3]];bs=[0,4,2,1];st=12.8;b=0
-while st+b*B<63.9:
-    t=st+b*B;bar=b//4;c=ch[bar%4];q=b%4;hush=36.2<t<40.4
-    for h in range(2):
-        i=c[(b*2+h)%6]
-        if not hush or h==0:add(t+h*B/2,pluck(F(i),1.5),.3+.06*(h==0),(-.35,.35)[h])
-    if q==0:add(t,pad([F(bs[bar%4])/2,F(bs[bar%4])/2*1.5],B*4.6),.085);add(t,pluck(F(bs[bar%4])/2,2),.42)
-    if t>24.6 and not hush:
-        if q in(0,2):add(t,drum(),.5 if q==0 else .32)
-        if q in(1,3):add(t,wood(780),.16,.2)
-        for h in range(2):add(t+h*B/2,shk(),.035,-.3)
-    b+=1
-for i in range(14):add(37.6+i*.17,shk(),.02+.006*i)          # 나누기 전 긴장
-add(40.4,drum(),.9);[add(40.4+i*.06,pluck(F(k)),.36,(i-2)*.2) for i,k in enumerate([0,3,5,7,9])]
-for i,t in enumerate([45.4,45.55,45.7]):add(t,bell(F([5,7,9][i])),.13,(i-1)*.6)   # 세 선물
-for i in range(21):add(54.8+2.8*i/21+.1,wood(620+i*22),.13,-.4)                 # 스물한 칸
-add(57.6,bell(F(7)),.14)
-for i,k in enumerate([0,3,5,7,9,7,5]):add(65.5+i*B/2,pluck(F(k),3),.4,(i%3-1)*.3)
-add(65.5,drum(),.6);add(65.5,pad([F(0)/2,F(3)/2,F(5)/2],5),.12);add(67.7,bell(F(5),2.6),.15)
-x=np.stack([L,Rr],1)[:n]
-# 짧은 울림
-for d,g in((.031,.18),(.047,.14),(.083,.1),(.127,.07)):k=int(d*sr);x[k:,0]+=x[:-k,1]*g;x[k:,1]+=x[:-k,0]*g
-x=np.tanh(x/np.percentile(np.abs(x),99.7)*.8);x[-int(1.5*sr):]*=np.linspace(1,0,int(1.5*sr))[:,None];x[:200]*=np.linspace(0,1,200)[:,None]
-w=wave.open('music.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(sr);w.writeframes((x*30000).astype('<i2').tobytes());w.close()
+sr=48000;D=70.5;n=int(sr*D);X=np.zeros((n+sr*8,2))
+def add(t,x,g,pan=0.):
+    i=int(t*sr);X[i:i+len(x),0]+=x*g*np.cos((pan+1)*np.pi/4);X[i:i+len(x),1]+=x*g*np.sin((pan+1)*np.pi/4)
+def key(m,d=3.6):  # 높은 배음일수록 여리고 빨리 사라진다
+    f=440*2**((m-69)/12);t=np.arange(int(d*sr))/sr;x=np.zeros(len(t))
+    for h,a in((1,1),(2,.22),(3,.06),(4,.015)):x+=a*np.sin(2*np.pi*f*h*t)*np.exp(-t*(1.1+.7*h)*(f/260)**.35)
+    return x*np.minimum(1,t/.018)**2*np.minimum(1,(d-t)/.3)
+def pad(ms,d):
+    t=np.arange(int(d*sr))/sr;e=np.sin(np.pi/2*np.minimum(1,t/1.8))**2*np.sin(np.pi/2*np.minimum(1,(d-t)/1.8))**2
+    return sum(np.sin(2*np.pi*440*2**((m-69)/12)*t+i)for i,m in enumerate(ms))*e/len(ms)
+# 도입: 상자가 하나씩 놓일 때 낮은 음 하나씩, 질문 두 줄
+for t,m in((1.05,48),(1.75,52),(2.45,55),(3.1,60),(6.9,64),(7.5,60),(8.4,62),(9.0,57)):add(t,key(m,4.5),.3)
+add(.4,pad([48,55,60],6.6),.13);add(6.2,pad([45,52,60],5.2),.13)
+C=[([48,55,64,67],[60,64,67,72]),([45,52,60,64],[60,64,69,72]),([41,53,57,60],[57,60,65,69]),([43,50,59,62],[59,62,67,71])]
+P=[0,2,1,3,2,1];BAR=3.6;t=10.9;b=0                       # 한 마디 3.6초, 여섯 음씩 잔잔하게
+while t<64.5:
+    lo,hi=C[b%4];last=t+BAR>64.5
+    add(t,pad(lo,BAR+2.4),.15);add(t,key(lo[0],4.5),.26)
+    for i,p in enumerate(P):
+        if last and i>2:break
+        if 36.2<t+i*.6<40.2 and i%2:continue              # 나누기 전에는 비워 둔다
+        add(t+i*.6,key(hi[p]),.17+.05*(i==0),(-.25,.25)[i%2])
+    t+=BAR;b+=1
+for i,m in enumerate((67,72,76)):add(45.5+i*.16,key(m),.15,(i-1)*.4)   # 세 선물
+add(57.6,key(76),.14)
+for i,m in enumerate((60,64,67,72)):add(65.5+i*.45,key(m,5),.24)
+add(65.3,pad([48,55,64],5.2),.16)
+x=X[:n].copy()
+for d,g in((.043,.16),(.071,.13),(.113,.1),(.173,.07)):k=int(d*sr);x[k:]+=X[:n-k,::-1]*g
+F=np.fft.rfft(x,axis=0);f=np.fft.rfftfreq(n,1/sr);F*=(1/np.sqrt(1+(f/1800)**4))[:,None];x=np.fft.irfft(F,n,axis=0)  # 고음을 깎는다
+x*=.55/np.abs(x).max();x[:480]*=np.linspace(0,1,480)[:,None];x[-3*sr:]*=(np.linspace(1,0,3*sr)**1.5)[:,None]
+w=wave.open('music.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(sr);w.writeframes((x*32767).astype('<i2').tobytes());w.close()
