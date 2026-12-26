@@ -526,7 +526,7 @@ function askBlock(g) {
   return `<section class="ask"><p class="small muted">AI 6곳에 물은 질문</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에서는 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번으로 1위예요. ${lowOf(g).clear}` : g.clear}</p>
     ${first.length ? list(g, first, 'first') : ''}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 ${g.brands[0].hits}번씩 나와 공동 1위예요.</p>` : ''}
-    ${rare.length ? `<details class="fd"><summary>덜 흔한 이름 ${rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상에서 나왔지만 ${g.tries}번 중 4~8번뿐인 이름이에요. 더 좋다는 뜻은 아니에요.</p>${list(g, rare, '')}</details>` : ''}
+    ${rare.length ? `<details class="fd"><summary>덜 흔한 이름 ${rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상에서 나왔지만 ${g.tries}번 중 4~8번뿐인 이름이에요.</p>${list(g, rare, '')}</details>` : ''}
     <p class="small"><a href="/c/${g.cat}/q/${g.q}">AI별 답 보기</a> · <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com 순위</a></p></section>`;
 }
 // 맡은 선물을 사는 대신 만들거나 주문하는 길. 맡은 선물과 이어지는 것만 보여 줘 남의 선물과 덜 겹친다
@@ -704,7 +704,7 @@ function noteOf(k, mine) {
 }
 // 숫자가 어디서 왔는지. 누른 단서를 견주는 칸 아래에 함께 둔다
 const numText = (g) =>
-  `<p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}이에요. 두 곳 이상에서 나온 이름만 많이 나온 순으로 적었어요. "AI별 1위"는 한 AI가 네 번 중 두 번 이상 답한 이름이고, 횟수가 같으면 전체에서 더 많이 나온 이름이에요. 품질 평가나 구매 권유가 아니에요.</p><p class="small muted">나눌 때는 ${info.aud === 'kid' ? '인형 둘, 옷 둘' : info.aud === 'friend' ? '냄비와 프라이팬' : '마사지기 둘, 이불 둘'}처럼 비슷한 선물도 한 방에서 되도록 피해요.</p>`;
+  `<p class="small muted">AI 6곳은 ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭이에요. 한 곳에 매주 한 번씩 4주, 모두 24번 물은 GenRank.com 기록${g ? `(${g.from} 주부터 ${g.to} 주까지)` : ''}이에요. 두 곳 이상에서 나온 이름만 많이 나온 순으로 적었어요. "AI별 1위"는 한 AI가 네 번 중 두 번 이상 답한 이름이고, 횟수가 같으면 전체에서 더 많이 나온 이름이에요.</p><p class="small muted">나눌 때는 ${info.aud === 'kid' ? '인형 둘, 옷 둘' : info.aud === 'friend' ? '냄비와 프라이팬' : '마사지기 둘, 이불 둘'}처럼 비슷한 선물도 한 방에서 되도록 피해요.</p>`;
 function pathBox(g) {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
@@ -1068,7 +1068,7 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">보통 ${won(g.min)}~${won(g.max)}원(pickbox 어림값)${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g

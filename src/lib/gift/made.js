@@ -51,5 +51,5 @@ export function madeHtml(list, ai, left) {
       a ? `<p class="small">AI에게 “${esc(m.ask)}”라고 ${a.tries}번 물었을 때 AI 두 곳 이상이 답한 이름이에요(${a.month}).</p><ul class="mn">${a.names.map((n) => `<li><a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(n.slug)}">${esc(n.name)}</a> ${n.hits}번</li>`).join('')}</ul>` : ''
     }<p class="ml">${m.links.map((l) => `<a href="${l.u}" target="_blank" rel="noopener noreferrer">${esc(l.t)}<span class="sr-only">(새 창)</span></a>`).join('')}</p></li>`;
   };
-  return `<section class="made"><h2>만들거나 맞춤 주문하기</h2><p class="small">${left == null ? '날을 정하면 그때까지 되는 것만 보여 줘요.' : `남은 ${left}일 안에 되는 것만 골랐어요.`} 걸리는 날은 pickbox가 어림했고, 값은 곳마다 달라요.</p><ul class="mades">${list.map(one).join('')}</ul><p class="small">주문제작은 취소나 환불이 안 될 수 있어요. 주문하기 전에 확인하세요. 광고나 제휴 링크는 없어요.</p></section>`;
+  return `<section class="made"><h2>만들거나 맞춤 주문하기</h2><p class="small">${left == null ? '날을 정하면 그때까지 되는 것만 보여 줘요.' : `남은 ${left}일 안에 되는 것만 골랐어요.`} 값은 곳마다 달라요.</p><ul class="mades">${list.map(one).join('')}</ul><p class="small">주문제작은 취소나 환불이 안 될 수 있어요. 주문하기 전에 확인하세요.</p></section>`;
 }

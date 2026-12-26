@@ -56,7 +56,7 @@ const host = new URL(SITE_URL).host;
     <form method="dialog"><button type="submit">닫기</button></form>
   </dialog>
 
-  <p class="muted note">ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 반복해서 물은 결과({period})예요. 광고나 판매량 순위가 아닙니다. 어떤 AI가 무엇을 추천했는지는 <a href="/c">품목별로 보기</a>에서 볼 수 있어요.</p>
+  <p class="muted note">ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭에 같은 질문을 4주 동안 반복해서 물은 결과({period})예요. 어떤 AI가 무엇을 추천했는지는 <a href="/c">품목별로 보기</a>에서 볼 수 있어요.</p>
   <details class="src"><summary>빙고판 브랜드 24개의 GenRank.com 출처</summary>
     <ul>{cells.map((c) => <li><a href={genrankEntityUrl(c.slug)}>{c.brand}</a> · <a href={genrankCategoryUrl(c.key)}>{c.cat} 순위</a> <span class="muted">AI {c.models}곳 중 {c.picked}곳</span></li>)}</ul>
   </details>
