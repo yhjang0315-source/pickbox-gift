@@ -1,15 +1,13 @@
 .status {
+  display: inline;
   font-size: 17px;
   margin: 0;
 }
 .when {
-  display: inline-block;
-  margin: 0 0 10px;
-  padding: 5px 12px;
-  background: var(--accent);
-  color: #fff;
-  font-family: var(--display);
-  font-size: 20px;
+  display: inline;
+  margin-right: 6px;
+  color: var(--accent);
+  font-weight: 700;
 }
 .when[hidden] {
   display: none;
@@ -17,7 +15,7 @@
 .pick .now {
   display: block;
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--accent);
 }
@@ -137,7 +135,9 @@
   margin: 0;
 }
 #demobar {
-  margin-top: 18px;
+  background: none;
+  padding: 0;
+  margin-top: 12px;
 }
 .owner .who {
   font-weight: 700;
@@ -262,7 +262,7 @@ legend:focus {
 }
 #nick {
   font: inherit;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   padding: 10px 0;
   border: 0;
@@ -389,7 +389,7 @@ legend:focus {
   right: 15px;
   bottom: 9px;
   font-family: var(--display);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 400;
   line-height: 1;
 }
@@ -485,7 +485,7 @@ legend:focus {
 /* 내 담당: 보자기 */
 .kicker {
   font-family: var(--display);
-  font-size: 24px;
+  font-size: 22px;
   margin: 0 0 8px;
 }
 .gift {
@@ -550,34 +550,6 @@ legend:focus {
 .gift .boj {
   object-fit: contain;
 }
-.gift.done {
-  padding-bottom: 12px;
-}
-.gift.done .cloth {
-  height: 200px;
-}
-.gift.done .gicon {
-  width: 128px;
-  height: 128px;
-  margin: -68px 0 0 -64px;
-  transition:
-    width 0.5s ease,
-    height 0.5s ease,
-    margin 0.5s ease;
-}
-@media (max-width: 560px) {
-  .gift.done .cloth {
-    height: 140px;
-  }
-  .gift.done .gicon {
-    width: 92px;
-    height: 92px;
-    margin: -49px 0 0 -46px;
-  }
-  .gift.done .tag-v {
-    font-size: 36px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .gift .cloth,
   .gift.done .gicon {
@@ -605,7 +577,7 @@ legend:focus {
   }
 }
 .clue {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   margin: 8px 0 4px;
 }
@@ -641,18 +613,18 @@ legend:focus {
   font-size: 15px;
 }
 .plain s {
-  font-size: 20px;
+  font-size: 22px;
   margin-right: 8px;
 }
 .plain strong {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 22px;
 }
 .panel h3 {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 22px;
   margin: 34px 0 10px;
 }
 .panel h3 span {
@@ -680,20 +652,18 @@ legend:focus {
 }
 .demowho {
   display: flex;
-  margin: 12px 0;
+  gap: 8px;
+  margin: 8px 0 0;
 }
 #demobar .demowho button {
   flex: 1;
   min-height: 46px;
   padding: 8px 6px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
-  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  background: #d9e3f3;
   color: var(--ink);
   font-weight: 700;
-}
-#demobar .demowho button + button {
-  border-left: 0;
 }
 #demobar .demowho button[aria-pressed='true'] {
   background: var(--ink);
@@ -718,9 +688,9 @@ legend:focus {
   font-weight: 700;
   min-height: 44px;
   padding: 6px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
-  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  background: #d9e3f3;
   color: var(--ink);
 }
 .owner.quiet {
@@ -753,9 +723,9 @@ legend:focus {
   color: inherit;
 }
 .buybox {
-  background: #dde7f7;
-  padding: 18px 20px;
-  margin: 0 0 22px;
+  border-top: 1px solid var(--rule);
+  padding: 16px 0 0;
+  margin: 0 0 16px;
 }
 .buybox .pickone {
   padding: 0;
@@ -784,7 +754,7 @@ legend:focus {
 .care summary::after {
   content: '+';
   margin-left: auto;
-  font-size: 24px;
+  font-size: 22px;
   color: var(--accent);
 }
 .pool[open] summary::after,
@@ -917,7 +887,7 @@ legend:focus {
   grid-row: 2;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.15;
 }
 .fam .fc {
@@ -945,8 +915,7 @@ legend:focus {
   }
 }
 .aidid {
-  background: #dde7f7;
-  padding: 14px 18px;
+  padding: 0;
   margin: 14px 0;
   font-size: 17px;
 }
@@ -959,7 +928,7 @@ legend:focus {
   font-size: 17px;
 }
 .many ul strong {
-  font-size: 24px;
+  font-size: 22px;
 }
 .pickone strong.pf {
   font-family: inherit;
@@ -991,7 +960,7 @@ legend:focus {
   display: block;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -1024,7 +993,7 @@ legend:focus {
   flex: 1 1 180px;
   min-width: 0;
   font: inherit;
-  font-size: 20px;
+  font-size: 22px;
   padding: 12px 14px;
   border: 0;
   border-bottom: 3px solid var(--ink);
@@ -1086,7 +1055,7 @@ legend:focus {
 }
 .whyq #ctext {
   font-family: var(--display);
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.3;
   margin: 0 0 6px;
 }
@@ -1233,9 +1202,7 @@ legend:focus {
   gap: 0;
 }
 .touch > div {
-  background: var(--t);
-  padding: 18px;
-  box-shadow: inset 0 0 0 1px #fff;
+  padding: 8px 16px 8px 0;
 }
 .touch strong {
   display: block;
@@ -1299,7 +1266,7 @@ legend:focus {
   margin: 0 0 4px;
 }
 .scene .mates strong {
-  font-size: 20px;
+  font-size: 22px;
 }
 .scene .mates span {
   font-size: 15px;
@@ -1471,9 +1438,8 @@ legend:focus {
   gap: 12px;
 }
 .mades > li {
-  padding: 20px;
-  background: #fdf0ea;
-  border-radius: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
 }
 .mades .mh {
   display: grid;
@@ -1493,7 +1459,7 @@ legend:focus {
   margin: 0;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.25;
 }
 .mades p {
@@ -1528,61 +1494,50 @@ legend:focus {
 .mades .ml a {
   padding: 11px 14px;
   border-radius: 12px;
-  background: #fff;
+  background: #d9e3f3;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 17px;
 }
-/* 단서 없이 찾았을 때: 카테고리별 추천 */
+/* 단서 없이 찾았을 때: 첫 추천만 크게, 나머지는 선으로 나눈 줄 */
 .forwho {
-  margin: 0 0 14px;
+  flex: 1;
   font-weight: 700;
-  font-size: 19px;
-}
-.board {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: 16px;
-  margin: 22px 0 0;
-}
-.cat:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+  font-size: 17px;
 }
 .cat {
-  padding: 22px;
-  background: var(--mist);
-  border-radius: 20px;
+  position: relative;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
 }
 #room .cat h2 {
   margin: 0;
-  font-size: 26px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 17px;
 }
 .cat p {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
 }
 .catm {
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 16px;
   align-items: center;
-  margin: 14px 0;
-  padding: 14px;
-  background: #fff;
-  border-radius: 16px;
+  margin: 8px 0 0;
 }
 .catm i,
 .catm img {
   display: block;
-  width: 112px;
-  height: 112px;
+  width: 96px;
+  height: 96px;
   object-fit: contain;
 }
 #room .catm h3 {
   margin: 0;
   font-family: var(--display);
   font-weight: 400;
-  font-size: 26px;
-  line-height: 1.25;
+  font-size: 28px;
+  line-height: 1.2;
 }
 .catb,
 .cato {
@@ -1591,11 +1546,14 @@ legend:focus {
   align-items: center;
   gap: 8px;
 }
+.cat .catb {
+  margin-top: 12px;
+}
 .catb .pl {
   padding: 12px 16px;
   border-radius: 12px;
-  background: var(--accent);
-  color: #fff;
+  background: #d9e3f3;
+  color: var(--ink);
   font-weight: 700;
   text-decoration: none;
 }
@@ -1604,17 +1562,16 @@ legend:focus {
   padding: 11px 14px;
   border: 0;
   border-radius: 12px;
-  background: #fff;
+  background: #d9e3f3;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 17px;
 }
 #room .cat .cato {
-  margin-top: 14px;
+  margin-top: 12px;
   font-weight: 700;
 }
-#room .cat .cato button {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.cat .fd {
+  margin: 4px 0 0;
 }
 .cat .top5 .blist li {
   grid-template-columns: 1fr;
@@ -1623,21 +1580,26 @@ legend:focus {
   grid-column: 1;
   grid-row: auto;
 }
-@media (max-width: 720px) {
-  .board {
-    grid-template-columns: 1fr;
-  }
-  .cat {
-    padding: 20px 16px;
-  }
-  .catm {
-    grid-template-columns: 92px 1fr;
-  }
-  .catm i,
-  .catm img {
-    width: 92px;
-    height: 92px;
-  }
+.cat:first-child {
+  margin: 0 calc(50% - 50vw);
+  padding: 20px max(20px, calc(50vw - 460px));
+  background: var(--stage);
+  border: 0;
+}
+.cat:first-child .catm {
+  grid-template-columns: 140px minmax(0, 1fr);
+}
+.cat:first-child .catm i,
+.cat:first-child .catm img {
+  width: 140px;
+  height: 140px;
+}
+.cat:first-child .catb .pl {
+  background: var(--accent);
+  color: #fff;
+}
+#room .cat:first-child button {
+  background: #fff;
 }
 .aihead {
   margin: 0 0 6px;
@@ -1697,7 +1659,7 @@ legend:focus {
   text-decoration: none;
 }
 .cmp b {
-  font-size: 18px;
+  font-size: 17px;
 }
 .cmp span {
   grid-column: 1;
@@ -1735,5 +1697,221 @@ legend:focus {
   }
   .cmp:has(a:nth-child(3)) {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+/* 결과의 조각보: 보자기를 다 펼치면 그림, 단서, 이름이 이어 붙인 천 한 장이 된다 */
+.clq {
+  display: none;
+}
+.gift.done {
+  --s1: #f2b632;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: stretch;
+  padding: 0;
+  background: none;
+}
+.gift.done.g1 {
+  --s1: #26796a;
+  --son: #fff;
+}
+.gift.done.g2 {
+  --s1: #c22f5c;
+  --son: #fff;
+}
+.pfact {
+  display: none;
+}
+.gift.done .pfact {
+  order: 3;
+  grid-column: span 2;
+  display: grid;
+  align-content: center;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--s1);
+  color: var(--son, var(--ink));
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.gift.done .cloth {
+  order: 0;
+  grid-column: span 4;
+  width: auto;
+  height: auto;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--stage);
+}
+.gift.done .boj {
+  display: none;
+}
+.gift.done .gicon {
+  position: static;
+  width: 156px;
+  height: 156px;
+  margin: 0;
+}
+.gift.done .clq {
+  order: 1;
+  grid-column: span 2;
+  display: grid;
+  min-width: 0;
+}
+.clq span {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: 14px;
+  background: var(--c);
+  color: var(--on);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  outline: 1.5px dashed currentColor;
+  outline-offset: -6px;
+}
+.gift.done .tag {
+  order: 2;
+  grid-column: span 4;
+  min-width: 0;
+  padding: 14px 20px 16px;
+  background: var(--ink);
+  color: #fff;
+}
+.gift.done .tag-v {
+  font-size: 36px;
+  text-align: left;
+  text-wrap: balance;
+}
+@media (min-width: 721px) {
+  .gift.done {
+    margin-inline: 0;
+  }
+  .gift.done .gicon {
+    width: 220px;
+    height: 220px;
+  }
+  .clq span {
+    padding: 20px;
+    font-size: 22px;
+  }
+}
+.cmp i {
+  grid-column: 1;
+  font-style: normal;
+  font-size: 15px;
+}
+.cmp:has(i) a em {
+  grid-row: 1 / span 3;
+}
+.proof {
+  margin: 24px 0 0;
+}
+.folds {
+  margin: 8px 0 24px;
+}
+.folds > details,
+.folds > div > details {
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.folds > details > summary {
+  min-height: 56px;
+}
+/* 고르는 동안에는 단계 표시를 하나만 둔다. 지금 나누기와 급한 날 안내는 늘 보인다 */
+#room:has(#join:not([hidden])) .ownsteps:not(:has(button, a)) {
+  display: none;
+}
+#room[hidden] {
+  display: none;
+}
+.cmp span,
+.cmp em {
+  white-space: nowrap;
+}
+#room h1:has(+ .when:not([hidden])),
+#room h1 {
+  margin-bottom: 10px;
+}
+#detail > .fd,
+#detail .fam > .fd,
+#sumbox > .fd {
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+#mine .aihead + .kicker {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+@media (max-width: 720px) {
+  #room #famimg {
+    width: 100%;
+  }
+}
+@media (min-width: 900px) {
+  #room .buybox {
+    display: block;
+  }
+}
+#room #go.soft {
+  background: #d9e3f3;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .cat:not(:first-child) .catm {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .cat:not(:first-child) .catm i,
+  .cat:not(:first-child) .catm img {
+    width: 72px;
+    height: 72px;
+  }
+  #room .cat:not(:first-child) h3 {
+    font-size: 22px;
+  }
+  .q {
+    margin-bottom: 8px;
+  }
+  #join .chips .chip span {
+    padding: 13px 14px;
+  }
+  #join .chips .chip:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 720px) {
+  .cat:not(:first-child) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding-bottom: 8px;
+  }
+  .cat:not(:first-child) > * {
+    grid-column: 1 / -1;
+  }
+  .cat:not(:first-child) > .catb {
+    grid-column: 2;
+    grid-row: 4;
+    margin: 0;
+  }
+  .cat:not(:first-child) > .fd {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .cat:not(:first-child) > .fd[open] {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+  .cat:not(:first-child) > .fd:not([open]) > summary::after {
+    margin-left: 8px;
+  }
+  #solo #go.soft {
+    padding-block: 11px;
+    font-size: 17px;
   }
 }

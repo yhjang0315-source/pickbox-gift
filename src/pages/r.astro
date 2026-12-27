@@ -50,9 +50,8 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
     <noscript><p>선물방은 자바스크립트가 있어야 열려요. 브라우저 설정에서 켜고 다시 열어 주세요.</p></noscript>
     <div id="ownsteps" class="ownsteps" hidden></div>
     <div id="demobar" class="notice" hidden>
-      <p><strong>예시 방이에요.</strong> 이름을 누르면 그 사람의 화면이 나와요. 사람은 가상이고, 나눈 결과와 AI 답은 실제예요.</p>
+      <p class="small"><strong>예시 방이에요.</strong> 사람은 가상이고, AI 답은 실제예요. 이름을 누르면 그 사람 화면이 나와요.</p>
       <div id="demowho" class="demowho" role="group" aria-label="누구의 화면을 볼까요?"></div>
-      <p class="small demoo"><span id="demoother"></span> <a href="/">선물방 만들기</a></p>
     </div>
 
     <!-- 방 만든 사람(방장): 처음 한 번 저장 안내, 나눈 뒤 알리기, 메뉴 -->
@@ -118,8 +117,8 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
       <div class="step" data-step="1">
         <label for="nick" class="q">이 방에서 쓸 닉네임이에요</label>
         <input type="text" id="nick" name="nick" maxlength="12" required placeholder="예: 큰딸, 둘째 사위" autocomplete="off" />
-        <p class="nickrow"><button type="button" id="reroll">다른 닉네임</button> <span class="muted small">아무거나 골라 뒀어요. 그대로 써도 되고 직접 고쳐도 돼요.</span> <span id="nicksaid" class="sr-only" role="status"></span></p>
-        <p class="muted">받는 분에게 맞는 단서만 고르면 돼요. 누가 무엇을 골랐는지와 맡은 선물은 다른 사람에게 안 보여요.</p>
+        <p class="nickrow"><button type="button" id="reroll">다른 닉네임</button> <span class="muted small">그대로 써도 되고 고쳐도 돼요.</span> <span id="nicksaid" class="sr-only" role="status"></span></p>
+        <p class="muted">고른 단서와 맡은 선물은 다른 사람에게 안 보여요.</p>
         <details class="fd"><summary>다른 사람에게는 뭐가 보이나요?</summary><p class="small muted">내 닉네임과 샀는지가 보여요. 나눈 뒤에는 모두의 예산 평균과 중간값, 고른 선물과 고른 사람 수가 이름 없이 나와요. 사람이 적으면 누구의 답인지 짐작될 수 있어요. 두 명인 방에서는 둘 다 동의할 때만 나와요. 내 단서를 맡은 사람에게는 그 단서의 문장도 이름 없이 보여요.</p></details>
       </div>
 
@@ -171,6 +170,7 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
     <section id="mine" class="panel" hidden></section>
 
 
+    <p class="small demoo" id="demoo" hidden><span id="demoother"></span> <a href="/">선물방 만들기</a></p>
     <div id="keepbox" class="keep" hidden>
       <p><strong>내 기록 링크를 저장해 두세요.</strong> 다른 브라우저에서 내 담당을 볼 때 필요해요.</p><button type="button" id="mylink">내 기록 링크 복사</button>
     </div>

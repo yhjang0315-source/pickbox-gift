@@ -17,6 +17,7 @@
   --hong: #c22f5c;
   --display: 'Do Hyeon', 'Pretendard Variable', sans-serif;
   --measure: 960px;
+  --mt: 40px;
 }
 /* 묶음 색: c 진한 조각, on 그 위 글자, t 옅은 조각 */
 .g0 {
@@ -114,7 +115,12 @@ header.site a {
   letter-spacing: -0.01em;
 }
 main {
-  padding: 40px 0 64px;
+  padding: var(--mt) 0 64px;
+}
+@media (max-width: 720px) {
+  :root {
+    --mt: 24px;
+  }
 }
 h1 {
   font-family: var(--display);
@@ -154,7 +160,7 @@ h2 {
   font-family: var(--display);
   font-size: 28px;
   line-height: 1.25;
-  margin: 64px 0 12px;
+  margin: 48px 0 12px;
   font-weight: 400;
 }
 h3 {
@@ -162,7 +168,7 @@ h3 {
   margin: 28px 0 8px;
 }
 p.lead {
-  font-size: 18px;
+  font-size: 17px;
   color: var(--slate);
   max-width: 38em;
   margin: 0 0 8px;
@@ -204,7 +210,7 @@ td {
 th {
   font-weight: 600;
   color: var(--slate);
-  font-size: 14px;
+  font-size: 15px;
 }
 td.num {
   white-space: nowrap;
@@ -216,7 +222,7 @@ td.num .rate {
 td.num .raw {
   display: block;
   color: var(--slate);
-  font-size: 14px;
+  font-size: 15px;
 }
 .scroll {
   overflow-x: auto;
@@ -228,7 +234,7 @@ td.brand {
 td.brand a.gr {
   display: block;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 ul.cats {
@@ -321,7 +327,7 @@ td.num.on .rate {
   border-bottom: 1px solid var(--rule);
 }
 .example li .who {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--slate);
   grid-column: 1 / -1;
 }
@@ -336,7 +342,7 @@ footer.site nav {
   line-height: 1.7;
 }
 .prose h2 {
-  font-size: 24px;
+  font-size: 22px;
   margin: 48px 0 10px;
 }
 .prose p {
@@ -367,7 +373,7 @@ td.brand a.gr {
   align-items: center;
   gap: 8px;
   font-family: var(--display);
-  font-size: 24px;
+  font-size: 22px;
 }
 header.site .logo {
   font-weight: 400;
@@ -414,7 +420,7 @@ header.site .logo {
   border-radius: 50%;
   background: var(--mist);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 15px;
 }
 .badge {
   display: inline-block;
@@ -423,7 +429,7 @@ header.site .logo {
   border-radius: 3px;
   background: #fcefc9;
   color: #6b4100;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   vertical-align: 2px;
 }
@@ -575,7 +581,7 @@ details.src li {
     height: 104px;
   }
   .cpatch strong {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 /* 견줘 볼 둘 */
@@ -613,7 +619,7 @@ details.src li {
 }
 .duel strong {
   display: block;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1.35;
 }
 .duel li a {
@@ -632,7 +638,7 @@ details.src li {
 /* 품목 그림이 있는 머리 */
 .top {
   background: var(--stage);
-  margin: -40px calc(50% - 50vw) 26px;
+  margin: calc(var(--mt) * -1) calc(50% - 50vw) 26px;
   padding: 26px max(20px, calc(50vw - 460px));
   display: grid;
   grid-template-columns: 200px 1fr;
@@ -701,9 +707,13 @@ td a,
 }
 /* 이름 없는 요약(방 화면, 첫 화면 예시) */
 .sum {
-  margin: 28px 0;
-  padding: 22px 20px;
-  background: var(--mist);
+  margin: 24px 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--rule);
+}
+.ex .sum {
+  border: 0;
+  padding: 16px;
 }
 .sum h3 {
   margin-top: 0 !important;

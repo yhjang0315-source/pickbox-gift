@@ -16,5 +16,5 @@ export function sumHtml(sum, item) {
   if (!picks.length) return `${money}<p>모두 단서 없이 참여했어요.</p>`;
   return `${money}
     ${both.length ? `<h4>여럿이 고른 선물</h4><ul class="sum-l">${both.map(li).join('')}</ul>` : '<p>겹친 선물이 없어요.</p>'}
-    ${one.length ? `<h4>한 명이 고른 선물</h4><ul class="sum-l">${one.map(li).join('')}</ul>` : ''}`;
+    ${one.length ? `<details class="fd"><summary>한 명이 고른 선물 ${one.length}가지</summary><ul class="sum-l">${one.map(li).join('')}</ul></details>` : ''}`;
 }

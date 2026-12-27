@@ -270,7 +270,7 @@ async function load(focus) {
   const token = DEMO ? 'demo' : localStorage.getItem(meKey);
   let got = null; // 새로 읽는 동안에는 지난 기록을 그대로 둔다(잠깐 '안 고른 사람'으로 보이지 않게)
   let meErr = false;
-  $('demobar').hidden = !DEMO;
+  $('demobar').hidden = $('demoo').hidden = !DEMO;
   if (DEMO) drawDemo();
   if (token) {
     try {
@@ -306,14 +306,14 @@ async function load(focus) {
           : owner
             ? me || ownerIn
               ? '함께 준비할 사람을 초대해 주세요.'
-              : '방을 만들었어요. 할 일은 세 가지예요.'
+              : '방을 만들었어요. 내 단서를 고른 다음 초대장을 보내요.'
             : '방장이 사람들을 초대하는 중이에요.'
       : info.expected
         ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 이제 방장이 나누면 돼요.' : ''}`
         : info.count
           ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.`
           : '아직 아무도 안 골랐어요.'
-    : `${info.count}명에게 겹치지 않게 나눴어요.`;
+    : `${info.count}명이 하나씩 맡았어요.`;
   // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
   $('sharebox').hidden = !(open && (owner || (me && !editing && !info.invite)));
   $('invbox').hidden = !info.invite;
@@ -324,8 +324,7 @@ async function load(focus) {
   if (owner && info.invite) {
     if (invites) ownSteps(invites); // 고른 직후에 ✓가 늦게 붙지 않게 아는 것부터 그린다
     drawInvites();
-    if (!info.waiting && info.count < 2) $('ownerfold').open = true;
-  } // 아직 아무도 초대 안 했으면 초대 칸을 펼쳐 둔다
+  }
   $('ownerbox').hidden = !owner;
   // 방을 막 만든 첫 화면에는 내 이름과 초대만 둔다. 방장 링크 저장은 초대했거나 내가 고른 뒤에 안내한다
   const fresh = open && !me && !info.waiting && !info.count;
@@ -1004,14 +1003,16 @@ function daysLeft() {
 }
 // 이제 할 일: 가격 견주기 → 샀다고 표시하기 → 같이 준비하는 사람에게 알리기. 지금 할 것 하나만 진하게 보인다
 function todoBox(g) {
-  const hits = (n) => (lowOf(g) ? [...g.brands, ...g.rare] : g.brands).concat(g.rare).find((b) => b.name === n)?.hits,
+  const brand = (n) => [...g.brands, ...g.rare].find((b) => b.name === n),
+    hits = (n) => brand(n)?.hits,
+    ais = (n) => brand(n)?.n,
     lead = me.bought ? 0 : leadDays(daysLeft() ?? 0);
   return `<section class="todo${me.bought ? ' got' : ''}" id="todo" aria-label="이제 할 일"><ol>
     ${
       g
         ? `<li class="t1"><h3>${g.picks.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'}</h3><div class="cmp">${g.picks
             .map((n) =>
-              priceLink(n, g).replace(/>([^<]*)<\/a>$/, (_, t) => `><b>${esc(n)}</b><span>${hits(n) ? `AI 답 ${g.tries}번 중 ${hits(n)}번` : ''}</span><em>${t}</em></a>`),
+              priceLink(n, g).replace(/>([^<]*)<\/a>$/, (_, t) => `><b>${esc(n)}</b><span>${hits(n) ? `${g.tries}번 중 ${hits(n)}번${ais(n) ? `, AI ${ais(n)}곳` : ''}` : ''}</span><em>${t}</em></a>`),
             )
             .join('')}</div></li>`
         : ''
@@ -1174,12 +1175,13 @@ async function showMine() {
           : '';
   box.innerHTML = `<h2 class="aihead">AI는 이렇게 추천해요!</h2><p class="kicker">${esc(nim(me.nickname))} 담당${occOf() ? `, ${esc(occOf().name)} 선물` : ''}</p>
     <div class="gift ${gOf(me.pick)}${seen ? ' done' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
+      <div class="clq"><span class="${gOf(me.pick)}">${rank >= 0 && g ? esc(g.text) : 'AI 답으로 골랐어요'}</span></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
-      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
+      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">AI 6곳에<br />${g.tries}번 물었어요</p>` : ''}</div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${todoBox(g)}
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
-    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
+    <div class="dtop">${g ? `<div class="buybox">${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>AI가 답한 이름 모두 보기</summary>${g.duel}${topFive(byKey[me.pick]).replace('<details class="fd top5">', '<details class="fd top5" open>')}${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">${rank >= 0 ? '' : `“${esc(g.text)}”`}</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
         ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div><div id="sumbox"></div>${cardBlock(g)}${madeBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
@@ -1275,6 +1277,7 @@ function loadDraft() {
   } catch {}
 }
 function goLabel() {
+  $('go').classList.toggle('soft', step === 3 && !order.length); // 아무것도 안 골랐으면 연하게
   $('go').textContent =
     step < 3
       ? '다음'
@@ -1585,7 +1588,7 @@ async function drawInvites() {
       ? waitText(left)
       : me
         ? '함께 준비할 사람을 초대해 주세요.'
-        : '방을 만들었어요. 할 일은 세 가지예요.';
+        : '방을 만들었어요. 내 단서를 고른 다음 초대장을 보내요.';
   if (list.length && info.status === 'open') {
     $('ownerbox').classList.remove('quiet');
     $('ownernew').hidden = q.get('new') !== '1' || !!localStorage.getItem(`pb_saved_${room}`);

@@ -83,18 +83,6 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <p class="muted small">실명과 연락처는 받지 않아요. 방은 45일 뒤(더 먼 날의 선물이면 그날에서 일주일 뒤) 지워지고, 만든 사람은 언제든 지울 수 있어요.</p>
   </form>
 
-  <section class="facts" aria-labelledby="fh">
-    <h2 id="fh">AI에게 물으면 겹치기 쉬운 선물</h2>
-    <p>세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 확률이에요.</p>
-    <ol class="fbar">{over.slice(0, 5).map((x) => <li><a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a><span class="fb" aria-hidden="true"><span style={`width:${pc(x.p)}%`} /></span><strong>{pc(x.p)}%</strong><small><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="wk">{measured(x.c.from, x.c.to)}</span></small></li>)}</ol>
-    {least.length > 0 && <p>{least.slice(0, 3).map((x) => x.c.label).join(', ')}{josa(least.slice(0, 3).at(-1)!.c.label, '은', '는').slice(least.slice(0, 3).at(-1)!.c.label.length)} 0%예요. 세 AI가 함께 답한 이름이 하나도 없었어요.</p>}
-    <p class="exgo"><a href="/overlap">선물 {over.length}가지 모두 보기</a></p>
-  </section>
-
-  <section class="bk"><h2>드린 선물은 수첩에 남아요</h2>
-    <p>누구에게 무엇을 드렸는지 적어 두면, 다음 명절에는 그 선물을 빼고 골라 줘요. 다가오는 날은 2주 전에 달력으로 알려 줘요. 적은 것은 내 기기에만 있어요.</p>
-    <p class="exgo"><a href="/book">선물 수첩 열기</a></p></section>
-
   <section class="ex" aria-labelledby="exh">
     <p class="stamp">예시</p>
     <h2 id="exh">선물방에서는 이렇게 나눠요</h2>
@@ -102,11 +90,6 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     {FACE.map((f, n) => { const ps = DEMOS[n].people.map((p) => ({ who: p.me.nickname, c: by(p.me.pick), t: topOf(every.find((x) => x.key === p.me.pick)!, p.me.hi) })); return <div class="exb" data-ex={f.aud} hidden={!!n}>
       <p class="exl">{ps.map((x) => x.who).join(', ')}, 세 사람이 {DEMOS[n].title}을 준비하는 가상의 방이에요.</p>
       <ol class="flow">
-        {SWAP.filter((w) => w.aud === f.aud).map((w) => <li>
-          <h3>AI 답도 보고 나눠요</h3>
-          <p>{w.who} 고른 단서에서 {w.a.label}{josa(w.a.label, '과', '와').slice(w.a.label.length)} {w.b.label}{josa(w.b.label, '이', '가').slice(w.b.label.length)} 나왔어요. AI가 같은 답을 더 많이 한 {w.b.label}{josa(w.b.label, '을', '를').slice(w.b.label.length)} 맡아요.</p>
-          <ul class="vs">{[w.a, w.b].map((c, i) => { const t = topOf(c, w.hi); return <li class={i ? 'win' : ''}><span class="vt">{i ? 'AI 답을 보고 나누면' : 'AI 답 없이 나누면'}</span><i set:html={giftImg(c.key)} /><b>{c.label}</b><small>{t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a></small><span class="vb" aria-hidden="true"><span style={`width:${(t.hits / c.tries) * 100}%`} /></span><span class="vn">{c.tries}번 중 <strong>{t.hits}번</strong> 같은 답 <span class="wk">{measured(c.from, c.to)}</span></span></li>; })}</ul>
-        </li>)}
         <li>
           <h3>한 사람에 하나씩, 내 것만 보여요</h3><p>{ps[0].who} 화면이에요. 다른 사람 선물은 싸여 있어요.</p>
           <div class="quilt">{ps.map(({ who, c, t }, i) => i ? (
@@ -115,27 +98,34 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
             <span class={`patch g${i} q${i}`}><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span> <span class="wk">{measured(c.from, c.to)}</span></span></span>
           ))}</div>
         </li>
-        <li>
-          <h3>모두의 답은 이름 없이 모여요</h3><p>예산 평균과 중간값, 겹친 선물이 나와요. 누가 골랐는지는 안 나와요.</p>
-          <details class="fd"><summary>모인 답 보기</summary><div class="sum" set:html={sumHtml(DEMOS[n].people[0].mates.sum, (k: string) => ({ label: by(k).label, img: giftImg(k) }))} /></details>
+        {SWAP.filter((w) => w.aud === f.aud).map((w) => <li><details class="fd"><summary>AI 답도 보고 나눠요</summary>
+          <p>{w.who} 고른 단서에서 {w.a.label}{josa(w.a.label, '과', '와').slice(w.a.label.length)} {w.b.label}{josa(w.b.label, '이', '가').slice(w.b.label.length)} 나왔어요. AI가 같은 답을 더 많이 한 {w.b.label}{josa(w.b.label, '을', '를').slice(w.b.label.length)} 맡아요.</p>
+          <ul class="vs">{[w.a, w.b].map((c, i) => { const t = topOf(c, w.hi); return <li class={i ? 'win' : ''}><span class="vt">{i ? 'AI 답을 보고 나누면' : 'AI 답 없이 나누면'}</span><i set:html={giftImg(c.key)} /><b>{c.label}</b><small>{t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a></small><span class="vb" aria-hidden="true"><span style={`width:${(t.hits / c.tries) * 100}%`} /></span><span class="vn">{c.tries}번 중 <strong>{t.hits}번</strong> 같은 답 <span class="wk">{measured(c.from, c.to)}</span></span></li>; })}</ul>
+        </details></li>)}
+        <li><details class="fd"><summary>모두의 답은 이름 없이 모여요</summary><p>예산 평균과 중간값, 겹친 선물이 나와요. 누가 골랐는지는 안 나와요.</p>
+          <div class="sum" set:html={sumHtml(DEMOS[n].people[0].mates.sum, (k: string) => ({ label: by(k).label, img: giftImg(k) }))} /></details>
         </li>
       </ol>
       <p class="exgo"><a href={`/r?demo=1&aud=${f.aud}`}>예시 방 직접 눌러 보기</a></p>
     </div>; })}
   </section>
 
-  <h2>혼자 고를 때는 단서 두 개를 함께 고르세요</h2>
-  <p class="muted">서로 맞는 단서 두 개를 고르면 하나만 골랐을 때 안 나오던 선물이 나와요.</p>
-  <details class="mixfold"><summary>함께 고른 예시 보기</summary>
-  {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
-    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 이름 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
-  </ul>)}
-  </details>
+  <section class="facts" aria-labelledby="fh">
+    <h2 id="fh">AI에게 물으면 겹치기 쉬운 선물</h2>
+    <p>세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 확률이에요.</p>
+    <ol class="fbar">{over.slice(0, 3).map((x) => <li><a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a><span class="fb" aria-hidden="true"><span style={`width:${pc(x.p)}%`} /></span><strong>{pc(x.p)}%</strong><small><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="wk">{measured(x.c.from, x.c.to)}</span></small></li>)}</ol>
+    {least.length > 0 && <p>{least.slice(0, 3).map((x) => x.c.label).join(', ')}{josa(least.slice(0, 3).at(-1)!.c.label, '은', '는').slice(least.slice(0, 3).at(-1)!.c.label.length)} 0%예요. 세 AI가 함께 답한 이름이 하나도 없었어요.</p>}
+    <p class="exgo"><a href="/overlap">선물 {over.length}가지 모두 보기</a></p>
+  </section>
+
+  <section class="bk"><h2>드린 선물은 수첩에 남아요</h2>
+    <p>적어 두면 다음 명절에는 그 선물을 빼고 골라 줘요. 다가오는 날은 달력으로 알려 줘요.</p>
+    <p class="exgo"><a href="/book">선물 수첩 열기</a></p></section>
+
 
 
   <h2>단서 {every.length}가지와 AI 답</h2>
-  <p class="muted">단서마다 GenRank.com 질문이 하나씩 있어요. AI 6곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 매주 한 번씩 4주, 모두 24번 물은 기록이에요.</p>
-  <p class="muted">선물 이름을 누르면 AI별 답이, 브랜드를 누르면 GenRank.com 페이지가 나와요.</p>
+  <p class="muted">단서마다 GenRank.com 질문이 하나씩 있어요. AI 6곳에 매주 한 번씩 4주, 모두 24번 물은 기록이에요.</p>
   <div id="walls">{AUDS.map((a) => { const walls = GROUPS[a.key].map((gr) => ({ gr, i: gn(gr), list: every.filter((c) => c.group === gr) })).map(({ gr, i, list }) => (
     <details class={`wall g${i}`}><summary><h3>{gr}</h3><span class="wn">{list.length}가지</span><i class="wt">{list.slice(0, 4).map((c) => <Fragment set:html={giftImg(c.key)} />)}</i></summary>
       <ul class={`n${list.length}`}>
@@ -150,6 +140,11 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       </ul>
     </details>
   )); return <details class="wa" data-aud={a.key}><summary>{a.name} <span class="wn">{every.filter((c) => audOf(c.key) === a.key).length}가지</span></summary>{walls}</details>; })}</div>
+  <details class="mixfold"><summary>단서 두 개를 함께 고른 예시</summary>
+  {AUDS.map((a) => <ul class="mixes" data-aud={a.key} hidden={a.key !== 'parents'}>{SHOWMIX.filter((m) => audOf(m.a.key) === a.key).map((m) => (
+    <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 이름 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
+  </ul>)}
+  </details>
   <p><a href="/c">품목별 AI 추천 브랜드 보기</a></p>
 
   <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, heroData }}>
@@ -238,37 +233,37 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 <style is:global>
   .wk { white-space: nowrap; font-size: .88em; opacity: .85; }
   .endednote:not([hidden]) ~ .hero { margin-top: 16px; }
-  .hero { background: var(--stage); margin: -40px calc(50% - 50vw) 0; }
+  .hero { background: var(--stage); margin: calc(var(--mt) * -1) calc(50% - 50vw) 0; }
   .hin { max-width: var(--measure); margin: 0 auto; padding: 48px 20px 56px; display: grid; grid-template-columns: 5fr 6fr; gap: 0 48px; align-items: center; min-height: min(600px, calc(100svh - 72px)); }
-  .say h1 { margin: 0 0 14px; font-size: 50px; line-height: 1.16; } .say .lead { color: var(--ink); font-size: 19px; line-height: 1.6; margin: 0 0 18px; }
+  .say h1 { margin: 0 0 14px; font-size: 50px; line-height: 1.16; } .say .lead { color: var(--ink); font-size: 17px; line-height: 1.6; margin: 0 0 18px; }
   .hch { display: flex; flex-wrap: wrap; gap: 8px; } .hch .tc { background: #fff; } .hch .tc[aria-pressed='true'] { background: var(--ink); color: #fff; }
   .hv { margin: 0 0 14px; font-family: var(--display); font-size: 28px; line-height: 1.25; text-wrap: balance; }
   /* 세 사람의 답을 이어 붙인 천. 이름이 같으면 색도 같아 한 장처럼 보인다 */
-  .trio { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 18px; overflow: hidden; }
+  .trio { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
   .trio li { display: flex; flex-direction: column; min-width: 0; padding: 16px 14px 18px; outline: 1.5px dashed currentColor; outline-offset: -7px; transition: background-color .35s; }
   .trio .t0 { background: #2f4da0; color: #fff; } .trio .t1 { background: #f2b632; color: var(--ink); } .trio .t2 { background: #26796a; color: #fff; }
-  .trio i { width: min(100%, 132px); aspect-ratio: 1; margin: 6px auto 10px; } .tw { font-size: 16px; font-weight: 700; } .trio b { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.2; } .trio small { margin-top: 4px; font-size: 15px; line-height: 1.35; }
+  .trio i { width: min(100%, 132px); aspect-ratio: 1; margin: 6px auto 10px; } .tw { font-size: 17px; font-weight: 700; } .trio b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.2; } .trio small { margin-top: 4px; font-size: 15px; line-height: 1.35; }
   .hs { margin: 10px 0 0; font-size: 15px; }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .ctas > * { flex: 1 1 200px; font-family: var(--display); font-size: 22px; line-height: 1.2; padding: 17px 20px; border: 0; border-radius: 14px; text-decoration: none; text-align: center; cursor: pointer; } .ctas > [hidden] { display: none; } .cta { background: var(--ink); color: #fff; } .cta2 { background: #fff; color: var(--ink); } .ctas > *:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .again { margin: 28px 0 0; padding: 22px 24px; border-radius: 18px; background: #fcefc9; } .again h2 { margin: 0 0 4px; } .again p { margin: 0; } .ab { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 14px !important; } #ago { padding: 13px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
-  .fbar { list-style: none; margin: 18px 0; padding: 0; } .fbar li { display: grid; grid-template-columns: 190px 1fr 64px; gap: 0 14px; align-items: center; padding: 10px 0; } .fbar li > a { font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--ink); } .fb { height: 16px; border-radius: 8px; background: var(--mist); overflow: hidden; } .fb span { display: block; height: 100%; border-radius: 8px; background: var(--hong); } .fbar strong { font-family: var(--display); font-weight: 400; font-size: 24px; text-align: right; } .fbar small { grid-column: 2 / -1; font-size: 15px; } .facts .exgo { margin: 14px 0 0; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .ctas > * { flex: 1 1 200px; font-family: var(--display); font-size: 22px; line-height: 1.2; padding: 17px 20px; border: 0; border-radius: 12px; text-decoration: none; text-align: center; cursor: pointer; } .ctas > [hidden] { display: none; } .cta { background: var(--ink); color: #fff; } .cta2 { background: #fff; color: var(--ink); } .ctas > *:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .again { margin: 28px 0 0; padding: 22px 24px; border-radius: 12px; background: #fcefc9; } .again h2 { margin: 0 0 4px; } .again p { margin: 0; } .ab { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 14px !important; } #ago { padding: 13px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
+  .fbar { list-style: none; margin: 18px 0; padding: 0; } .fbar li { display: grid; grid-template-columns: 190px 1fr 64px; gap: 0 14px; align-items: center; padding: 10px 0; } .fbar li > a { font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--ink); } .fb { height: 16px; border-radius: 8px; background: var(--mist); overflow: hidden; } .fb span { display: block; height: 100%; border-radius: 8px; background: var(--hong); } .fbar strong { font-family: var(--display); font-weight: 400; font-size: 22px; text-align: right; } .fbar small { grid-column: 2 / -1; font-size: 15px; } .facts .exgo { margin: 14px 0 0; }
   /* 예시 칸: 내 답과 헷갈리지 않게 바탕을 바꾸고 바느질 선으로 두른 뒤 '예시' 표를 단다 */
-  .ex { position: relative; margin: 72px 0 0; padding: 40px 32px 32px; background: #fdf6df; border-radius: 24px; outline: 2px dashed #c08a10; outline-offset: -10px; } .ex h2 { margin: 0 0 16px; }
+  .ex { position: relative; margin: 72px 0 0; padding: 40px 32px 32px; background: #fdf6df; border-radius: 12px; } .ex h2 { margin: 0 0 16px; }
   .stamp { position: absolute; left: 32px; top: -20px; margin: 0; padding: 7px 20px 8px; background: #f2b632; color: var(--ink); font-family: var(--display); font-size: 22px; line-height: 1.2; border-radius: 10px; }
   .faces { display: flex; flex-wrap: wrap; gap: 8px; } .face { font: inherit; font-weight: 700; font-size: 17px; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; } .face[aria-pressed='true'] { background: var(--ink); color: #fff; } .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .exb[hidden] { display: none; } .exl { margin: 16px 0 0; } .flow { list-style: none; counter-reset: s; margin: 0; padding: 0; } .flow > li { counter-increment: s; margin-top: 36px; } .flow h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.25; } .flow h3::before { content: counter(s); flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 20px; line-height: 36px; text-align: center; } .flow > li > p { margin: 6px 0 14px; }
+  .exb[hidden] { display: none; } .exl { margin: 16px 0 0; } .flow { list-style: none; counter-reset: s; margin: 0; padding: 0; } .flow > li { margin-top: 8px; } .flow > li:first-child { margin-top: 24px; } .flow h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1.25; } .flow > li > p { margin: 6px 0 14px; }
   .tchips { display: flex; flex-wrap: wrap; gap: 8px; } .tc { font: inherit; font-size: 17px; padding: 10px 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--t); color: var(--ink); cursor: pointer; text-align: left; } .tc[aria-pressed='true'] { background: var(--c); color: var(--on); font-weight: 700; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .ex .sum { margin: 0; background: #fff; border-radius: 16px; } .ex .fd { margin-top: 14px; } .exgo { margin: 28px 0 8px; font-weight: 700; }
+  .ex .sum { margin: 0; background: #fff; border-radius: 12px; } .ex .fd { margin-top: 14px; } .exgo { margin: 28px 0 8px; font-weight: 700; }
   .vs { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .vs li { display: grid; grid-template-columns: 96px 1fr; gap: 0 16px; align-content: start; padding: 18px 20px 20px; background: #fff; border-radius: 16px; }
+  .vs li { display: grid; grid-template-columns: 96px 1fr; gap: 0 16px; align-content: start; padding: 18px 20px 20px; background: #fff; border-radius: 12px; }
   .vs .vt { grid-column: 1 / -1; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
   .vs i { grid-row: span 2; width: 96px; height: 96px; } .vs i :global(img) { width: 100%; height: 100%; }
-  .vs b { align-self: end; font-family: var(--display); font-weight: 400; font-size: 24px; } .vs small { align-self: start; font-size: 0.95rem; }
+  .vs b { align-self: end; font-family: var(--display); font-weight: 400; font-size: 22px; } .vs small { align-self: start; font-size: 0.95rem; }
   .vs .vb { grid-column: 1 / -1; height: 14px; margin-top: 14px; border-radius: 7px; background: #dfe3ee; overflow: hidden; } .vs .vb span { display: block; height: 100%; border-radius: 7px; background: #5b6385; }
   .vs .vn { grid-column: 1 / -1; margin-top: 8px; }
   .vs .win { background: #2f4b9e; color: #fff; } .vs .win a { color: inherit; } .vs .win .vb { background: rgb(255 255 255 / 0.25); } .vs .win .vb span { background: #f4b731; }
   @media (max-width: 600px) { .vs { grid-template-columns: 1fr; gap: 10px; } .vs li { grid-template-columns: 68px 1fr; padding: 14px 16px 16px; } .vs i { width: 68px; height: 68px; } .vs .vt { margin-bottom: 4px; } .vs .vb { margin-top: 8px; } .vs .vn { margin-top: 4px; } }
-  .opt { margin: 14px 0 0; border-radius: 14px; background: var(--mist); padding: 0 18px; } .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; } .opt[open] { padding-bottom: 18px; } .opt .other { margin-top: 4px; } .whenbox { margin: 0 0 22px; } .whenbox > summary span { color: var(--accent); margin-left: 8px; } .whenbox fieldset { margin: 0; } .whenbox legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .opt .chip span { background: #fff; } .opt .chip input:checked + span { background: var(--accent); }
+  .opt { margin: 14px 0 0; border-radius: 12px; background: var(--mist); padding: 0 18px; } .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; } .opt[open] { padding-bottom: 18px; } .opt .other { margin-top: 4px; } .whenbox { margin: 0 0 22px; } .whenbox > summary span { color: var(--accent); margin-left: 8px; } .whenbox fieldset { margin: 0; } .whenbox legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .opt .chip span { background: #fff; } .opt .chip input:checked + span { background: var(--accent); }
   .alonep { margin: 18px 0 0; } .linkish { font: inherit; font-weight: 700; padding: 10px 2px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
   .create { margin: 56px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
   legend { font-family: var(--display); font-size: 28px; margin-bottom: 12px; padding: 0; }
@@ -281,27 +276,28 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   button.primary { font-family: var(--display); font-size: 22px; padding: 16px 24px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; } button.primary:disabled { opacity: 0.6; }
   .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; } .err:empty { display: none; } .small { font-size: 15px; margin: 10px 0 0; }
   /* 이어 붙인 세 조각 */
-  .patch .a a { color: inherit; } .create legend { font-size: 22px; } .create h2 { margin: 0 0 18px; } .mixfold > summary, .wa > summary { border-radius: 14px; }
-  .quilt { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 16px; overflow: hidden; }
+  .patch .a a { color: inherit; } .create legend { font-size: 22px; } .create h2 { margin: 0 0 18px; } .mixfold > summary, .wa > summary { border-radius: 12px; }
+  .quilt { display: grid; grid-template-columns: repeat(3, 1fr); }
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
   .patch.q1 { background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi img { display: block; width: 100%; height: 100%; object-fit: contain; } .pi { width: 172px; height: 172px; margin: 14px auto 10px; } .patch .v { font-family: var(--display); font-size: 28px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
-  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; } .mi .gi { width: 168px; height: 168px; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 24px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
+  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; } .mi .gi { width: 168px; height: 168px; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 22px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
   /* 선물 조각 벽: 묶음마다 옅은 천 위에 그림을 크게 이어 붙인다 */
   .wall { margin: 10px 0 0; } .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); } .wall summary::after { color: inherit; margin-left: 0; padding-left: 0; flex: none; } .wn { white-space: nowrap; } .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0; } .wt { display: flex; margin-left: auto; } .wt .gi { width: 56px; height: 56px; } .wall[open] .wt { visibility: hidden; } .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } @media (max-width: 480px) { .wall summary { gap: 8px; padding: 8px 12px; } .wt .gi { width: 40px; height: 40px; } .wt .gi:nth-child(n+4) { display: none; } }
   #kidage { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; } #agerow label { font-weight: 700; margin-right: 8px; } #agerow .small { display: block; margin-top: 6px; }
-  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
-  .wa { margin: 14px 0 0; } .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 24px; }
+  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 22px; }
+  .wa { margin: 14px 0 0; } .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 22px; }
   .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); } .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
   @media (min-width: 721px) { .wall .n7 li:nth-child(n+5), .wall .n5 li { grid-column: span 4; } .wall .n5 li:nth-child(n+4) { grid-column: span 6; } }
   .gp { display: block; width: min(100%, 150px); aspect-ratio: 1; margin: 0 auto 8px; }
   .wall .ct { display: block; font-size: 15px; line-height: 1.4; } .wall .cq { display: inline-block; font-family: var(--display); font-size: 22px; line-height: 1.3; color: var(--ink); } .wall .brands { display: block; font-size: 15px; line-height: 1.5; } .wall .brands a { color: inherit; }
   @media (max-width: 640px) { .wall[open] .wt { display: none; } .wall[open] summary::after { margin-left: auto; } .wt .gi { width: 40px; height: 40px; } }
   @media (max-width: 720px) {
-    .hin { grid-template-columns: 1fr; padding: 24px 20px 28px; min-height: 0; } .say h1 { margin: 0 0 8px; font-size: 38px; } .say .lead { font-size: 17px; margin: 0 0 12px; } .hch { display: grid; grid-template-columns: 1fr 1fr; } .hch .tc { font-size: 16px; line-height: 1.35; padding: 9px 12px; } .res { margin-top: 16px; } .hv { font-size: 24px; margin-bottom: 10px; }
-    .trio li { padding: 13px 11px 14px; } .trio i { width: min(100%, 84px); margin: 4px auto 6px; } .trio b { font-size: 19px; } .tw, .trio small { font-size: 14px; } .ctas { margin-top: 14px; gap: 8px; } .ctas > * { flex: 1 1 140px; padding: 15px 8px; font-size: 20px; }
+    .hin { grid-template-columns: 1fr; padding: 16px 20px 24px; min-height: 0; } .say h1 { margin: 0 0 8px; font-size: 38px; } .say .lead { font-size: 17px; margin: 0 0 12px; } .hin > * { min-width: 0; } .hch { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 3px 20px; scrollbar-width: none; } .hch .tc { flex: none; white-space: nowrap; font-size: 15px; padding: 9px 14px; } .res { margin-top: 16px; } .hv { font-size: 22px; margin-bottom: 10px; }
+    .trio li { padding: 12px 11px; } .trio i { width: min(100%, 80px); margin: 2px auto 4px; } .trio b { font-size: 19px; } .tw, .trio small { font-size: 15px; } .ctas { margin-top: 14px; gap: 8px; } .ctas > * { flex: 1 1 140px; padding: 15px 8px; font-size: 22px; }
     .fbar li { grid-template-columns: 1fr 60px; } .fbar li > a { grid-column: 1; } .fbar strong { grid-column: 2; grid-row: 1; } .fb { grid-column: 1 / -1; margin: 4px 0; } .fbar small { grid-column: 1 / -1; }
-    .ex { margin: 56px -10px 0; padding: 38px 20px 26px; } .stamp { left: 20px; } .vs { grid-template-columns: 1fr; } .tc { font-size: 16px; padding: 10px 13px; }
+    .ex { margin: 64px -20px 0; padding: 38px 20px 24px; border-radius: 0; } .stamp { left: 20px; } .vs { grid-template-columns: 1fr; } .tc { font-size: 17px; padding: 10px 13px; }
     .mixes { grid-template-columns: 1fr; gap: 24px; } button.primary { max-width: none; }
-    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 20px; } .quilt { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 24px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
+    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 22px; } .quilt { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 22px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
   }
+  .fb { height: 6px !important; } .wa, .mixfold { margin: 0; border-top: 1px solid var(--rule); } .wa > summary, .mixfold > summary { min-height: 56px; padding: 8px 0; background: none; border-radius: 0; font-size: 22px; } .mixfold { border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
 </style>
