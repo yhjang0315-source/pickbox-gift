@@ -1,5 +1,6 @@
 // 선물방 화면. 방의 상태는 서버(supabase의 pb_* 함수)에만 있고, 여기서는 받아서 그리기만 한다.
 import { mountBojagi } from './bojagi';
+import { addDays, leadDays, saveIcs } from '../lib/gift/ics.js';
 import { failText, withSlowNotice } from './net.js';
 import { measured } from '../lib/genrank/period';
 import { drawResult } from './room-image.js';
@@ -925,7 +926,7 @@ async function sendFamImage() {
 const priceLink = (n, g) => {
   const out = !!lowOf(g)?.out.includes(n),
     cap = !!me.hi && !out;
-  return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? `${won(me.hi)}원까지 보기` : '가격 보기'}</a>`;
+  return `<a href="${shopUrl(n, g.shop, cap)}" target="_blank" rel="noopener">${out ? '예산보다 비싼 편' : cap ? `${won(me.hi)}원까지 가격 보기` : '가격 보기'}</a>`;
 };
 // 1위 이름 하나만 권하는데 예산이 빠듯하면, 많이 나온 다음 답 둘을 바로 옆에 둔다(제품별 가격은 GenRank에 없어 쇼핑 검색으로 확인하게 한다)
 // 예산을 넘을 수 있을 때 그다음으로 볼 이름
@@ -992,6 +993,81 @@ async function swapGift() {
 // 바꾼 선물이 어디서 왔는지만 말한다. 남이 무엇을 맡았는지는 적지 않는다
 const swapWhy = (rank, n) =>
   `${esc(josa(labelOf(me.given), '은', '는'))} 이미 있다고 해서 바꿨어요. ${rank >= 0 ? '내가 고른 다른 단서예요.' : n ? '다른 사람이 고른 단서예요.' : '남은 단서가 없어서, 내 예산에서 AI가 같은 답을 많이 한 선물로 골랐어요.'}`;
+// 남은 날. 날을 안 정했으면 없다
+function daysLeft() {
+  const t = new Date();
+  return info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
+}
+// 이제 할 일: 가격 견주기 → 샀다고 표시하기 → 같이 준비하는 사람에게 알리기. 지금 할 것 하나만 진하게 보인다
+function todoBox(g) {
+  const hits = (n) => (lowOf(g) ? [...g.brands, ...g.rare] : g.brands).concat(g.rare).find((b) => b.name === n)?.hits,
+    lead = me.bought ? 0 : leadDays(daysLeft() ?? 0);
+  return `<section class="todo${me.bought ? ' got' : ''}" id="todo" aria-label="이제 할 일"><ol>
+    ${
+      g
+        ? `<li class="t1"><h3>${g.picks.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'}</h3><div class="cmp">${g.picks
+            .map((n) =>
+              priceLink(n, g).replace(/>([^<]*)<\/a>$/, (_, t) => `><b>${esc(n)}</b><span>${hits(n) ? `AI 답 ${g.tries}번 중 ${hits(n)}번` : ''}</span><em>${t}</em></a>`),
+            )
+            .join('')}</div></li>`
+        : ''
+    }
+    <li class="t2"><h3>샀으면 표시하기</h3><button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요'}</button>
+      ${lead ? `<p class="small">나중에 살 거면 <button type="button" class="linkish" id="remind">${lead === 14 ? '2주' : '3일'} 전 알림을 달력에 넣기</button> <span id="remindmsg" role="status"></span></p>` : ''}</li>
+    <li class="t3"><h3>같이 준비하는 사람에게 알리기</h3><button type="button" id="notify">${me.bought ? '샀다고 알리기' : '나눴다고 알리기'}</button><p class="small muted">내 선물 이름은 안 보내요.</p><p class="small" id="notifymsg" role="status"></p></li>
+  </ol></section>`;
+}
+function bindTodo(g, showFam) {
+  $('notify').addEventListener('click', async () => {
+    const text = me.bought
+      ? `${info.title}, 저는 샀어요. 각자 링크에서 샀다고 표시해 주세요.`
+      : `${info.title}, 안 겹치게 나눴어요. 각자 링크에서 자기 선물을 확인하세요.`;
+    const url = DEMO ? location.href : link;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'pickbox 선물방', text, url });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    copyText(`${text} ${url}`, '알릴 말을 복사했어요. 같이 준비하는 사람과의 채팅에 붙여 넣어 주세요.', 'notifymsg');
+  });
+  $('remind')?.addEventListener('click', () => {
+    const lead = leadDays(daysLeft());
+    saveIcs([
+      {
+        uid: `room-${room}`,
+        day: addDays(info.day, -lead),
+        title: `${info.title} ${lead === 14 ? '2주' : '3일'} 전, 선물 챙기기`,
+        text: `내 선물 보기: ${DEMO ? location.href : link}`,
+        alarm: `${info.title} 챙길 때예요`,
+      },
+    ]);
+    $('remindmsg').textContent = '달력 파일을 저장했어요. 열면 알림이 들어가요.';
+  });
+  $('bought').addEventListener('click', async (e) => {
+    const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    const was = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '저장 중…';
+    const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
+    if (!ok) {
+      btn.disabled = false;
+      btn.textContent = was;
+      $('notifymsg').textContent = '';
+      alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      return;
+    }
+    me.bought = on;
+    if ($('swapbox')) $('swapbox').hidden = on;
+    $('todo').outerHTML = todoBox(g);
+    bindTodo(g, showFam);
+    $('bought').focus({ preventScroll: true });
+    await showFam(); // 산 사람 수도 함께 바뀌게 한다
+  });
+}
 async function showMine() {
   $('join').hidden = true;
   const box = $('mine'),
@@ -1063,7 +1139,6 @@ async function showMine() {
   const rank = me.ranking.indexOf(me.pick);
   const seenKey = `pb_seen_${room}`,
     seen = DEMO || localStorage.getItem(seenKey);
-  const boughtBtn = `<button type="button" id="bought" class="bt" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기'}</button>`;
   const money = (x) =>
     x.max <= me.lo
       ? '. 내 예산보다 싸요. 남는 돈으로 함께 넣을 만한 것: ' + esc(x.add) + '.'
@@ -1079,19 +1154,15 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    ${todoBox(g)}
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
         ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div><div id="sumbox"></div>${cardBlock(g)}${madeBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
         : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="sumbox"></div><div id="fam"></div>`
     }
-    ${g ? '' : boughtBtn}
     ${g ? '' : `<details class="fd"><summary>숫자는 어디서 왔나요?</summary>${numText(g)}</details>`}</div>`;
-  if (g && g.picks.length > 1)
-    box
-      .querySelectorAll('.buybox .many li')
-      .forEach((li, i) => li.insertAdjacentHTML('beforeend', priceLink(g.picks[i], g).replace('<a ', '<a class="pl" ')));
   if (g)
     getMates()
       .then((o) => {
@@ -1132,27 +1203,7 @@ async function showMine() {
   showFam();
   $('keepnow')?.addEventListener('click', () => keepLink('keepmsg'));
   $('swap')?.addEventListener('click', swapGift);
-  $('bought').addEventListener('click', async (e) => {
-    const btn = e.currentTarget; // await 뒤에는 currentTarget이 비므로 먼저 잡아 둔다
-    const on = btn.getAttribute('aria-pressed') !== 'true';
-    const was = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '저장 중…';
-    const ok = await rpc('pb_set_bought', { p_room: room, p_token: localStorage.getItem(meKey), p_b: on }).catch(() => null);
-    if (ok) {
-      me.bought = on;
-      if ($('swapbox')) $('swapbox').hidden = on;
-      await showFam(); // 단추와 산 사람 수가 함께 바뀌게 한다
-    }
-    btn.disabled = false;
-    if (!ok) {
-      btn.textContent = was;
-      alert('표시하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
-      return;
-    }
-    btn.setAttribute('aria-pressed', String(on));
-    btn.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요 표시하기';
-  });
+  bindTodo(g, showFam);
   let boj = null;
   const hot = g ? Number(gOf(g.key)[1]) : 0;
   if ($('boj')) boj = mountBojagi($('boj'), { t: seen ? 1 : 0, hot });
