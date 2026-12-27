@@ -35,8 +35,8 @@ GenRank API ──(npm run fetch)──> data/ ──(astro build)──> 정적
 저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 선물방까지 돌려 보려면 `npm run dev:rooms` 한 줄이면 됩니다. 메모리 안의 Postgres에 `supabase/setup.sql`을 그대로 깔아, 계정이나 설치 없이 방 만들기부터 나누기까지 됩니다(끄면 방은 사라집니다). `npm run dev`와 `npm run build`에서는 `.env`가 비어 있으면 방 만들기를 막습니다(시험 방이 운영 데이터베이스에 생기지 않게).
 
 ```bash
-git clone https://github.com/yhjang0315-source/ai-hapui.git
-cd ai-hapui
+git clone https://github.com/yhjang0315-source/pickbox-gift.git
+cd pickbox-gift
 npm ci            # Node 22.12 이상
 npm run dev:rooms # http://localhost:4321 선물방까지 되는 개발 서버
 npm test          # 단위 테스트, 메모리 Postgres로 실제 나누기, 빌드 검사(약 3분). dist/ 를 다시 만듭니다
