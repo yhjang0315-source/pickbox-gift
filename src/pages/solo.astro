@@ -31,7 +31,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   <div id="room">
     <form id="solo" novalidate>
       <h1 tabindex="-1">어떤 분인지<br />골라 주세요</h1>
-      <p class="lead" id="lead">두 개가 맞으면 새 선물이 나와요. 안 골라도 돼요.</p>
+      <p class="lead" id="lead">둘이 잘 맞으면 새 선물이 나와요. 안 골라도 돼요.</p>
       <p id="soloage" hidden><label for="age">아이 나이대</label> <select id="age" name="age"><option value="">안 정했어요</option>{ALL_GROUPS.map((gr, i) => i > 7 && <option value={i}>{gr}</option>)}</select></p>
       <details class="about" id="about"><summary><span><b>누구 선물인가요?</b><span id="sum">엄마 · 날을 안 정했어요</span></span><em>바꾸기</em></summary>
         <fieldset><legend>누구 선물인가요?</legend><WhoChips /></fieldset>

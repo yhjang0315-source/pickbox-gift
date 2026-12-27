@@ -459,7 +459,7 @@ function paint() {
   // 아이 선물은 나이에 맞아야 해서 나이대는 받는다
   const free = audNow() === 'kid' ? '나이대만 골라도 추천받을 수 있어요.' : '안 골라도 돼요.';
   $('lead').textContent = uncommon()
-    ? `두 개가 맞으면 새 선물이 나와요. ${free}`
+    ? `둘이 잘 맞으면 새 선물이 나와요. ${free}`
     : `AI가 가장 많이 답한 무난한 선물부터 보여 줘요. ${free}`;
   $('go').textContent = order.length ? '선물 보기' : '단서 없이 추천받기';
   $('go').classList.toggle('soft', !order.length);
@@ -832,7 +832,7 @@ function result(focus = true) {
       madeList = madeNow();
     out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1>${pastNote()}${warmer}${cheaper}
       ${budgetBox()}
-      ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="clq">${auto ? `<span class="g${it.g}">${esc(nowWay?.name ?? '단서 없이 골랐어요')}</span>` : from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div><p class="pfact">${esc(it.five[0].name)}<br />${it.tries}번 중 ${it.five[0].hits}번</p></div>${!aside && !alone && (lead || ahead) ? `<p class="alone">${(lead || ahead).trim()}</p>` : ''}${alone}
+      ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="clq">${auto ? `<span class="g${it.g}">${esc(nowWay?.name ?? '단서 없이 골랐어요')}</span>` : from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div><p class="pfact">${esc(names[0] ?? it.five[0].name)}<br />${it.tries}번 중 ${hitOf(names[0]) || it.five[0].hits}번</p></div>${!aside && !alone && (lead || ahead) ? `<p class="alone">${(lead || ahead).trim()}</p>` : ''}${alone}
       ${aged}
       ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 거라 많이 나온 이름만 보여 줘요.' : `${low ? '예산 안에는' : '이 선물에는'} 덜 흔한 이름이 없어서 많이 나온 이름을 보여 줘요.`}</p>` : ''}${todo}
       <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요, 다음 후보</button> ${flips && !auto ? `<button type="button" id="flip">${uncommon() ? '무난한 선물 보기' : '흔하지 않은 선물 보기'}</button>` : ''}${gone.length ? ' <button type="button" id="back">뺀 선물 다시 넣기</button>' : ''}</p>

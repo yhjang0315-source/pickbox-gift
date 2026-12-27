@@ -18,7 +18,9 @@ export function share(picks: string[][], hits: Record<string, number>, tries: nu
     });
   };
   go(0, [], 0);
-  const first = picks.map((x) => x[0]);
-  return { got: best?.got ?? [], clash: new Set(first).size < first.length };
+  // 나누기 전: 각자 처음 고른 대로 샀을 때 같은 것을 사는 사람들
+  const first = picks.map((x) => x[0]),
+    same = first.map((k, i) => (first.indexOf(k) !== first.lastIndexOf(k) ? i : -1)).filter((i) => i >= 0);
+  return { got: best?.got ?? [], same, dup: same.length ? first[same[0]] : '', clash: same.length > 0 };
 }
 export const josa = (w: string, a: string, b: string) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);

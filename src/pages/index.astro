@@ -38,7 +38,6 @@ const first = ASK.map(([, m]) => HERO[0].a[m]), tint = (a: string[]) => a.map((x
 /** 셋이 어떤 AI를 쓰는지에 따라 부모님 선물 24가지가 겹칠 확률의 평균. 열쇠는 AI 차례 셋 */
 const gifts = familyGifts(every), avg = Object.fromEntries(AIS.flatMap((_, a) => AIS.flatMap((_, b) => AIS.map((_, c) => [`${a}${b}${c}`, Math.round(family(gifts, 'parents', [a, b, c]).avg * 100)]))));
 /** 셋이 모두 다른 AI를 쓰는 20가지의 평균과, 가장 잘 겹치는 한 AI */
-const trios = Object.entries(avg).filter(([k]) => new Set(k).size === 3), apart = Math.round(trios.reduce((s, [, v]) => s + v, 0) / trios.length);
 const worst = AIS.map((a, i) => ({ name: a.name, p: avg[`${i}${i}${i}`] })).sort((a, b) => b.p - a.p)[0];
 /** 첫 화면에서 골라 볼 단서 */
 const TRY = ['c-warm', 'c-coffee', 'c-neck', 'c-damp', 'c-hike', 'c-tea'].map((k) => { const c = by(k); return { key: k, text: c.text, label: c.label, g: gi(c), img: giftImg(k, true), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), shop: shopUrl(c, c.brands[0].name), hits: c.brands[0].hits, tries: c.tries, when: measured(c.from, c.to) }; });
@@ -66,8 +65,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       <div class="res">
         <p class="hv" id="hv" role="status">다른 두 사람은 벌써 몰래 골랐어요</p>
         <ul class="trio" id="got"><li class="t0"><span class="tw">큰딸(나)</span><i id="gi" set:html={giftImg('gift', true)} /><b id="gl">고르는 중</b><small id="gn">0개 고름</small></li>{OTHERS.map((o, i) => <li class={`t${i + 1}`}><span class="tw">{o.who}</span><i set:html={giftImg('gift', true)} /><b>비밀</b><small data-o>다 골랐어요</small></li>)}</ul>
-        <p class="hs" id="hs" hidden></p>
         <div class="ctas"><button type="button" class="cta" id="split">안 겹치게 나누기</button><a class="cta" id="mk" href="#create" hidden>우리 선물방 만들기</a><button type="button" class="cta2" id="redo" hidden>다시 골라 보기</button><a class="cta2" id="solo" href="/solo">혼자 고르기</a></div>
+        <p class="hs" id="hs" hidden></p>
+        <p class="hf" id="openp" hidden><button type="button" id="openb">남의 보자기 풀어 보기(여기서만)</button></p>
         <p class="hf"><a href="/example">큰딸이 받는 결과 화면 보기</a></p>
         <p class="hf">부모님 선물은 셋 다 {worst.name}에게 물으면 평균 {worst.p}%가 제품 이름까지 겹쳐요. <a href="/overlap">우리 식구는 얼마나 겹칠까요?</a></p>
         <noscript><p class="hf">눌러 보려면 자바스크립트를 켜 주세요. <a href="/example">예시 결과</a>는 그대로 볼 수 있어요.</p></noscript>
@@ -123,13 +123,13 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 
   <section class="facts" aria-labelledby="fh">
     <h2 id="fh">AI에게 따로 물으면 이름까지 겹쳐요</h2>
-    <p>셋이 같은 선물을 물었을 때 같은 이름을 볼 확률이에요. 부모님 선물 {parentN}가지 평균으로 셋 다 {worst.name}에게 물으면 {worst.p}%, 서로 다른 AI에게 물어도 {apart}%예요.</p>
+    <p>같은 선물을 셋이 물은 실제 답이에요. 선물을 누르고 AI를 바꿔 보세요.</p>
     <div class="hch" role="group" aria-label="선물 고르기">{HERO.map((h, i) => <button type="button" class="tc" aria-pressed={i ? 'false' : 'true'}>{h.label}</button>)}</div>
     <p class="hq">“<span id="aq">{HERO[0].ask}</span>”</p>
     <ul class="trio" id="trio">{ASK.map(([who, m], i) => <li class={`t${tint(first)[i]}`}><span class="tw">{who}</span><i set:html={HERO[0].img} /><b>{first[i] || '답 없음'}</b><select aria-label={`${josa(who, '이', '가')} 쓰는 AI`}>{AIS.map((a, n) => <option value={n} selected={n === m}>{a.name}</option>)}</select></li>)}</ul>
-    <p class="hs"><b id="av">{verdict(HERO[0].label, first)}</b>. <span id="aw">{mdOf(HERO[0].week)}</span> 주에 맨 먼저 답한 이름이에요. AI를 바꿔 보세요. 이 셋이면 평균 <b id="hp">{avg[ASK.map((x) => x[1]).join('')]}%</b> 겹쳐요.</p>
+    <p class="hs"><b id="av">{verdict(HERO[0].label, first)}</b>. <span id="aw">{mdOf(HERO[0].week)}</span> 주에 맨 먼저 답한 이름이에요. 이 세 AI면 부모님 선물 {parentN}가지에서 평균 <b id="hp">{avg[ASK.map((x) => x[1]).join('')]}%</b> 겹쳐요.</p>
     <p class="exgo"><a id="hfl" href="/overlap#fam">우리 식구로 계산하기</a></p>
-    <h3 class="fh3">이름이 잘 겹치는 선물</h3>
+    <h3 class="fh3">이름이 잘 겹치는 선물, AI 셋 평균</h3>
     <ol class="fbar">{over.slice(0, 3).map((x) => <li><a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a><span class="fb" aria-hidden="true"><span style={`width:${pc(x.p)}%`} /></span><strong>{pc(x.p)}%</strong><small><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="wk">{measured(x.c.from, x.c.to)}</span></small></li>)}</ol>
     {least.length > 0 && <p>{least.slice(0, 3).map((x) => x.c.label).join(', ')}{josa(least.slice(0, 3).at(-1)!.c.label, '은', '는').slice(least.slice(0, 3).at(-1)!.c.label.length)} 0%예요. 세 AI가 함께 답한 이름이 하나도 없었어요.</p>}
     <p class="exgo"><a href="/overlap">선물 {over.length}가지 모두 보기</a></p>
@@ -176,6 +176,8 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     // 첫 화면: 큰딸이 되어 단서를 고르면, 미리 골라 둔 가상의 두 사람과 겹치지 않게 나눈다. 두 사람이 고른 것은 알려 주지 않는다
     const cards = [...document.querySelectorAll<HTMLElement>('.tryc button')];
     let mine: string[] = [], done = false;
+    const others = [...document.querySelectorAll<HTMLElement>('#got li')].slice(1), names = ['나', ...OTHERS.map((o) => o.who)], label = (k: string) => tryout.find((x) => x.key === k)?.label ?? '';
+    let open = false;
     const drawTry = () => {
       const r = done ? share([mine, ...OTHERS.map((o) => o.picks)], Object.fromEntries(tryout.map((t) => [t.key, t.hits])), tryout[0].tries) : undefined, t = tryout.find((x) => x.key === r?.got[0]);
       cards.forEach((b) => { const n = mine.indexOf(b.dataset.k!); b.setAttribute('aria-pressed', String(n >= 0)); b.dataset.n = n < 0 ? '' : String(n + 1); });
@@ -186,9 +188,18 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       $('hv').textContent = t ? `나는 ${josa(t.label, '을', '를')} 맡았어요. 셋 다 달라요` : mine.length ? '이제 나눠 보세요' : '다른 두 사람은 벌써 몰래 골랐어요';
       if (t) {
         const link = (text: string, href: string) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
-        $('hs').replaceChildren(r!.clash ? '각자 처음 고른 대로 샀다면 선물이 겹쳤을 거예요. ' : '', 'AI 답 1위는 ', link(t.name, t.url), `, ${t.tries}번 중 ${t.hits}번이에요(${t.when}). `, link('가격 보기', t.shop));
+        $('hs').replaceChildren(
+          r!.clash ? Object.assign(document.createElement('b'), { textContent: `나누기 전에는 ${josa(names[r!.same[1]], '과', '와')} 내가 둘 다 ${label(r!.dup)}였어요.`.replace(/([가-힣])였어요/, (_, c) => josa(c, '이었어요', '였어요')) }) : '이번에는 처음 고른 것끼리 안 겹쳤어요.',
+          ' AI 답 1위는 ', link(t.name, t.url), `, ${t.tries}번 중 ${t.hits}번이에요(${t.when}). `, link('가격 보기', t.shop));
       }
       $('hs').hidden = !t;
+      $('openp').hidden = !t || open;
+      others.forEach((li, i) => {
+        const g = open ? tryout.find((x) => x.key === r?.got[i + 1]) : undefined;
+        li.querySelector('i')!.innerHTML = g ? g.img : wrap;
+        li.querySelector('b')!.textContent = g ? g.label : '비밀';
+        li.querySelector('small')!.textContent = g ? g.name : t ? '본인만 봐요' : '다 골랐어요';
+      });
       for (const [id, off] of [['split', !!t], ['solo', !!t], ['mk', !t], ['redo', !t]] as const) $(id).hidden = off;
     };
     cards.forEach((b) => b.addEventListener('click', () => {
@@ -203,7 +214,8 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       drawTry();
       $('mk').focus({ preventScroll: true });
     });
-    $('redo').addEventListener('click', () => { mine = []; done = false; drawTry(); cards[0].focus({ preventScroll: true }); });
+    $('openb').addEventListener('click', () => { open = true; drawTry(); $('hv').textContent = '풀어 보니 셋 다 달라요'; $('mk').focus({ preventScroll: true }); });
+    $('redo').addEventListener('click', () => { mine = []; done = false; open = false; drawTry(); cards[0].focus({ preventScroll: true }); });
 
     // 아래쪽: 선물이나 AI를 바꾸면 세 사람이 받은 답과 평균 확률이 바뀐다
     const sels = [...document.querySelectorAll<HTMLSelectElement>('#trio select')], chips = [...document.querySelectorAll<HTMLElement>('.hch .tc')];
@@ -359,7 +371,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   @media (max-width: 360px) { .patch .wk { white-space: normal; display: block; } .trio li { padding-inline: 11px; } .trio b { font-size: 17px !important; } }
   .trio select { font: inherit; font-size: 15px; letter-spacing: -0.03em; font-weight: 700; width: calc(100% + 10px); min-height: 44px; margin: 8px -5px 0; padding: 6px 20px 6px 7px; border: 0; border-radius: 12px; appearance: none; color: var(--ink); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 5px center; text-overflow: ellipsis; } .trio select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } .trio select[hidden], .trio small[hidden] { display: none; }
   @media (max-width: 360px) { .trio select { padding: 6px 4px; background-image: none; text-align: center; } }
-  .hs a { color: inherit; font-weight: 700; } .hf + .hf { margin-top: 6px; } .tryc { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .tryc button { position: relative; font: inherit; font-size: 17px; line-height: 1.35; text-align: left; min-height: 64px; padding: 10px 34px 10px 14px; border: 0; background: #fff; color: var(--ink); cursor: pointer; } .tryc button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: 700; outline: 1.5px dashed #fff; outline-offset: -6px; } .tryc button::after { content: attr(data-n); position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 400; font-size: 24px; } .tryc button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+  #openb { font: inherit; font-weight: 700; padding: 10px 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .hs a { color: inherit; font-weight: 700; } .hf + .hf { margin-top: 6px; } .tryc { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .tryc button { position: relative; font: inherit; font-size: 17px; line-height: 1.35; text-align: left; min-height: 64px; padding: 10px 34px 10px 14px; border: 0; background: #fff; color: var(--ink); cursor: pointer; } .tryc button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: 700; outline: 1.5px dashed #fff; outline-offset: -6px; } .tryc button::after { content: attr(data-n); position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 400; font-size: 24px; } .tryc button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
   .facts .hch { margin-top: 16px; } .facts .tc { background: var(--mist); } .facts .tc[aria-pressed='true'] { background: var(--ink); color: #fff; } .hq { margin: 16px 0 10px; font-weight: 700; } .fh3 { margin: 32px 0 8px; } .hs[hidden] { display: none; }
   @media (max-width: 720px) { .tryc button { font-size: 15px; min-height: 54px; padding: 7px 26px 7px 11px; } .tryc button::after { right: 10px; font-size: 20px; } #got i { width: min(100%, 66px); } .say .lead { margin-bottom: 10px; } #hero .hv { margin-bottom: 8px; } #got li { padding-block: 10px; } }
   .hf { margin: 14px 0 0; font-size: 15px; } .hf b { font-family: var(--display); font-weight: 400; font-size: 22px; } .hf a { color: inherit; font-weight: 700; }

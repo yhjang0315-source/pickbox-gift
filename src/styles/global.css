@@ -794,3 +794,6 @@ td a,
     font-size: 14px;
   }
 }
+/* 글자 링크도 손가락으로 누르기 쉽게 위아래를 넓힌다. 줄 간격은 그대로다 */
+.exgo > a, .hf > a, .exb > a, main p > a:only-child, main li > a:not([class]), main li > strong > a, main strong > a, main td > a, .fbar small > a { padding-block: 10px; }
+.tb > a, .brands > a, main small > a, main p.small > a { padding-block: 7px; }
