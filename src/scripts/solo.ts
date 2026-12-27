@@ -826,20 +826,19 @@ function result(focus = true) {
     const mates = rest.filter((c) => c.from.length === 1 && order.includes(c.from[0])).map((c) => c.it.label + (seasonOf(c.it) > 0 ? '(철 지남)' : '')),
       alone =
         !auto && !aside && order.length > 1 && from.length === 1 && !opened().length && mates.length
-          ? `<p class="alone">함께 맞는 선물은 없어요. <a href="#others">${esc(mates.join(', '))}도 보기</a></p>`
+          ? `<p class="alone">${lead || ahead ? (lead || ahead).trim() : '함께 맞는 선물은 없어요.'} <a href="#others">${esc(mates.join(', '))}도 보기</a></p>`
           : '';
     const nowWay = auto ? WAYS.find((x) => x.key === way) : undefined,
       madeList = madeNow();
     out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1>${pastNote()}${warmer}${cheaper}
       ${budgetBox()}
-      ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="clq">${auto ? `<span class="g${it.g}">${esc(nowWay?.name ?? '단서 없이 골랐어요')}</span>` : from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div><p class="pfact">AI 답 1위는<br />${it.tries}번 중 ${it.five[0].hits}번</p></div>${alone}
+      ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="clq">${auto ? `<span class="g${it.g}">${esc(nowWay?.name ?? '단서 없이 골랐어요')}</span>` : from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div><p class="pfact">${esc(it.five[0].name)}<br />${it.tries}번 중 ${it.five[0].hits}번</p></div>${!aside && !alone && (lead || ahead) ? `<p class="alone">${(lead || ahead).trim()}</p>` : ''}${alone}
       ${aged}
       ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 거라 많이 나온 이름만 보여 줘요.' : `${low ? '예산 안에는' : '이 선물에는'} 덜 흔한 이름이 없어서 많이 나온 이름을 보여 줘요.`}</p>` : ''}${todo}
       <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요, 다음 후보</button> ${flips && !auto ? `<button type="button" id="flip">${uncommon() ? '무난한 선물 보기' : '흔하지 않은 선물 보기'}</button>` : ''}${gone.length ? ' <button type="button" id="back">뺀 선물 다시 넣기</button>' : ''}</p>
       <div class="buybox"><p class="tip"><b>${names.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(it.tip)}</p>${/(위스키|와인)$/.test(it.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${names.length > 1 ? '' : more}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">단서 두 개로 찾았어요</span> ${esc(pairWhy(it.whys, from) ?? it.why)}` : auto ? `<span class="aibadge">${nowWay?.name ?? '단서 없이 골랐어요'}</span> ${nowWay?.text ?? ''} 1위 이름이 ${it.tries}번 중 ${hitsOf(it)}번 나왔어요.${nowWay?.key === 'memo' && madeList.length ? ' <a href="#made">함께 만들거나 찍는 선물</a>도 아래에 있어요.' : ''}` : '내가 고른 단서에 맞는 선물이에요.'} ${[
-        lead,
-        ahead,
+        aside ? lead + ahead : '',
         passed !== was ? day : '',
         time,
         soon,

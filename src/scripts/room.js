@@ -1181,7 +1181,7 @@ async function showMine() {
     <div class="gift ${gOf(me.pick)}${seen ? ' done' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <div class="clq"><span class="${gOf(me.pick)}">${rank >= 0 && g ? esc(g.text) : 'AI 답으로 골랐어요'}</span></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
-      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">AI 답 1위는<br />${g.tries}번 중 ${(byKey[me.pick]?.five?.[0] ?? g.brands[0]).hits}번</p>` : ''}</div>
+      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">${esc((byKey[me.pick]?.five?.[0] ?? g.brands[0]).name)}<br />${g.tries}번 중 ${(byKey[me.pick]?.five?.[0] ?? g.brands[0]).hits}번</p>` : ''}</div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${todoBox(g, g ? money(g) : '')}
     <div id="saved"></div>
