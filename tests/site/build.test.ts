@@ -18,6 +18,10 @@ describe('built site', () => {
     expect(h).toContain('id="trio"'); expect(h).toMatch(/class="fbar"[\s\S]*?\d+%/); expect(h).toMatch(/\d+월 \d+일~\d+월 \d+일 측정/);
     expect(html('overlap/index.html').match(/<li[^>]* data-aud=/g)!.length).toBeGreaterThan(60); expect(existsSync('dist/og/overlap.png')).toBe(true);
   });
+  it('제목과 설명에 코드 조각이 그대로 나오지 않는다', () => {
+    for (const p of ['index.html', 'overlap/index.html', 'solo/index.html', 'example/index.html', 'book/index.html', 'about/index.html'])
+      for (const m of html(p).matchAll(/<title>[^<]*|<meta (?:name|property)="[^"]*(?:title|description)" content="[^"]*/g)) expect(m[0], p).not.toMatch(/[{}]|undefined|NaN/);
+  });
   it('운영 배포는 서버 주소를 여는 표시를 단다', () => {
     expect(JSON.parse(readFileSync('vercel.json', 'utf8')).buildCommand).toBe('PUBLIC_PICKBOX_LIVE=1 npm run build');
   });

@@ -9,6 +9,7 @@ import DEMOS from '../lib/gift/demo.json';
 import { sumHtml } from '../lib/gift/summary.js';
 import { giftImg, mixPic } from '../lib/gift/icons';
 import { overlaps, firstAnswer, familyGifts } from '../lib/gift/overlap';
+import { shopUrl } from '../lib/gift/shop';
 import { OTHERS } from '../lib/gift/tryout';
 import { AIS, family, verdict } from '../lib/gift/family';
 import { genrankEntityUrl } from '../lib/genrank/links';
@@ -40,7 +41,7 @@ const gifts = familyGifts(every), avg = Object.fromEntries(AIS.flatMap((_, a) =>
 const trios = Object.entries(avg).filter(([k]) => new Set(k).size === 3), apart = Math.round(trios.reduce((s, [, v]) => s + v, 0) / trios.length);
 const worst = AIS.map((a, i) => ({ name: a.name, p: avg[`${i}${i}${i}`] })).sort((a, b) => b.p - a.p)[0];
 /** 첫 화면에서 골라 볼 단서 */
-const TRY = ['c-warm', 'c-coffee', 'c-neck', 'c-damp', 'c-hike', 'c-tea'].map((k) => { const c = by(k); return { key: k, text: c.text, label: c.label, g: gi(c), img: giftImg(k, true), name: c.brands[0].name, hits: c.brands[0].hits, tries: c.tries, when: measured(c.from, c.to) }; });
+const TRY = ['c-warm', 'c-coffee', 'c-neck', 'c-damp', 'c-hike', 'c-tea'].map((k) => { const c = by(k); return { key: k, text: c.text, label: c.label, g: gi(c), img: giftImg(k, true), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), shop: shopUrl(c, c.brands[0].name), hits: c.brands[0].hits, tries: c.tries, when: measured(c.from, c.to) }; });
 const parentN = gifts.filter((g) => g.aud === 'parents').length;
 const mdOf = (w: string) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`;
 const over = overlaps(every), pc = (p: number) => Math.round(p * 100), least = over.filter((x) => x.p === 0);
@@ -58,7 +59,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   <section class="hero" id="hero" aria-label="선물 나눠 보기">
     <div class="hin">
       <div class="say">
-        <h1>각자 몰래 고르면<br />안 겹치게 나눠 줘요</h1>
+        <h1>선물, 몰래 고르면<br />안 겹치게 나눠 줘요</h1>
         <p class="lead" id="hl">큰딸이 되어 엄마 단서를 두 개 골라 보세요.</p>
         <div class="tryc" role="group" aria-label="엄마에게 맞는 단서">{TRY.map((t) => <button type="button" class={`g${t.g}`} data-k={t.key} aria-pressed="false">{t.text}</button>)}</div>
       </div>
@@ -68,6 +69,8 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
         <p class="hs" id="hs" hidden></p>
         <div class="ctas"><button type="button" class="cta" id="split">안 겹치게 나누기</button><a class="cta" id="mk" href="#create" hidden>우리 선물방 만들기</a><button type="button" class="cta2" id="redo" hidden>다시 골라 보기</button><a class="cta2" id="solo" href="/solo">혼자 고르기</a></div>
         <p class="hf"><a href="/example">큰딸이 받는 결과 화면 보기</a></p>
+        <p class="hf">부모님 선물은 셋 다 {worst.name}에게 물으면 평균 {worst.p}%가 제품 이름까지 겹쳐요. <a href="/overlap">우리 식구는 얼마나 겹칠까요?</a></p>
+        <noscript><p class="hf">눌러 보려면 자바스크립트를 켜 주세요. <a href="/example">예시 결과</a>는 그대로 볼 수 있어요.</p></noscript>
       </div>
     </div>
   </section>
@@ -166,7 +169,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     import { AIS, verdict } from '../lib/gift/family';
     import { OTHERS, josa, share } from '../lib/gift/tryout';
     interface Ask { label: string; ask: string; img: string; week: string; a: string[] }
-    interface Try { key: string; label: string; img: string; name: string; hits: number; tries: number; when: string }
+    interface Try { url: string; shop: string; key: string; label: string; img: string; name: string; hits: number; tries: number; when: string }
     const $ = (id: string) => document.getElementById(id)!;
     const { hero, avg, tryout, wrap } = JSON.parse($('herodata').textContent!) as { hero: Ask[]; avg: Record<string, number>; tryout: Try[]; wrap: string };
 
@@ -181,7 +184,10 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       $('gn').textContent = t ? t.name : `${mine.length}개 고름`;
       document.querySelectorAll('[data-o]').forEach((x) => { x.textContent = t ? '본인만 봐요' : '다 골랐어요'; });
       $('hv').textContent = t ? `나는 ${josa(t.label, '을', '를')} 맡았어요. 셋 다 달라요` : mine.length ? '이제 나눠 보세요' : '다른 두 사람은 벌써 몰래 골랐어요';
-      $('hs').textContent = t ? `${r!.clash ? '각자 처음 고른 대로 샀다면 선물이 겹쳤을 거예요. ' : ''}AI는 ${tryout[0].tries}번 중 ${t.hits}번 ${josa(t.name, '을', '를')} 답했어요(${t.when}).` : '';
+      if (t) {
+        const link = (text: string, href: string) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
+        $('hs').replaceChildren(r!.clash ? '각자 처음 고른 대로 샀다면 선물이 겹쳤을 거예요. ' : '', 'AI 답 1위는 ', link(t.name, t.url), `, ${t.tries}번 중 ${t.hits}번이에요(${t.when}). `, link('가격 보기', t.shop));
+      }
       $('hs').hidden = !t;
       for (const [id, off] of [['split', !!t], ['solo', !!t], ['mk', !t], ['redo', !t]] as const) $(id).hidden = off;
     };
@@ -353,7 +359,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   @media (max-width: 360px) { .patch .wk { white-space: normal; display: block; } .trio li { padding-inline: 11px; } .trio b { font-size: 17px !important; } }
   .trio select { font: inherit; font-size: 15px; letter-spacing: -0.03em; font-weight: 700; width: calc(100% + 10px); min-height: 44px; margin: 8px -5px 0; padding: 6px 20px 6px 7px; border: 0; border-radius: 12px; appearance: none; color: var(--ink); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 5px center; text-overflow: ellipsis; } .trio select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } .trio select[hidden], .trio small[hidden] { display: none; }
   @media (max-width: 360px) { .trio select { padding: 6px 4px; background-image: none; text-align: center; } }
-  .tryc { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .tryc button { position: relative; font: inherit; font-size: 17px; line-height: 1.35; text-align: left; min-height: 64px; padding: 10px 34px 10px 14px; border: 0; background: #fff; color: var(--ink); cursor: pointer; } .tryc button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: 700; outline: 1.5px dashed #fff; outline-offset: -6px; } .tryc button::after { content: attr(data-n); position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 400; font-size: 24px; } .tryc button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+  .hs a { color: inherit; font-weight: 700; } .hf + .hf { margin-top: 6px; } .tryc { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .tryc button { position: relative; font: inherit; font-size: 17px; line-height: 1.35; text-align: left; min-height: 64px; padding: 10px 34px 10px 14px; border: 0; background: #fff; color: var(--ink); cursor: pointer; } .tryc button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: 700; outline: 1.5px dashed #fff; outline-offset: -6px; } .tryc button::after { content: attr(data-n); position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 400; font-size: 24px; } .tryc button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
   .facts .hch { margin-top: 16px; } .facts .tc { background: var(--mist); } .facts .tc[aria-pressed='true'] { background: var(--ink); color: #fff; } .hq { margin: 16px 0 10px; font-weight: 700; } .fh3 { margin: 32px 0 8px; } .hs[hidden] { display: none; }
   @media (max-width: 720px) { .tryc button { font-size: 15px; min-height: 54px; padding: 7px 26px 7px 11px; } .tryc button::after { right: 10px; font-size: 20px; } #got i { width: min(100%, 66px); } .say .lead { margin-bottom: 10px; } #hero .hv { margin-bottom: 8px; } #got li { padding-block: 10px; } }
   .hf { margin: 14px 0 0; font-size: 15px; } .hf b { font-family: var(--display); font-weight: 400; font-size: 22px; } .hf a { color: inherit; font-weight: 700; }

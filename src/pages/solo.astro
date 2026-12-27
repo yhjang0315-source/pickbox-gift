@@ -8,11 +8,16 @@ import { ties, rareGlyph, pickList, rivalLine, pickHtml, lowPick, buildClues, bu
 import { TOUCH, MIX_TIP, MIX_WHY } from '../lib/gift/touch';
 import { buildMade } from '../lib/gift/made-ai';
 import { giftImg, mixPic } from '../lib/gift/icons';
+import { shopUrl } from '../lib/gift/shop';
+import { genrankEntityUrl } from '../lib/genrank/links';
+import { measured } from '../lib/genrank/period';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), flat = (g: string) => ALL_GROUPS.indexOf(g as any);
 /** 큰 글꼴에 없는 글자(프릳츠의 릳)가 든 이름 표시 */
 const pf = (l: any[]) => l.map((b) => (rareGlyph(b.name) ? { ...b, pf: 1 } : b));
 const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, from: c.from, to: c.to, top: pf(ties(c)), picks: pickList(c).map((b) => b.name), five: pf(c.five), low1: Math.min(...pickList(c).map((b) => b.hits)), duel: rivalLine(c), next: pf(c.brands.filter((b: any) => !pickList(c).includes(b)).slice(0, 4)), pick: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, next: pf(l.next), rare: pf(l.rare) })) ?? null, pickRare: c.rare.length ? pickHtml(c, true) : '', rare: pf(c.rare), ai: clueScore(c), shop: c.shop ?? shopWord(c) });
+/** 단서 둘이 만나 나오는 선물의 예. 자바스크립트 없이도 읽힌다 */
+const EX = ['m-choco', 'm-hotel', 'fm-highball'].map((k) => buildMixes(L).find((m) => m.key === k)!).map((m) => ({ m, said: m.pairs[0].map((k) => clues.find((c) => c.key === k)!.text), top: m.brands[0], rare: m.rare[0] }));
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
@@ -52,11 +57,15 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
         <div class="row"><button type="submit" class="primary big" id="go">선물 보기</button></div></div>
     </form>
     <section id="out" hidden></section>
+    <section class="soloex" aria-labelledby="sxh"><p class="stamp">예시</p><h2 id="sxh">단서 둘이 만나면</h2>
+      <noscript><p>고르려면 자바스크립트를 켜 주세요. 아래 예시와 <a href="/example">선물방 예시</a>는 그대로 볼 수 있어요.</p></noscript>
+      <ul>{EX.map(({ m, said, top, rare }) => <li><i set:html={giftImg(mixPic(m))} /><div><p>“{said[0]}”와 “{said[1]}”</p><h3>{m.label}</h3><p>AI 답 1위 <a href={genrankEntityUrl(top.slug)}>{top.name}</a>, {m.tries}번 중 {top.hits}번 <a href={shopUrl(m, top.name)} target="_blank" rel="noopener">가격 보기</a></p>{rare && <p>덜 흔한 이름 <a href={genrankEntityUrl(rare.slug)}>{rare.name}</a> <a href={shopUrl(m, rare.name)} target="_blank" rel="noopener">가격 보기</a></p>}<p class="small muted">{measured(m.from, m.to)}</p></div></li>)}</ul></section>
   </div>
   <script type="application/json" id="solodata" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
   <script>import '../scripts/solo';</script>
 </Base>
 <style is:global>
+  #out:not([hidden]) ~ .soloex { display: none; } .soloex { margin: 56px -20px 0; padding: 0 20px 24px; background: #fdf4d9; } .soloex h2 { margin: 12px 0 0; } .soloex .stamp { display: inline-block; margin: -16px 0 0; padding: 6px 18px; border-radius: 10px; background: #f2b632; font-family: var(--display); font-size: 20px; } .soloex ul { list-style: none; margin: 8px 0 0; padding: 0; } .soloex li { display: grid; grid-template-columns: 96px 1fr; gap: 16px; padding: 14px 0; } .soloex p { margin: 0 0 2px; } .soloex h3 { margin: 2px 0 4px; font-family: var(--display); font-weight: 400; font-size: 24px; }
   #soloage { margin: 0 0 22px; } #soloage[hidden] { display: none; } #soloage label { font-weight: 700; margin-right: 8px; } #soloage select { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; max-width: 100%; }
   #solo h1 { margin-bottom: 12px; } #solo fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; } #solo legend { font-family: var(--display); font-size: 22px; margin-bottom: 10px; padding: 0; }
   .about { margin: 22px 0 10px; background: var(--mist); padding: 0 18px; } .about > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; } .about .chip span { background: #fff; } .about .chip input:checked + span { background: var(--accent); }
