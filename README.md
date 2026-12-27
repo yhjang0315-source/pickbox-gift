@@ -3,10 +3,11 @@
 **선물, 여럿이 안 겹치게.** 명절·생신·어버이날에 형제자매가 각자 선물을 사면 홍삼 세트가 세 개씩 겹치곤 합니다. pickbox에서는 함께 준비하는 사람들이 받는 분에게 맞는 **단서**("저녁이면 종아리를 두드리신다")를 각자 고릅니다. 서로 무엇을 골랐는지 보이지 않고, 모두 고르면 **겹치지 않게 한 사람에 하나씩** 나눠 줍니다. 단서 64개(부모님 24, 친구·부부·동료 24, 아이 16)는 각각 GenRank가 AI 여섯 곳(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 물은 질문 하나와 연결됩니다. 맡은 사람은 AI 여러 곳이 함께 답한 제품을 봅니다.
 
 - 사이트: https://ai-hapui-l3sk.vercel.app/
+- 1분 만에 보기: [예시 결과](https://ai-hapui-l3sk.vercel.app/example) · [우리 식구는 얼마나 겹칠까](https://ai-hapui-l3sk.vercel.app/overlap) · [혼자 고르기](https://ai-hapui-l3sk.vercel.app/solo)
 - 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) API. 브랜드·품목마다 GenRank.com 원래 페이지로 링크합니다.
 - 2027 GenRank.com 개발 공모전 출품작.
 
-![휴대폰 화면 네 장: 첫 화면, 혼자 고른 결과, 예시 선물방, 겹침 순위](docs/screens/phone.png)
+![휴대폰 화면 네 장: 첫 화면, 우리 식구 계산, 예시 선물방 결과, 혼자 고른 결과](docs/screens/phone.png)
 
 ## 데이터에서 찾은 것: 각자 AI에게 물으면 선물이 겹칩니다
 
@@ -14,6 +15,7 @@ GenRank.com은 같은 질문을 AI 6곳에 매주 묻습니다. 그 답으로 **
 
 - 온수매트는 AI 6곳이 4주 동안 24번 모두 경동나비엔을 답해 100%입니다. 막걸리(복순도가)도 100%입니다(12월 6일~12월 27일 측정).
 - 미니 크로스백과 공부용 스탠드는 0%입니다. 세 AI가 함께 답한 이름이 없습니다.
+- **누가 어떤 AI를 쓰는지에 따라 달라집니다.** 셋 다 Gemini에게 물으면 부모님 선물 24가지에서 평균 77% 겹치고, ChatGPT·Gemini·네이버 AI탭으로 나뉘면 27%입니다(12월 6일~12월 27일 측정). `/overlap`에서 둘부터 다섯까지 각자 쓰는 AI를 고르면 우리 집 확률이 나오고, 결과를 주소로 보낼 수 있습니다(`src/lib/gift/family.ts`).
 - 첫 화면에서 단서를 누르면 세 사람이 받은 실제 답을 보고, 바로 안 겹치게 나눠 볼 수 있습니다. 전체 순위는 `/overlap`에 있습니다.
 - 계산: AI 6곳에서 3곳을 고르는 20가지마다 이름이 나온 비율 셋을 곱해 평균 냅니다. 식은 `src/lib/gift/overlap.ts`, 시험은 `tests/gift/overlap.test.ts`에 있습니다.
 
@@ -35,6 +37,7 @@ GenRank.com은 같은 질문을 AI 6곳에 매주 묻습니다. 그 답으로 **
 
 - 선물을 싸는 조각보에서 모양을 가져왔어요. 결과 화면은 선물 그림, 내가 고른 단서, 선물 이름, AI가 답한 횟수를 천 조각처럼 이어 붙여요.
 - 색은 단서 묶음을 뜻해요. 부모님 선물이라면 몸과 잠은 파랑, 입맛은 노랑, 집안일은 초록, 나들이와 취향은 빨강이에요. 겹침 순위 1~3위도 같은 색을 써요.
+- 글꼴은 자주 쓰는 글자만 모은 165KB 파일 하나를 먼저 받습니다. 전에는 첫 화면에서 조각 16개를 받았습니다.
 - 폭 390px 화면을 먼저 맞췄고, 첫 화면의 두 단추는 390×664 안에서 밀지 않고 보여요.
 
 ## 다섯 줄 요약
@@ -133,7 +136,8 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | **화면** | `src/pages/` |
 | 홈(겹치는 답 보기, 방 만들기) | `src/pages/index.astro` |
 | 선물 수첩 | `src/pages/book.astro`, `src/lib/gift/book.js` |
-| 겹치기 쉬운 선물 순위 | `src/pages/overlap.astro`, `src/lib/gift/overlap.ts` |
+| 우리 식구 계산, 겹치기 쉬운 선물 순위 | `src/pages/overlap.astro`, `src/lib/gift/family.ts`, `src/lib/gift/overlap.ts` |
+| 예시 결과(미리 만든 쪽) | `src/pages/example/[...aud].astro` |
 | 선물방(고르기, 나누기, 결과) | `src/pages/r.astro`(틀), `src/scripts/room.js`(움직임), `src/scripts/room-image.js`(결과 그림), `src/styles/room.css` |
 | 혼자 고르기 | `src/pages/solo.astro`, `src/scripts/solo.ts` |
 | 품목, 브랜드, 질문 페이지 | `src/pages/c/` |
@@ -168,4 +172,4 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 - 코드: MIT (`LICENSE`).
 - 데이터: GenRank.com 이용약관(Data license)에 따라 출처를 표기해 사용합니다.
 - 제목 글꼴: [Do Hyeon](https://github.com/fontsource/font-files/tree/main/fonts/google/do-hyeon), SIL Open Font License 1.1 (`@fontsource/do-hyeon`).
-- 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`).
+- 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`). 자주 쓰는 글자만 모은 파일은 이름을 `pickbox Sans`로 바꿔 함께 둡니다(`scripts/gen/font.py`).

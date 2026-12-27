@@ -8,6 +8,7 @@ import { genrankCategoryUrl, genrankEntityUrl } from '../../../../lib/genrank/li
 import { SITE_URL } from '../../../../site.config';
 import { commonBrands, isBrand } from '../../../../lib/genrank/questions';
 import { buildClues, buildVariants, buildMixes, topLine, duelHtml, CLUES, gi, oneOf } from '../../../../lib/gift/clues';
+import { shopUrl } from '../../../../lib/gift/shop';
 import { giftImg, mixPic, askGift } from '../../../../lib/gift/icons';
 
 export function getStaticPaths() {
@@ -39,7 +40,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
     <section>
       <h2>4주 동안 {view.tries}번 물었을 때</h2>
       <p class="muted">AI 6곳에 매주 한 번씩 물었어요({weekRange(view.from, view.to)}). 두 곳 이상에서 나온 이름을 많이 나온 순으로 적었어요.{view.skipped.length > 0 && ` ${view.skipped.slice(0, 2).join(', ')}처럼 살 수 있는 상품이 아닌 답은 뺐어요.`}</p>
-      <ul class="common">{view.brands.map((x) => <li style={pct(x.hits, view.tries)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span></li>)}</ul>
+      <ul class="common">{view.brands.map((x) => <li style={pct(x.hits, view.tries)}><a href={genrankEntityUrl(x.slug)}>{x.name}</a> <span class="muted">{view.tries}번 중 {x.hits}번, AI {x.n}곳</span>{!mix && !('tag' in view) && <a class="buy" href={shopUrl(view, x.name)} target="_blank" rel="noopener">가격 보기</a>}</li>)}</ul>
       <Fragment set:html={duelHtml(view)} />
     </section>
   )}
@@ -66,4 +67,4 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', inLanguag
       b.addEventListener('click', () => navigator.clipboard.writeText(b.dataset.q).then(() => { document.getElementById('qmsg').textContent = ' 복사했어요. GenRank.com 페이지에서 붙여 넣어 찾으세요.'; }, () => { document.getElementById('qmsg').textContent = ' 복사하지 못했어요. 위 질문을 길게 눌러 복사해 주세요.'; })); })();
   </script>
 </Base>
-<style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; }   .cpatch .sm { font-size: 22px; } .common { list-style: none; padding: 0; } .common li { margin: 0 0 4px; padding: 13px 16px; background: linear-gradient(#cddcf5, #cddcf5) 0 0 / var(--w) 100% no-repeat #eef3fb; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .common li a { font-weight: 700; } .common li .muted { color: var(--ink); }</style>
+<style>.clue { background: var(--mist); border-left: 4px solid var(--knot); padding: 12px 14px; border-radius: 4px; }   .common .buy { font-weight: 700; margin-left: auto; } .cpatch .sm { font-size: 22px; } .common { list-style: none; padding: 0; } .common li { margin: 0 0 4px; padding: 13px 16px; background: linear-gradient(#cddcf5, #cddcf5) 0 0 / var(--w) 100% no-repeat #eef3fb; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .common li a { font-weight: 700; } .common li .muted { color: var(--ink); }</style>

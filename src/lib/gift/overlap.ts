@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { shortModelName } from '../genrank/models';
 import type { LoadedCategory } from '../genrank/load';
-import { clean, type ClueView } from './clues';
+import { audOf, clean, type ClueView } from './clues';
+import { AIS, TRIES, type FamilyGift, type Name } from './family';
 
 /** AI마다 물은 횟수(trials)와, 이름마다 그 이름이 든 답의 횟수(by) */
 export interface Cells {
@@ -42,9 +43,27 @@ export function overlaps(clues: ClueView[], file = 'data/clue_cells.json') {
   const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
   return clues.map((c) => ({ c, ...trioOverlap(all[c.q]) })).sort((a, b) => b.p - a.p || a.c.label.localeCompare(b.c.label, 'ko'));
 }
+/** 브라우저에서 식구 수와 AI를 바꿔 계산할 수 있게 줄인 기록. 어떤 조합에서도 1위가 될 수 없는 이름은 뺀다 */
+export function familyGifts(clues: ClueView[], file = 'data/clue_cells.json'): FamilyGift[] {
+  const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
+  return clues.map((c) => {
+    const d = all[c.q],
+      at = AIS.map((a) => Object.keys(d.trials).find((m) => m.includes(a.at))),
+      names = new Map<string, { slug: string; h: number[] }>();
+    if (at.some((m) => !m || d.trials[m] !== TRIES)) throw new Error(`${c.key}: AI 여섯 곳에 네 번씩 물은 기록이 아닙니다`);
+    for (const b of d.brands) {
+      const n = clean(b.name),
+        old = names.get(n);
+      names.set(n, { slug: old?.slug ?? b.slug, h: at.map((m, i) => Math.max(old?.h[i] ?? 0, b.by[m!] ?? 0)) });
+    }
+    const rows = [...names].map(([n, x]) => ({ n, ...x })),
+      keep = rows.filter((x, i) => !rows.some((y, j) => j !== i && y.h.every((v, k) => v >= x.h[k]) && (j < i || y.h.some((v, k) => v > x.h[k]))));
+    return { key: c.key, label: c.label, aud: audOf(c.key), names: keep.map((x): Name => [x.n, x.slug, x.h.join('')]) };
+  });
+}
 /** 이 질문에 그 AI가 가장 최근 주에 맨 먼저 답한 이름 */
 export function firstAnswer(cats: LoadedCategory[], c: ClueView, model: string) {
   const q = cats.find((x) => x.consensus.key === c.cat)?.questions.find((x) => x.slug === c.q),
-    b = q?.answers.find((a) => a.modelId === model)?.brands[0];
-  return { ai: shortModelName(model, model), name: b ? clean(b.name) : '', slug: b?.slug ?? '' };
+    b = q?.answers.find((a) => a.modelId.includes(model))?.brands[0];
+  return { ai: AIS.find((a) => a.at === model)?.name ?? shortModelName(model, model), name: b ? clean(b.name) : '', slug: b?.slug ?? '' };
 }

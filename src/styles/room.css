@@ -1982,3 +1982,6 @@ legend:focus {
     padding-block: 10px;
   }
 }
+.scene .now + .small {
+  margin: 0 0 16px;
+}

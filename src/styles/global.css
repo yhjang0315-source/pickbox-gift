@@ -1,4 +1,5 @@
 @import url('/fonts/pretendard.css');
+@import url('/fonts/pickbox-sans.css');
 @import '@fontsource/do-hyeon/korean-400.css';
 @import '@fontsource/do-hyeon/latin-400.css';
 :root {
@@ -50,7 +51,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  font-family: 'pickbox Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.6;
   font-feature-settings: 'tnum';

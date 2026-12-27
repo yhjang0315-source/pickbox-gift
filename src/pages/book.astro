@@ -7,6 +7,8 @@ import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), src = (h: string) => h.match(/src="([^"]+)"/)?.[1] ?? '/gifts/gift.webp';
 const items = Object.fromEntries([...buildClues(L).map((c) => [c.key, [c.label, src(giftImg(c.key))]]), ...buildMixes(L).map((m) => [m.key, [m.label, src(giftImg(mixPic(m)))]])]);
 const labels = [...new Set(Object.values(items).map((x) => x[0]))];
+/** 앞으로 올 명절과 기념일 셋. 빌드한 날을 기준으로 고르고 날짜로 적는다 */
+const now = new Date().toISOString().slice(0, 10), COMING = OCCASIONS.flatMap((o) => { const day = o.dates?.find((d) => d >= now) ?? (o.md ? [0, 1].map((n) => `${Number(now.slice(0, 4)) + n}-${o.md}`).find((d) => d >= now) : undefined); return day ? [{ name: o.name, at: day, day: `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일` }] : []; }).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '선물 수첩', url: new URL('/book', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
 <Base title="선물 수첩" description="누구에게 무엇을 드렸는지 적어 두면 다음 선물에서 그 선물을 빼고 골라 줘요. 다가오는 명절과 생일도 알려 줘요. 적은 것은 내 기기에만 남아요." jsonLd={jsonLd} ogImage="/og/book.png">
@@ -24,6 +26,10 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
     </form></details>
   <p id="addmsg" role="status"></p>
   <section id="had" hidden><h2>드린 선물</h2><div id="hadl"></div></section>
+  <section class="exbook" id="exbook"><p class="stamp">예시</p><h2>이렇게 써요</h2>
+    <ol><li><i set:html={giftImg('c-warm')} /><div><b>작년 설날, 엄마께 온수매트</b><p>드린 선물을 적어 둬요.</p></div></li>
+    <li><i set:html={giftImg('c-tea')} /><div><b>올해 설날, 엄마 선물</b><p>온수매트를 빼고 골라 줘요. 설날 2주 전에 알려 주는 달력 파일도 받을 수 있어요.</p></div></li></ol>
+    <p class="exn">다가오는 날: {COMING.map((o) => `${o.name} ${o.day}`).join(', ')}</p></section>
   <section class="keep"><h2>옮기고 지우기</h2>
     <p>적은 것은 이 브라우저에만 있고 서버로 보내지 않아요. 브라우저 기록을 지우면 함께 없어지니 파일로 저장해 두세요.</p>
     <p class="row"><button type="button" class="btn" id="out">파일로 저장</button> <label class="btn" for="infile">파일에서 가져오기</label><input type="file" id="infile" accept=".json,application/json" class="vh" /> <button type="button" class="btn" id="wipe" hidden>모두 지우기</button></p>
@@ -42,7 +48,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
     const draw = (first = false) => {
       const list = load(), days = nextDays(list, D.OCCASIONS);
       if (first) ($('addbox') as HTMLDetailsElement).open = !list.length;
-      $('soon').hidden = !days.length; $('had').hidden = !list.length; $('wipe').hidden = !list.length;
+      $('soon').hidden = !days.length; $('had').hidden = !list.length; $('exbook').hidden = !!list.length; $('wipe').hidden = !list.length;
       $('soonl').innerHTML = days.map((d, i) => { const left = leftDays(d.day);
         return `<li${i ? ' class="ln"' : ''}><p class="sd"><b>${left ? `${left}일 뒤` : '오늘'}</b> ${md(d.day)}</p><h3>${esc(d.who)}, ${esc(d.name)}</h3>${d.last && !i ? `<p>지난번에는 ${esc(d.last.label)}</p>` : ''}
           <p class="sb"><a class="btn primary" href="/solo#${new URLSearchParams({ w: d.who, a: d.aud || 'parents', ...(d.occ ? { o: d.occ, d: d.day } : {}) })}">${i ? '고르기' : '이번 선물 고르기'}</a>${!i && leadDays(left) ? ` <button type="button" class="btn" data-cal="${i}">${leadDays(left) === 14 ? '2주' : '3일'} 전에 알림</button>` : ''}</p></li>`; }).join('');
@@ -70,7 +76,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
 <style is:global>
   .btn { display: inline-block; font: inherit; font-weight: 700; min-height: 48px; padding: 11px 18px; border: 0; border-radius: 12px; background: #d9e3f3; color: var(--ink); text-decoration: none; cursor: pointer; } .btn.primary { background: var(--accent); color: #fff; } .btn:focus-visible, .vh:focus-visible + * { outline: 3px solid var(--ink); outline-offset: 2px; }
   .vh { position: absolute; width: 1px; height: 1px; opacity: 0; } label.btn:has(+ .vh:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-  main h2 { margin-top: 48px; }
+  main h2 { margin-top: 48px; } .exbook { margin: 40px -20px 0; padding: 0 20px 24px; background: #fdf4d9; } .exbook h2 { margin: 12px 0 0; } .exbook .stamp { display: inline-block; margin: -16px 0 0; padding: 6px 18px; border-radius: 10px; background: #f2b632; font-family: var(--display); font-size: 20px; } .exbook ol { list-style: none; margin: 16px 0 0; padding: 0; } .exbook li { display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: center; padding: 8px 0; } .exbook b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; } .exbook p { margin: 4px 0 0; } .exbook .exn { margin-top: 12px; font-weight: 700; } .exbook[hidden] { display: none; }
   .soon { list-style: none; margin: 0; padding: 0; } .soon li { padding: 18px 20px 20px; border-radius: 12px; background: var(--stage); } .soon p { margin: 4px 0 0; } .soon h3 { margin: 2px 0 0; font-family: var(--display); font-weight: 400; font-size: 22px; } .soon .sb { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; } .soon .btn:not(.primary) { background: #fff; }
   .had { list-style: none; margin: 0; padding: 0; } .had li { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); } .had img { width: 64px; height: 64px; object-fit: contain; } .had b { display: block; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.25; } .had small { font-size: 15px; color: var(--slate); } .had button { font: inherit; font-size: 15px; min-height: 46px; padding: 0 6px; border: 0; background: none; color: var(--slate); text-decoration: underline; cursor: pointer; } #hadl h3 { font-size: 17px; margin: 24px 0 4px; }
   .addf { max-width: 420px; } .addf label { display: block; margin: 0 0 16px; font-weight: 700; } .addf input, .addf select { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 10px 14px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 2px solid var(--slate); border-radius: 12px; } .addf .btn { width: 100%; } .keep .row { display: flex; flex-wrap: wrap; gap: 8px; }

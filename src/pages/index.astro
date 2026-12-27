@@ -8,7 +8,8 @@ import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS,
 import DEMOS from '../lib/gift/demo.json';
 import { sumHtml } from '../lib/gift/summary.js';
 import { giftImg, mixPic } from '../lib/gift/icons';
-import { overlaps, firstAnswer } from '../lib/gift/overlap';
+import { overlaps, firstAnswer, familyGifts } from '../lib/gift/overlap';
+import { AIS, family, verdict } from '../lib/gift/family';
 import { genrankEntityUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const loaded = loadAll();
@@ -28,13 +29,13 @@ const FACE = [
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
 /** 첫 화면: 세 사람이 같은 단서를 서로 다른 AI에게 물은 가장 최근 답. 이름은 GenRank.com 기록 그대로다 */
-const ASK = [['큰딸', 'openai/gpt-6-luna'], ['둘째 사위', 'google/gemini-3.5-flash-lite'], ['막내', 'serpapi/naver-ai-mode']] as const;
-const HERO = ['c-warm', 'c-coffee', 'c-damp', 'c-hike'].map((k) => { const c = by(k), a = ASK.map(([, m]) => firstAnswer(loaded, c, m));
-  return { key: k, text: c.text, label: c.label, g: gi(c), img: giftImg(k, true), week: c.to, top: { name: c.brands[0].name, hits: c.brands[0].hits, tries: c.tries, when: measured(c.from, c.to) }, a, tint: a.map((x, i) => (x.name ? a.findIndex((y) => y.name === x.name) : i)) }; });
-/** 세 답이 얼마나 겹쳤는지 한 문장으로 */
-const verdict = (h: (typeof HERO)[number]) => { const n = Math.max(...h.a.map((x) => (x.name ? h.a.filter((y) => y.name === x.name).length : 0))), same = h.a.find((x) => x.name && h.a.filter((y) => y.name === x.name).length === n)!;
-  return n === 3 ? `셋 다 ${same.name} ${h.label}예요` : n === 2 ? `셋 다 ${h.label}, 둘은 이름까지 ${same.name}` : `이름은 달라도 셋 다 ${h.label}예요`; };
-const heroData = HERO.map((h) => ({ ...h, say: verdict(h) }));
+const ASK = [['큰딸', 0], ['둘째 사위', 1], ['막내', 3]] as const;
+const HERO = ['c-warm', 'c-coffee', 'c-damp', 'c-hike'].map((k) => { const c = by(k);
+  return { text: c.text, label: c.label, g: gi(c), img: giftImg(k, true), week: c.to, top: { name: c.brands[0].name, hits: c.brands[0].hits, tries: c.tries, when: measured(c.from, c.to) }, a: AIS.map((x) => firstAnswer(loaded, c, x.at).name) }; });
+const first = ASK.map(([, m]) => HERO[0].a[m]), tint = (a: string[]) => a.map((x, i) => (x ? a.indexOf(x) : i));
+/** 셋이 어떤 AI를 쓰는지에 따라 부모님 선물 24가지가 겹칠 확률의 평균. 열쇠는 AI 차례 셋 */
+const gifts = familyGifts(every), avg = Object.fromEntries(AIS.flatMap((_, a) => AIS.flatMap((_, b) => AIS.map((_, c) => [`${a}${b}${c}`, Math.round(family(gifts, 'parents', [a, b, c]).avg * 100)]))));
+const parentN = gifts.filter((g) => g.aud === 'parents').length;
 const mdOf = (w: string) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`;
 const over = overlaps(every), pc = (p: number) => Math.round(p * 100), least = over.filter((x) => x.p === 0);
 // 예시 방과 같은 결과를 쓴다(실제 나누기 함수의 결과, demo.json)
@@ -52,14 +53,15 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <div class="hin">
       <div class="say">
         <h1>각자 AI에게 물으면<br />선물이 겹쳐요</h1>
-        <p class="lead">예를 들어 셋이 따로 엄마 선물을 물으면 이런 답을 받아요.</p>
+        <p class="lead">셋이 따로 엄마 선물을 물은 실제 답이에요.</p>
         <div class="hch" role="group" aria-label="단서 고르기">{HERO.map((h, i) => <button type="button" class={`tc g${h.g}`} data-i={i} aria-pressed={i ? 'false' : 'true'}>{h.text}</button>)}</div>
       </div>
       <div class="res">
-        <p class="hv" id="hv" aria-live="polite">{heroData[0].say}</p>
-        <ul class="trio" id="trio">{HERO[0].a.map((x, i) => <li class={`t${HERO[0].tint[i]}`}><span class="tw">{ASK[i][0]}</span><i set:html={HERO[0].img} /><b>{x.name || '답 없음'}</b><small>{x.ai}</small></li>)}</ul>
-        <p class="hs" id="hs">{mdOf(HERO[0].week)} 주에 AI가 맨 먼저 답한 이름이에요.</p>
+        <p class="hv" id="hv" aria-live="polite">{verdict(HERO[0].label, first)}</p>
+        <ul class="trio" id="trio">{ASK.map(([who, m], i) => <li class={`t${tint(first)[i]}`}><span class="tw">{who}</span><i set:html={HERO[0].img} /><b>{first[i] || '답 없음'}</b><small hidden></small><select data-p={i} aria-label={`${josa(who, '이', '가')} 쓰는 AI`}>{AIS.map((a, n) => <option value={n} selected={n === m}>{a.name}</option>)}</select></li>)}</ul>
+        <p class="hs" id="hs">{mdOf(HERO[0].week)} 주에 AI가 맨 먼저 답한 이름이에요. AI를 바꿔 보세요.</p>
         <div class="ctas"><button type="button" class="cta" id="split">안 겹치게 나누기</button><a class="cta" id="mk" href="#create" hidden>우리 선물방 만들기</a><a class="cta2" href="/solo">혼자 고르기</a></div>
+        <p class="hf">이렇게 셋이 물으면 부모님 선물 {parentN}가지에서 같은 이름을 볼 확률은 평균 <b id="hp">{avg[ASK.map((x) => x[1]).join('')]}%</b>예요. <a id="hfl" href="/overlap#fam">우리 식구로 계산하기</a></p>
       </div>
     </div>
   </section>
@@ -106,7 +108,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
           <div class="sum" set:html={sumHtml(DEMOS[n].people[0].mates.sum, (k: string) => ({ label: by(k).label, img: giftImg(k) }))} /></details>
         </li>
       </ol>
-      <p class="exgo"><a href={`/r?demo=1&aud=${f.aud}`}>예시 방 직접 눌러 보기</a></p>
+      <p class="exgo"><a href={`/example${n ? `/${f.aud}` : ''}`}>{josa(ps[0].who, '이', '가')} 받은 결과 보기</a> <a href={`/r?demo=1&aud=${f.aud}`}>예시 방 눌러 보기</a></p>
     </div>; })}
   </section>
 
@@ -147,29 +149,44 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   </details>
   <p><a href="/c">품목별 AI 추천 브랜드 보기</a></p>
 
-  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY, heroData }}>
-    // 첫 화면: 단서를 누르면 세 사람이 받은 답을, 나누기를 누르면 단서를 하나씩 나눠 맡은 결과를 보여 준다
-    const $ = (id) => document.getElementById(id), md = (w) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`;
+  <script type="application/json" id="herodata" set:html={JSON.stringify({ hero: HERO, avg }).replace(/</g, '\\u003c')} />
+  <script>
+    // 첫 화면: 단서나 AI를 바꾸면 세 사람이 받은 답을, 나누기를 누르면 단서를 하나씩 나눠 맡은 결과를 보여 준다
+    import { AIS, verdict } from '../lib/gift/family';
+    interface Hero { text: string; label: string; img: string; week: string; a: string[]; top: { name: string; hits: number; tries: number; when: string } }
+    const $ = (id: string) => document.getElementById(id)!, md = (w: string) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`;
+    const { hero, avg } = JSON.parse($('herodata').textContent!) as { hero: Hero[]; avg: Record<string, number> };
+    const sels = [...document.querySelectorAll<HTMLSelectElement>('#trio select')], chips = [...document.querySelectorAll<HTMLElement>('.hch .tc')];
     let at = 0;
-    const draw = (split) => {
+    const draw = (split: boolean) => {
+      const ai = sels.map((x) => Number(x.value)), names = ai.map((m) => hero[at].a[m]);
       $('hero').dataset.split = split ? '1' : '0';
       [...$('trio').children].forEach((li, i) => {
-        const h = heroData[(at + (split ? i : 0)) % heroData.length];
-        li.className = `t${split ? i : h.tint[i]}`;
-        li.querySelector('i').innerHTML = h.img;
-        li.querySelector('b').textContent = split ? h.label : h.a[i].name || '답 없음';
-        li.querySelector('small').textContent = split ? h.top.name : h.a[i].ai;
+        const h = hero[(at + (split ? i : 0)) % hero.length], small = li.querySelector('small')!;
+        li.className = `t${split ? i : names[i] ? names.indexOf(names[i]) : i}`;
+        li.querySelector('i')!.innerHTML = h.img;
+        li.querySelector('b')!.textContent = split ? h.label : names[i] || '답 없음';
+        small.textContent = h.top.name;
+        small.hidden = !split;
+        sels[i].hidden = split;
       });
-      $('hv').textContent = split ? '단서를 하나씩 맡으니 셋 다 달라요' : heroData[at].say;
-      $('hs').textContent = split ? `작은 글씨는 AI 답 1위예요. ${heroData[at].label}는 ${heroData[at].top.tries}번 중 ${heroData[at].top.hits}번 나왔어요(${heroData[at].top.when}).` : `${md(heroData[at].week)} 주에 AI가 맨 먼저 답한 이름이에요.`;
+      const h = hero[at];
+      $('hv').textContent = split ? '단서를 하나씩 맡으니 셋 다 달라요' : verdict(h.label, names);
+      $('hs').textContent = split ? `작은 글씨는 AI 답 1위예요. ${h.label}는 ${h.top.tries}번 중 ${h.top.hits}번 나왔어요(${h.top.when}).` : `${md(h.week)} 주에 AI가 맨 먼저 답한 이름이에요. AI를 바꿔 보세요.`;
+      $('hp').textContent = `${avg[ai.join('')]}%`;
+      $('hfl').setAttribute('href', `/overlap#p=${ai.map((m) => AIS[m].id).join(',')}`);
       $('split').hidden = split; $('mk').hidden = !split;
     };
-    document.querySelectorAll('.hch .tc').forEach((b) => b.addEventListener('click', () => {
-      at = Number(b.dataset.i);
-      document.querySelectorAll('.hch .tc').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    chips.forEach((b, n) => b.addEventListener('click', () => {
+      at = n;
+      chips.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       draw(false);
     }));
+    sels.forEach((x) => x.addEventListener('change', () => draw(false)));
     $('split').addEventListener('click', () => { draw(true); $('mk').focus({ preventScroll: true }); });
+    addEventListener('pageshow', () => draw(false)); // 뒤로 왔을 때 브라우저가 되살린 AI에 맞춘다
+  </script>
+  <script define:vars={{ SUPABASE_URL, SUPABASE_KEY }}>
     document.querySelectorAll('.face').forEach((b) => b.addEventListener('click', () => {
       document.querySelectorAll('.face').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       document.querySelectorAll('.exb').forEach((e) => { e.hidden = e.dataset.ex !== b.dataset.face; });
@@ -301,4 +318,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   }
   .fb { height: 6px !important; } .wa, .mixfold { margin: 0; border-top: 1px solid var(--rule); } .wa > summary, .mixfold > summary { min-height: 56px; padding: 8px 0; background: none; border-radius: 0; font-size: 22px; } .mixfold { border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
   @media (max-width: 360px) { .patch .wk { white-space: normal; display: block; } .trio li { padding-inline: 11px; } .trio b { font-size: 17px !important; } }
+  .trio select { font: inherit; font-size: 15px; letter-spacing: -0.03em; font-weight: 700; width: calc(100% + 10px); min-height: 44px; margin: 8px -5px 0; padding: 6px 20px 6px 7px; border: 0; border-radius: 12px; appearance: none; color: var(--ink); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 5px center; text-overflow: ellipsis; } .trio select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } .trio select[hidden], .trio small[hidden] { display: none; }
+  @media (max-width: 360px) { .trio select { padding: 6px 4px; background-image: none; text-align: center; } }
+  .hf { margin: 14px 0 0; font-size: 15px; } .hf b { font-family: var(--display); font-weight: 400; font-size: 22px; } .hf a { color: inherit; font-weight: 700; }
 </style>

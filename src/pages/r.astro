@@ -8,13 +8,15 @@ import { COMMON, pickList, buildClues, buildVariants, OCCASIONS, SEASON, clarity
 import { TOUCH, SPARE_CARD } from '../lib/gift/touch';
 import { buildMade } from '../lib/gift/made-ai';
 import { giftImg } from '../lib/gift/icons';
+import { overlaps } from '../lib/gift/overlap';
 import DEMOS from '../lib/gift/demo.json';
 import { SUPABASE_URL, SUPABASE_KEY, SITE_NAME, SITE_URL } from '../site.config';
 
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: '선물방', inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 // 위쪽 목록에 이미 나온 이름은 덜 흔한 답에서 뺀다
 const fresh = (c: ClueView) => c.rare.filter((b) => !c.brands.some((x) => x.slug === b.slug));
-const clues = buildClues(loadAll()).map((c) => ({ ...c, ...TOUCH[c.key], clear: clarity(c), ai: clueScore(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, shop: shopWord(c), duel: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, rare: undefined, rareHtml: undefined })) ?? null, split: splitLine(c), solo: soloAsk(c, pickList(c).map((b) => b.name)), perAi: undefined, picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.key) }));
+const trio = new Map(overlaps(buildClues(loadAll())).map((x) => [x.c.key, { name: x.name, p: Math.round(x.p * 100) }]));
+const clues = buildClues(loadAll()).map((c) => ({ ...c, trio: trio.get(c.key), ...TOUCH[c.key], clear: clarity(c), ai: clueScore(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, shop: shopWord(c), duel: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, rare: undefined, rareHtml: undefined })) ?? null, split: splitLine(c), solo: soloAsk(c, pickList(c).map((b) => b.name)), perAi: undefined, picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.key) }));
 const variants = buildVariants(loadAll()).map((c) => ({ ...c, ...TOUCH[`${c.key}:${c.tag}`], clear: clarity(c), ai: clueScore(c), nt: ties(c).length, lead: topLine(c), now: c.duel.recent, duel: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, rare: undefined, rareHtml: undefined })) ?? null, split: splitLine(c), solo: soloAsk(c, pickList(c).map((b) => b.name)), perAi: undefined, picks: pickList(c).map((b) => b.name), rare: fresh(c), img: giftImg(c.tag === 'party' ? 'v-spark' : c.key) }));
 const period = weekRange(clues[0].from, clues[0].to);
 const legacy = Object.fromEntries([...GIFTS.map((g) => [g.key, g.label]), ['c-garbage', '음식물처리기']]); // 예전(품목 고르기) 방에서 쓰던 이름
@@ -28,7 +30,7 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
   { label: '50만원 이상', lo: 500000, hi: null },
 ];
 ---
-<Base title="선물방" period={period} description="함께 준비하는 사람끼리 선물이 겹치지 않게 나누는 방이에요." jsonLd={jsonLd} ogImage="/og/pickbox.png" noindex>
+<Base title="선물방, 서로 안 겹치게 나누기" period={period} description="함께 준비하는 사람끼리 선물이 겹치지 않게 나누는 방이에요." jsonLd={jsonLd} ogImage="/og/room.png" noindex>
   <div id="loading" class="muted" role="status">방을 여는 중…</div>
 
   <section id="gone" hidden>

@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import { loadAll } from '../lib/genrank/load';
 import { measured, weekRange } from '../lib/genrank/period';
 import { buildClues, AUDS, audOf, gi } from '../lib/gift/clues';
-import { overlaps } from '../lib/gift/overlap';
+import { familyGifts, overlaps } from '../lib/gift/overlap';
+import { AIS, family } from '../lib/gift/family';
 import { giftImg } from '../lib/gift/icons';
 import { genrankEntityUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_URL } from '../site.config';
@@ -11,6 +12,9 @@ const clues = buildClues(loadAll()), list = overlaps(clues), pc = (p: number) =>
 const half = list.filter((x) => x.p >= 0.5).length, none = list.filter((x) => pc(x.p) <= 5).length, top = list[0];
 const rank = (x: (typeof list)[number]) => { const n = pc(x.p); return `${list.filter((y) => pc(y.p) === n).length > 1 ? '공동 ' : ''}${list.filter((y) => pc(y.p) > n).length + 1}위`; };
 const usual = measured(clues[0].from, clues[0].to), odd = list.filter((x) => measured(x.c.from, x.c.to) !== usual).length;
+const gifts = familyGifts(clues), START = [0, 1, 3], WHO = ['나', '둘째 사람', '셋째 사람', '넷째 사람', '다섯째 사람'];
+const fam = family(gifts, 'parents', START), samey = family(gifts, 'parents', [1, 1, 1]).avg, parentN = fam.list.length;
+const tileOf = Object.fromEntries(clues.map((c) => [c.key, giftImg(c.key)]));
 const title = `AI에게 물으면 겹치기 쉬운 선물 ${list.length}가지`;
 const description = `세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률이에요. ${list.slice(0, 3).map((x) => `${x.c.label} ${pc(x.p)}%`).join(', ')} 순이에요.`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: title, url: new URL('/overlap', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
@@ -18,7 +22,25 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
 ---
 <Base title={title} description={description} period={weekRange(clues[0].from, clues[0].to)} jsonLd={jsonLd} ogImage="/og/overlap.png">
   <h1>AI에게 물으면<br />겹치기 쉬운 선물</h1>
-  <p class="lead">세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 확률이에요. {list.length}가지 가운데 {half}가지는 절반이 넘고, {none}가지는 5% 이하예요.</p>
+  <section class="fam" id="fam" aria-labelledby="famh">
+    <h2 id="famh">우리 식구는 얼마나 겹칠까요?</h2>
+    <p>각자 쓰는 AI를 골라 보세요.</p>
+    <form id="famf">
+      <p class="frow"><label for="fa">누구 선물</label> <select id="fa">{AUDS.map((a) => <option value={a.key}>{a.name}</option>)}</select></p>
+      {WHO.map((w, i) => <p class="frow" data-row={i} hidden={i > 2}><label for={`f${i}`}>{w}</label> <select id={`f${i}`}>{AIS.map((a, n) => <option value={n} selected={n === (START[i] ?? 0)}>{a.name}</option>)}</select></p>)}
+      <p class="fbtn"><button type="button" id="fadd">한 명 더</button> <button type="button" id="fdel">한 명 빼기</button></p>
+    </form>
+    <div class="fres" aria-live="polite">
+      <p class="fbig"><b id="fpc">{pc(fam.avg)}%</b><span id="fsay">셋이 같은 이름을 볼 확률이에요. 부모님 선물 {parentN}가지의 평균이에요.</span></p>
+      <ul class="ftop" id="ftop">{fam.list.slice(0, 3).map((x) => <li><i set:html={tileOf[x.key]} /><b>{x.label}</b><span>{pc(x.p)}%</span><small>{x.name}</small></li>)}</ul>
+      <p id="fnone">{fam.none.length}가지는 셋이 함께 본 이름이 없어요.</p>
+    </div>
+    <p class="fgo"><a id="fmk" href="/#create">안 겹치게 나누기</a> <button type="button" id="fsend">이 결과 보내기</button></p>
+    <p class="small" id="fmsg" role="status"></p>
+    <p class="fnote">셋 다 Gemini에게 물으면 부모님 선물은 평균 {pc(samey)}% 겹쳐요. ChatGPT, Gemini, 네이버 AI탭으로 나뉘면 {pc(fam.avg)}%로 내려가요.</p>
+  </section>
+  <h2 class="oh">선물마다 겹칠 확률</h2>
+  <p class="lead">세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 확률이에요. {list.length}가지 가운데 {half}가지는 절반이 넘고, {none}가지는 5% 이하예요. 확률이 높은 선물은 나눠 맡고, 낮은 선물은 이름을 여러 개 견줘 보세요.</p>
   <div class="ofil" role="group" aria-label="받는 분"><button type="button" data-a="" aria-pressed="true">모두</button>{AUDS.map((a) => <button type="button" data-a={a.key} aria-pressed="false">{a.name}</button>)}</div>
   <p class="onote">이름은 가장 잘 겹치는 답이에요. {odd ? `날짜가 없는 선물은 ${usual}이에요.` : `모두 ${usual}이에요.`}</p>
   <noscript><style>.olist li.rest { display: grid !important; } .omore { display: none !important; }</style></noscript>
@@ -34,8 +56,61 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
   <section class="how"><h2>이렇게 계산했어요</h2>
     <p>GenRank.com은 같은 질문을 AI 6곳에 매주 한 번씩 물어요. 선물마다 최근 4주의 답 24개를 썼어요.</p>
     <p>AI 6곳에서 3곳을 고르는 방법은 20가지예요. 방법마다 세 답에 같은 이름이 모두 들 확률을 곱해서 구하고, 20개를 평균 냈어요. 예를 들어 {top.c.label}는 AI마다 네 번 가운데 {top.name}가 나온 비율을 곱해요.</p>
+    <p>우리 식구 계산은 고른 AI마다 그 이름이 나온 비율을 곱해요. 둘이 같은 AI를 쓰면 서로 따로 물은 것으로 보고 두 번 곱해요. 네 번씩 물은 기록으로 어림한 값이라, 실제로 물으면 다를 수 있어요.</p>
     <p>선물마다 가장 잘 겹치는 이름 하나만 셌어요. 이름이 답의 몇 번째에 있었는지는 따지지 않아요. 같은 회사라도 제품 이름이 다르면 다른 이름으로 셌어요.</p>
   </section>
+  <script type="application/json" id="famdata" set:html={JSON.stringify({ gifts, img: tileOf }).replace(/</g, '\\u003c')} />
+  <script>
+    // 식구 수와 AI를 바꾸면 이 자리에서 다시 계산한다. 고른 것은 주소의 # 뒤에만 남는다
+    import { AIS, COUNT, family, type FamilyGift } from '../lib/gift/family';
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+    const { gifts, img } = JSON.parse($('famdata').textContent!) as { gifts: FamilyGift[]; img: Record<string, string> };
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-row]')], sel = (i: number) => $<HTMLSelectElement>(`f${i}`), aud = $<HTMLSelectElement>('fa');
+    let n = 3, say = '';
+    const pc = (p: number) => Math.round(p * 100), el = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text });
+    const draw = (keep = true) => {
+      const picks = rows.slice(0, n).map((_, i) => Number(sel(i).value)), r = family(gifts, aud.value, picks), who = aud.selectedOptions[0].textContent!.replace(/(께|에게)$/, '');
+      rows.forEach((x, i) => { x.hidden = i >= n; });
+      $<HTMLButtonElement>('fadd').disabled = n === rows.length;
+      $<HTMLButtonElement>('fdel').disabled = n === 2;
+      $('fpc').textContent = `${pc(r.avg)}%`;
+      $('fsay').textContent = `${COUNT[n]}이 같은 이름을 볼 확률이에요. ${who} 선물 ${r.list.length}가지의 평균이에요.`;
+      $('ftop').replaceChildren(...r.list.slice(0, 3).filter((x) => x.p > 0).map((x) => {
+        const li = document.createElement('li'), i = document.createElement('i');
+        i.innerHTML = img[x.key];
+        li.append(i, el('b', x.label), el('span', `${pc(x.p)}%`), el('small', x.name));
+        return li;
+      }));
+      $('fnone').textContent = r.none.length ? `${r.none.length}가지는 ${COUNT[n]}이 함께 본 이름이 없어요.` : `선물 ${r.list.length}가지 모두 함께 본 이름이 있어요.`;
+      say = `우리 ${COUNT[n]}이 각자 AI에게 물으면 ${who} 선물이 겹칠 확률은 평균 ${pc(r.avg)}%래요.${r.list[0].p > 0 ? ` 가장 잘 겹치는 건 ${r.list[0].label}(${pc(r.list[0].p)}%).` : ''}`;
+      $('fmsg').textContent = '';
+      if (keep) history.replaceState(null, '', `#p=${picks.map((m) => AIS[m].id).join(',')}&a=${aud.value}`);
+    };
+    const read = () => {
+      const h = new URLSearchParams(location.hash.slice(1)), ids = (h.get('p') ?? '').split(',').map((x) => AIS.findIndex((a) => a.id === x)).filter((i) => i >= 0).slice(0, rows.length);
+      if (ids.length > 1) { n = ids.length; ids.forEach((m, i) => { sel(i).value = String(m); }); }
+      if ([...aud.options].some((o) => o.value === h.get('a'))) aud.value = h.get('a')!;
+      draw(false);
+      if (ids.length > 1) $('fam').scrollIntoView();
+    };
+    $('famf').addEventListener('change', () => draw());
+    $('famf').addEventListener('submit', (e) => e.preventDefault());
+    $('fadd').addEventListener('click', () => { n++; draw(); sel(n - 1).focus(); });
+    $('fdel').addEventListener('click', () => { n--; draw(); });
+    $('fsend').addEventListener('click', async () => {
+      draw();
+      const url = location.href;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'pickbox', text: say, url }); return; }
+        await navigator.clipboard.writeText(`${say}\n${url}`);
+        $('fmsg').textContent = '복사했어요. 대화창에 붙여 넣어 보내세요.';
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') $('fmsg').textContent = '복사하지 못했어요. 주소창의 주소를 복사해 보내 주세요.';
+      }
+    });
+    addEventListener('hashchange', read);
+    read();
+  </script>
   <script is:inline>
     // 처음에는 열 개만 보여 주고, 받는 분을 골라도 같은 규칙으로 접는다
     (() => {
@@ -67,4 +142,12 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
   .omore { font: inherit; font-weight: 700; display: block; width: 100%; min-height: 52px; margin: 16px 0 0; border: 0; border-radius: 12px; background: #d9e3f3; color: var(--ink); cursor: pointer; } .omore[hidden] { display: none; } .omore:focus-visible, .ofil button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   @media (max-width: 480px) { .ofil { flex-wrap: nowrap; overflow-x: auto; margin: 16px -20px 0; padding: 3px 20px; scrollbar-width: none; } .ofil button { flex: none; padding: 8px 14px; } .olist li:not(.big) { grid-template-columns: 48px minmax(0, 1fr) 58px; } .olist li:not(.big) i { width: 48px; height: 48px; } .olist li.big { grid-template-columns: 84px minmax(0, 1fr) 68px; gap: 10px; margin: 0 -20px; padding: 10px 20px; } .olist li.big i { width: 84px; height: 84px; } .olist li.big h2 { font-size: 22px; } .olist li.big > b { font-size: 28px; } .ogo a { margin-top: 12px; } }
   @media (max-width: 360px) { .ork { display: block; } }
+  .fam { margin: 20px 0 0; scroll-margin-top: 12px; } .fam h2 { margin: 0 0 6px; } .fam > p { margin: 0 0 14px; } .oh { margin-top: 56px; }
+  .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 6px; padding: 0 0 0 16px; border-radius: 12px; background: var(--mist); } .frow[hidden] { display: none; } .frow label { font-weight: 700; white-space: nowrap; } @media (max-width: 360px) { .fam .frow { padding-left: 12px; } .fam .frow select { width: 170px; padding: 8px 26px 8px 10px; background-position: right 8px center; } .fam .fbig b { font-size: 48px; } }
+  .frow select { font: inherit; font-weight: 700; width: 190px; min-height: 48px; padding: 8px 34px 8px 14px; border: 0; border-radius: 12px; appearance: none; color: var(--ink); background: #d9e3f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  .fbtn { display: flex; gap: 8px; margin: 8px 0 14px; } .fbtn button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 16px; border: 0; border-radius: 12px; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .fbtn button:disabled { color: var(--slate); text-decoration: none; cursor: default; }
+  .fres { background: var(--ink); color: #fff; } .fbig { display: flex; align-items: center; gap: 16px; margin: 0; padding: 16px 20px; } .fbig b { font-family: var(--display); font-weight: 400; font-size: 56px; line-height: 1; white-space: nowrap; } .fbig span { font-size: 15px; line-height: 1.45; }
+  .ftop { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; } .ftop li { display: flex; flex-direction: column; min-width: 0; padding: 14px; background: #2f4da0; outline: 1.5px dashed currentColor; outline-offset: -6px; } .ftop li:nth-child(2) { background: #26796a; } .ftop li:nth-child(3) { background: #f2b632; color: var(--ink); } .ftop i { width: 72px; height: 72px; margin: 0 auto 6px; } .ftop b { line-height: 1.3; } .ftop span { font-family: var(--display); font-size: 22px; } .ftop small { font-size: 15px; line-height: 1.35; } #fnone { margin: 0; padding: 12px 20px; font-size: 15px; }
+  .fgo { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 !important; } .fgo > * { flex: 1 1 150px; font: inherit; font-weight: 700; min-height: 54px; padding: 14px; border: 0; border-radius: 12px; text-align: center; text-decoration: none; cursor: pointer; } .fgo a { background: var(--accent); color: #fff; } .fgo button { background: #d9e3f3; color: var(--ink); } .fnote { font-size: 15px; } .fam :is(select, button, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 720px) { .fres { margin: 0 -20px; } } @media (min-width: 721px) { #famf { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .fbtn { grid-column: 1 / -1; } .ftop i { width: 96px; height: 96px; } }
 </style>

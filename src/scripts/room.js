@@ -816,9 +816,11 @@ const getMates = () =>
 function scene(mates, spare) {
   const wrap = '<img src="/gifts/gift.webp" width="320" height="320" alt="" />',
     heap = mates.length > 3 ? spare + 1 : 2, // 셋 이하면 몇 개가 겹쳤는지 밝히지 않는다
-    nb = mates.filter((m) => m.bought).length;
+    nb = mates.filter((m) => m.bought).length,
+    trio = byKey[me.pick]?.trio;
   return `<section class="scene" aria-label="이 방의 선물 나누기 결과">${spare ? `<div class="was"><div class="heap" aria-hidden="true">${wrap.repeat(heap)}</div><p>각자 처음 고른 대로 샀다면<br /><b>${mates.length > 3 ? `선물 ${spare}개가` : '선물이'} 겹쳤을 거예요</b></p></div>` : ''}
     <p class="now">나눈 뒤 겹친 선물 0개</p>
+    ${trio?.p >= 10 ? `<p class="small">세 사람이 서로 다른 AI에게 ${esc(josa(byKey[me.pick].label, '을', '를'))} 물으면 모두 ${esc(josa(trio.name, '이라는', '라는'))} 답을 볼 확률이 ${trio.p}%예요.</p>` : ''}
     <ul class="mates">${mates
       .map((m, i) => {
         const mine = m.nickname === me.nickname;
