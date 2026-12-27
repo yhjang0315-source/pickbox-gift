@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadAll } from '../lib/genrank/load';
+import { measured, weekRange } from '../lib/genrank/period';
+import { buildClues, AUDS, audOf } from '../lib/gift/clues';
+import { overlaps } from '../lib/gift/overlap';
+import { giftImg } from '../lib/gift/icons';
+import { genrankEntityUrl } from '../lib/genrank/links';
+import { SITE_NAME, SITE_URL } from '../site.config';
+const clues = buildClues(loadAll()), list = overlaps(clues), pc = (p: number) => Math.round(p * 100);
+const half = list.filter((x) => x.p >= 0.5).length, none = list.filter((x) => pc(x.p) <= 5).length, top = list[0];
+const title = `AI에게 물으면 겹치기 쉬운 선물 ${list.length}가지`;
+const description = `세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률이에요. ${list.slice(0, 3).map((x) => `${x.c.label} ${pc(x.p)}%`).join(', ')} 순이에요.`;
+const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: title, url: new URL('/overlap', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
+  itemListElement: list.slice(0, 10).map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: `${x.c.label} ${pc(x.p)}%` })) };
+---
+<Base title={title} description={description} period={weekRange(clues[0].from, clues[0].to)} jsonLd={jsonLd} ogImage="/og/overlap.png">
+  <h1>AI에게 물으면<br />겹치기 쉬운 선물</h1>
+  <p class="lead">세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 확률이에요. {list.length}가지 가운데 {half}가지는 절반이 넘고, {none}가지는 5% 이하예요.</p>
+  <div class="ofil" role="group" aria-label="받는 분"><button type="button" data-a="" aria-pressed="true">모두</button>{AUDS.map((a) => <button type="button" data-a={a.key} aria-pressed="false">{a.name}</button>)}</div>
+  <ol class="olist">{list.map((x) => <li data-aud={audOf(x.c.key)}>
+    <i set:html={giftImg(x.c.key)} />
+    <div><h2><a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a></h2>
+      <p>{x.name && x.p > 0 ? <>가장 잘 겹치는 이름 <a href={genrankEntityUrl(x.slug)}>{x.name}</a></> : '세 AI가 함께 답한 이름이 없어요'} <span class="wk">{measured(x.c.from, x.c.to)}</span></p>
+      <span class="obar" aria-hidden="true"><span style={`width:${pc(x.p)}%`} /></span></div>
+    <b>{x.p > 0 && pc(x.p) === 0 ? '1% 미만' : `${pc(x.p)}%`}</b>
+  </li>)}</ol>
+  <p class="ogo"><a href="/#create">안 겹치게 나누는 방 만들기</a></p>
+  <section class="how"><h2>이렇게 계산했어요</h2>
+    <p>GenRank.com은 같은 질문을 AI 6곳에 매주 한 번씩 물어요. 선물마다 최근 4주의 답 24개를 썼어요.</p>
+    <p>AI 6곳에서 3곳을 고르는 방법은 20가지예요. 방법마다 세 답에 같은 이름이 모두 들 확률을 곱해서 구하고, 20개를 평균 냈어요. 예를 들어 {top.c.label}는 AI마다 네 번 가운데 {top.name}가 나온 비율을 곱해요.</p>
+    <p>선물마다 가장 잘 겹치는 이름 하나만 셌어요. 이름이 답의 몇 번째에 있었는지는 따지지 않아요. 같은 회사라도 제품 이름이 다르면 다른 이름으로 셌어요.</p>
+  </section>
+  <script is:inline>
+    document.querySelectorAll('.ofil button').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.ofil button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll('.olist li').forEach((l) => { l.hidden = !!b.dataset.a && l.dataset.aud !== b.dataset.a; });
+    }));
+  </script>
+</Base>
+<style is:global>
+  .wk { white-space: nowrap; color: var(--slate); font-size: 15px; }
+  .ofil { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 8px; } .ofil button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--mist); color: var(--ink); cursor: pointer; } .ofil button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .olist { list-style: none; margin: 0; padding: 0; } .olist li { display: grid; grid-template-columns: 76px 1fr 72px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); } .olist li[hidden] { display: none; }
+  .olist i { width: 76px; height: 76px; } .olist h2 { margin: 0; font-size: 22px; } .olist h2 a { color: var(--ink); } .olist p { margin: 2px 0 8px; font-size: 16px; } .olist li > b { font-family: var(--display); font-weight: 400; font-size: 28px; text-align: right; line-height: 1.1; word-break: keep-all; }
+  .obar { display: block; height: 10px; border-radius: 5px; background: var(--mist); overflow: hidden; } .obar span { display: block; height: 100%; border-radius: 5px; background: var(--hong); }
+  .ogo a { display: inline-block; margin-top: 28px; padding: 16px 24px; border-radius: 12px; background: var(--accent); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; } .how { max-width: 38em; }
+  @media (max-width: 480px) { .olist li { grid-template-columns: 60px 1fr 58px; gap: 12px; } .olist i { width: 60px; height: 60px; } .olist li > b { font-size: 24px; } .ogo a { display: block; text-align: center; } }
+</style>

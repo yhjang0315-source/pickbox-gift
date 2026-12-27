@@ -6,6 +6,15 @@
 - 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr) API. 브랜드·품목마다 GenRank.com 원래 페이지로 링크합니다.
 - 2027 GenRank.com 개발 공모전 출품작.
 
+## 데이터에서 찾은 것: 각자 AI에게 물으면 선물이 겹칩니다
+
+GenRank.com은 같은 질문을 AI 6곳에 매주 묻습니다. 그 답으로 **세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률**을 선물마다 계산했습니다.
+
+- 온수매트는 AI 6곳이 4주 동안 24번 모두 경동나비엔을 답해 100%입니다. 막걸리(복순도가)도 100%입니다(12월 6일~12월 27일 측정).
+- 미니 크로스백과 공부용 스탠드는 0%입니다. 세 AI가 함께 답한 이름이 없습니다.
+- 첫 화면에서 단서를 누르면 세 사람이 받은 실제 답을 보고, 바로 안 겹치게 나눠 볼 수 있습니다. 전체 순위는 `/overlap`에 있습니다.
+- 계산: AI 6곳에서 3곳을 고르는 20가지마다 이름이 나온 비율 셋을 곱해 평균 냅니다. 식은 `src/lib/gift/overlap.ts`, 시험은 `tests/gift/overlap.test.ts`에 있습니다.
+
 ## 다섯 줄 요약
 
 - Astro로 만든 정적 사이트이고, 선물방만 Supabase 함수를 부릅니다.
@@ -100,7 +109,8 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 | 찾는 것 | 있는 곳 |
 |---|---|
 | **화면** | `src/pages/` |
-| 홈(방 만들기) | `src/pages/index.astro` |
+| 홈(겹치는 답 보기, 방 만들기) | `src/pages/index.astro` |
+| 겹치기 쉬운 선물 순위 | `src/pages/overlap.astro`, `src/lib/gift/overlap.ts` |
 | 선물방(고르기, 나누기, 결과) | `src/pages/r.astro`(틀), `src/scripts/room.js`(움직임), `src/scripts/room-image.js`(결과 그림), `src/styles/room.css` |
 | 혼자 고르기 | `src/pages/solo.astro`, `src/scripts/solo.ts` |
 | 품목, 브랜드, 질문 페이지 | `src/pages/c/` |

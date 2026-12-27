@@ -24,6 +24,7 @@ export const GET: APIRoute = () => {
     ...cats.map((c) => `- [${c.name}](${new URL(`/c/${c.key}`, SITE_URL).href}): ${agreementLabel(c.agreement)}. 모든 AI가 꼽은 브랜드: ${c.brands.filter((b) => b.bucket === 'all').map((b) => b.name).join(', ') || '없음'}`),
     '',
     '## 안내',
+    `- [AI에게 물으면 겹치기 쉬운 선물](${new URL('/overlap', SITE_URL).href}): 세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률`,
     `- [판정 방법](${new URL('/about', SITE_URL).href})`,
   ];
   return new Response(lines.join('\n') + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

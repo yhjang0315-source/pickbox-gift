@@ -13,6 +13,11 @@ describe('built site', () => {
   it('index has 출처 link to GenRank home', () => {
     expect(html('index.html')).toMatch(/<a[^>]+href="https:\/\/www\.genrank\.com\/ko-kr"[^>]*>출처: GenRank\.com<\/a>/);
   });
+  it('첫 화면의 HTML에 AI가 답한 이름과 겹칠 확률, 측정한 날이 들어 있다', () => {
+    const h = html('index.html');
+    expect(h).toContain('id="trio"'); expect(h).toMatch(/class="fbar"[\s\S]*?\d+%/); expect(h).toMatch(/\d+월 \d+일~\d+월 \d+일 측정/);
+    expect(html('overlap/index.html').match(/<li data-aud=/g)!.length).toBeGreaterThan(60); expect(existsSync('dist/og/overlap.png')).toBe(true);
+  });
   it('운영 배포는 서버 주소를 여는 표시를 단다', () => {
     expect(JSON.parse(readFileSync('vercel.json', 'utf8')).buildCommand).toBe('PUBLIC_PICKBOX_LIVE=1 npm run build');
   });
