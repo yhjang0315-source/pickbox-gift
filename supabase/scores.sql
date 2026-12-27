@@ -46,23 +46,23 @@ update public.gifts set ai = 5 where key = 'f-pen';
 update public.gifts set ai = 10 where key = 'f-read';
 update public.gifts set ai = 11 where key = 'f-ring';
 update public.gifts set ai = 11 where key = 'f-scarf';
-update public.gifts set ai = 13 where key = 'f-tumbler';
+update public.gifts set ai = 14 where key = 'f-tumbler';
 update public.gifts set ai = -5 where key = 'k-cuddle';
 update public.gifts set ai = 12 where key = 'k-clothes';
-update public.gifts set ai = 11 where key = 'k-wear';
+update public.gifts set ai = 12 where key = 'k-wear';
 update public.gifts set ai = 6 where key = 'k-lotion';
-update public.gifts set ai = 5 where key = 'k-block';
+update public.gifts set ai = 6 where key = 'k-block';
 update public.gifts set ai = 9 where key = 'k-sound';
 update public.gifts set ai = 4 where key = 'k-ride';
-update public.gifts set ai = 10 where key = 'k-all';
+update public.gifts set ai = 9 where key = 'k-all';
 update public.gifts set ai = -4 where key = 'k-doll';
-update public.gifts set ai = 11 where key = 'k-magnet';
-update public.gifts set ai = 7 where key = 'k-first';
+update public.gifts set ai = 12 where key = 'k-magnet';
+update public.gifts set ai = 6 where key = 'k-first';
 update public.gifts set ai = 10 where key = 'k-figure';
-update public.gifts set ai = 12 where key = 'k-board';
+update public.gifts set ai = 11 where key = 'k-board';
 update public.gifts set ai = 10 where key = 'k-game';
 update public.gifts set ai = 13 where key = 'k-style';
-update public.gifts set ai = -4 where key = 'k-lamp';
+update public.gifts set ai = -3 where key = 'k-lamp';
 update public.gift_variants set ai = -4 where key = 'c-makgeolli' and tag = 'holiday';
 update public.gift_variants set ai = -3 where key = 'c-wine' and tag = 'party';
 delete from public.gift_low;
@@ -81,6 +81,6 @@ insert into public.gift_low(key, under, ai) values
   ('f-candle', 50000, 8),
   ('f-music', 200000, -7),
   ('f-ring', 200000, 8),
-  ('f-scarf', 200000, 8),
+  ('f-scarf', 200000, 9),
   ('k-cuddle', 50000, -6),
-  ('k-block', 100000, -4);
+  ('k-block', 100000, 4);
