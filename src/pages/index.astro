@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import WhoChips from '../components/gift/WhoChips.astro';
 import When from '../components/gift/When.astro';
 import { loadAll } from '../lib/genrank/load';
-import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS, audOf } from '../lib/gift/clues';
+import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS, audOf, OCCASIONS } from '../lib/gift/clues';
 import DEMOS from '../lib/gift/demo.json';
 import { sumHtml } from '../lib/gift/summary.js';
 import { giftImg, mixPic } from '../lib/gift/icons';
@@ -64,6 +64,8 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     </div>
   </section>
 
+  <section class="again" id="again" hidden aria-labelledby="agh"><h2 id="agh"></h2><p id="agp"></p><p class="ab"><a id="ago" href="/solo">이번 선물 고르기</a> <a href="/book">수첩 보기</a></p></section>
+
   <form id="create" class="create">
     <h2>선물방 만들기</h2>
     <p class="muted">같이 준비하는 사람을 초대하면, 각자 단서를 몰래 고르고 서로 다른 선물을 하나씩 맡아요. 무료이고 가입하지 않아도 돼요.</p>
@@ -88,6 +90,10 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     {least.length > 0 && <p>{least.slice(0, 3).map((x) => x.c.label).join(', ')}{josa(least.slice(0, 3).at(-1)!.c.label, '은', '는').slice(least.slice(0, 3).at(-1)!.c.label.length)} 0%예요. 세 AI가 함께 답한 이름이 하나도 없었어요.</p>}
     <p class="exgo"><a href="/overlap">선물 {over.length}가지 모두 보기</a></p>
   </section>
+
+  <section class="bk"><h2>드린 선물은 수첩에 남아요</h2>
+    <p>누구에게 무엇을 드렸는지 적어 두면, 다음 명절에는 그 선물을 빼고 골라 줘요. 다가오는 날은 2주 전에 달력으로 알려 줘요. 적은 것은 내 기기에만 있어요.</p>
+    <p class="exgo"><a href="/book">선물 수첩 열기</a></p></section>
 
   <section class="ex" aria-labelledby="exh">
     <p class="stamp">예시</p>
@@ -214,6 +220,19 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       }
     });
   </script>
+  <script type="application/json" id="occdata" set:html={JSON.stringify(OCCASIONS.map(({ key, name, aud, who, md, dates }) => ({ key, name, aud, who, md, dates })))} />
+  <script>
+    // 수첩에 적은 것이 있으면 다가오는 날과 지난 선물을 첫 화면 바로 아래에 보여 준다
+    import { leftDays, load, nextDays } from '../lib/gift/book.js';
+    const d = nextDays(load(), JSON.parse(document.getElementById('occdata')!.textContent!))[0];
+    if (d) {
+      const $ = (id: string) => document.getElementById(id)!, left = leftDays(d.day);
+      $('agh').textContent = `${d.who} ${d.name}${left ? `까지 ${left}일` : ', 오늘이에요'}`;
+      $('agp').textContent = d.last ? `지난번에는 ${d.last.label}, 이번에는 이 선물을 빼고 골라 줄게요.` : '이번 선물을 골라 보세요.';
+      $('ago').setAttribute('href', `/solo#${new URLSearchParams({ w: d.who, a: d.aud || 'parents', ...(d.occ ? { o: d.occ, d: d.day } : {}) })}`);
+      $('again').hidden = false;
+    }
+  </script>
 </Base>
 
 <style is:global>
@@ -231,6 +250,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .trio i { width: min(100%, 132px); aspect-ratio: 1; margin: 6px auto 10px; } .tw { font-size: 16px; font-weight: 700; } .trio b { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.2; } .trio small { margin-top: 4px; font-size: 15px; line-height: 1.35; }
   .hs { margin: 10px 0 0; font-size: 15px; }
   .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .ctas > * { flex: 1 1 200px; font-family: var(--display); font-size: 22px; line-height: 1.2; padding: 17px 20px; border: 0; border-radius: 14px; text-decoration: none; text-align: center; cursor: pointer; } .ctas > [hidden] { display: none; } .cta { background: var(--ink); color: #fff; } .cta2 { background: #fff; color: var(--ink); } .ctas > *:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .again { margin: 28px 0 0; padding: 22px 24px; border-radius: 18px; background: #fcefc9; } .again h2 { margin: 0 0 4px; } .again p { margin: 0; } .ab { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 14px !important; } #ago { padding: 13px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
   .fbar { list-style: none; margin: 18px 0; padding: 0; } .fbar li { display: grid; grid-template-columns: 190px 1fr 64px; gap: 0 14px; align-items: center; padding: 10px 0; } .fbar li > a { font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--ink); } .fb { height: 16px; border-radius: 8px; background: var(--mist); overflow: hidden; } .fb span { display: block; height: 100%; border-radius: 8px; background: var(--hong); } .fbar strong { font-family: var(--display); font-weight: 400; font-size: 24px; text-align: right; } .fbar small { grid-column: 2 / -1; font-size: 15px; } .facts .exgo { margin: 14px 0 0; }
   /* 예시 칸: 내 답과 헷갈리지 않게 바탕을 바꾸고 바느질 선으로 두른 뒤 '예시' 표를 단다 */
   .ex { position: relative; margin: 72px 0 0; padding: 40px 32px 32px; background: #fdf6df; border-radius: 24px; outline: 2px dashed #c08a10; outline-offset: -10px; } .ex h2 { margin: 0 0 16px; }

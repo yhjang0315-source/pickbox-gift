@@ -469,7 +469,8 @@ header.site .wrap {
 }
 header.site nav {
   display: flex;
-  gap: 18px;
+  gap: clamp(10px, 4vw, 18px);
+  white-space: nowrap;
 }
 header.site nav a {
   font-weight: 500;

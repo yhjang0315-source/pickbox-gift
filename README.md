@@ -25,6 +25,10 @@ GenRank.com은 같은 질문을 AI 6곳에 매주 묻습니다. 그 답으로 **
 
 혼자 고르기에서는 가격 견주기와 "이 추천 보내기"로 이어집니다.
 
+## 다시 찾아올 이유: 선물 수첩
+
+드린 선물을 `/book`에 적어 두면 다음에는 그 선물을 빼고 고릅니다. 선물방에서 "샀어요"를 누른 뒤나 혼자 고르기 결과에서 바로 적을 수 있습니다. 적힌 사람마다 다가오는 명절과 생일을 첫 화면에 보여 주고, 2주 전 알림을 달력 파일로 줍니다. 기록은 브라우저에만 있고 서버로 보내지 않습니다(`src/lib/gift/book.js`, 시험 `tests/gift/book.test.ts`).
+
 ## 다섯 줄 요약
 
 - Astro로 만든 정적 사이트이고, 선물방만 Supabase 함수를 부릅니다.
@@ -120,6 +124,7 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 |---|---|
 | **화면** | `src/pages/` |
 | 홈(겹치는 답 보기, 방 만들기) | `src/pages/index.astro` |
+| 선물 수첩 | `src/pages/book.astro`, `src/lib/gift/book.js` |
 | 겹치기 쉬운 선물 순위 | `src/pages/overlap.astro`, `src/lib/gift/overlap.ts` |
 | 선물방(고르기, 나누기, 결과) | `src/pages/r.astro`(틀), `src/scripts/room.js`(움직임), `src/scripts/room-image.js`(결과 그림), `src/styles/room.css` |
 | 혼자 고르기 | `src/pages/solo.astro`, `src/scripts/solo.ts` |

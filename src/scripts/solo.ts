@@ -1,3 +1,4 @@
+import { add as addBook, givenTo, load as loadBook, todayOf } from '../lib/gift/book.js';
 import { addDays, saveIcs } from '../lib/gift/ics.js';
 import { measured } from '../lib/genrank/period';
 import { DAILY_USE, LIGHT, MEMO, WAYS, type Way } from '../lib/gift/ways';
@@ -113,6 +114,12 @@ const clue = (k: string) => D.clues.find((c) => c.key === k)!;
 let flipped = false; // 결과 화면에서 스위치를 바꿨으면 뒤로 가도 그대로 둔다
 let custom = ''; // 홈에서 직접 쓴 호칭
 const who = () => custom || form.who.value;
+/** 이미 있다고 했거나 수첩에 드렸다고 적힌 선물. 주소로 바로 연 선물은 빼지 않는다 */
+const isOut = (k: string) => gone.includes(k) || (k !== shown && past.some((e) => e.key === k));
+const pastNote = () =>
+  past.length
+    ? `<p class="pastn">수첩에 적힌 ${esc([...new Set(past.map((e) => e.label))].slice(0, 3).join(', '))}${past.length > 3 ? ' 등' : ''} 선물은 뺐어요. <button type="button" class="linkish" id="withpast">그래도 넣기</button></p>`
+    : '';
 const audNow = () => form.querySelector<HTMLInputElement>('input[name=who]:checked')!.dataset.aud!;
 const audOf = (k: string) => (k[0] === 'f' ? 'friend' : k[0] === 'k' ? 'kid' : 'parents');
 /** 출산·백일·돌 선물이면 큰 아이 묶음은 보이지 않는다(방과 같은 규칙) */
@@ -164,7 +171,7 @@ function board(ways: Map<Way, string[]>) {
           : ''
       }</section>`;
   };
-  out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1><p class="forwho">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</p>
+  out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1><p class="forwho">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</p>${pastNote()}
     <p>단서를 안 골라서 카테고리별로 하나씩 추천해요.</p>
     ${budgetBox()}
     <div class="board">${WAYS.filter((x) => ways.has(x.key))
@@ -244,6 +251,8 @@ let auto = false; // 단서를 안 골라 대신 골라 준 결과인지
 let way: Way | '' = ''; // 단서 없이 볼 때 고른 기준
 let order: string[] = [],
   gone: string[] = [],
+  past: { key: string; label: string }[] = [], // 수첩에 이 사람에게 드렸다고 적힌 선물
+  usePast = true,
   goneFor = '', // 누구에게 이미 있다고 했는지
   shown: string | null = null;
 
@@ -295,7 +304,7 @@ function wayPicks() {
     used = new Set<string>(),
     out = new Map<Way, string[]>();
   const fit = D.clues
-    .filter((c) => audOf(c.key) === audNow() && !gone.includes(c.key) && ageRank(c.key) === 0 && !younger(c.key))
+    .filter((c) => audOf(c.key) === audNow() && !isOut(c.key) && ageRank(c.key) === 0 && !younger(c.key))
     .map((c) => dated(c.key))
     .filter((c) => seasonOf(c) <= 0 && c.max > lo && c.min < (hi ?? 200000) && !tightFor(c, hi))
     .sort((a, b) => Number(fitsOcc(b)) - Number(fitsOcc(a)) || seasonOf(a) - seasonOf(b) || hitsOf(b) - hitsOf(a));
@@ -397,7 +406,7 @@ function candidates(): Cand[] {
     };
   });
   if (auto) return singles; // 기준에 맞춰 이미 줄을 세웠다
-  return [...mixed, ...singles].filter((c) => !gone.includes(c.it.key)).sort((a, b) => a.cost - b.cost);
+  return [...mixed, ...singles].filter((c) => !isOut(c.it.key)).sort((a, b) => a.cost - b.cost);
 }
 
 /** 지금 누른 것과 겹치면 새 답이 열리는 조각 둘까지. 화면 밖에 있어도 아래 막대에서 바로 누르게 한다 */
@@ -547,7 +556,7 @@ const idleText = (idle: string[], from: string[]) => {
 };
 function later(used: string[], only = order) {
   const now = when.get(),
-    left = only.filter((k) => !used.includes(k) && !gone.includes(k) && !tooDear(k) && !apart(k, used)); // 예산보다 비싸다고 한 것을 다른 날에 다시 권하지 않는다
+    left = only.filter((k) => !used.includes(k) && !isOut(k) && !tooDear(k) && !apart(k, used)); // 예산보다 비싸다고 한 것을 다른 날에 다시 권하지 않는다
   // 2주 전에 알려 주므로, 2주가 안 남은 날은 뺀다
   const soon = new Date(Date.parse(when.today) + 15 * 864e5).toISOString().slice(0, 10);
   // 열 달 넘게 남은 날은 '다음 기념일'로 권하지 않는다
@@ -595,6 +604,7 @@ function calendar(list: { o: Occ; it: Item }[]) {
 }
 
 function result(focus = true) {
+  past = usePast ? givenTo(loadBook(), who()).filter((e) => e.key) : [];
   if (auto || !order.length) {
     auto = true;
     const ways = wayPicks();
@@ -619,7 +629,10 @@ function result(focus = true) {
   out.hidden = false;
   if (!cur) {
     out.innerHTML =
-      '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 단서를 더 골라 보세요.</p><button type="button" class="primary big" id="back">넘긴 후보 다시 보기</button> <button type="button" id="again">단서 다시 고르기</button>';
+      '<h1 tabindex="-1">남은 후보가 없어요</h1><p class="lead">다른 단서를 더 골라 보세요.</p>' +
+      pastNote() +
+      (gone.length ? '<button type="button" class="primary big" id="back">넘긴 후보 다시 보기</button> ' : '') +
+      '<button type="button" id="again">단서 다시 고르기</button>';
   } else {
     const { from } = cur,
       low = lowOf(cur.it),
@@ -632,7 +645,7 @@ function result(focus = true) {
       rest = all.filter((c) => c !== cur),
       plan = auto ? [] : later(from),
       idle = order.filter(
-        (k) => !from.includes(k) && !gone.includes(k) && !tooDear(k) && !apart(k, from) && !plan.some((p) => p.it.key === k),
+        (k) => !from.includes(k) && !isOut(k) && !tooDear(k) && !apart(k, from) && !plan.some((p) => p.it.key === k),
       );
     const over = cur.over
       ? ` ${all.every((c) => c.over) ? '고른 단서에는 예산에 맞는 후보가 없어요. 다른 단서를 더 고르거나 다른 분과 나눠 내세요.' : '예산보다 비싸요.'}`
@@ -800,10 +813,10 @@ function result(focus = true) {
       // 이제 할 일: 가격을 견주고, 가족이나 친구에게 보내 의견을 묻는다(선물방의 todoBox와 같은 모양)
       todo = `<section class="todo" aria-label="이제 할 일"><ol><li class="t1"><h3>${names.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'}</h3><div class="cmp">${names
         .map((n) => `<a href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener"><b>${esc(n)}</b><span>${hitOf(n) ? `AI 답 ${it.tries}번 중 ${hitOf(n)}번` : ''}</span><em>${priceText(it)}</em></a>`)
-        .join('')}</div></li><li class="t3"><h3>다른 사람 생각 물어보기</h3><button type="button" id="ask">이 추천 보내기</button><p class="small" id="askmsg" role="status"></p></li></ol></section>`;
+        .join('')}</div></li><li class="t3"><h3>다른 사람 생각 물어보기</h3><button type="button" id="ask">이 추천 보내기</button><p class="small" id="askmsg" role="status"></p></li><li class="t4"><h3>정했으면 적어 두기</h3><button type="button" id="tobook">선물 수첩에 적기</button><p class="small" id="bookmsg" role="status"></p></li></ol></section>`;
     const nowWay = auto ? WAYS.find((x) => x.key === way) : undefined,
       madeList = madeNow();
-    out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1><p class="forwho">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</p>${warmer}${cheaper}
+    out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1><p class="forwho">${esc(who().replace(/ ?선물$/, ''))} 선물${w.o ? `, ${esc(w.o.name)}` : ''}</p>${pastNote()}${warmer}${cheaper}
       ${budgetBox()}
       ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div></div>
       ${auto ? '' : `<div class="two-see">${from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div>`}
@@ -838,6 +851,10 @@ function result(focus = true) {
       ${plan.length ? `<h2>다음 기념일에 쓸 단서</h2><p class="muted">이번에 안 쓴 단서를 다가오는 날에 맞춰 뒀어요.${idleText(idle, from)}${order.some((k) => apart(k, from)) ? ' 나이대가 먼 단서는 뺐어요.' : ''} AI 답은 매주 바뀌니 브랜드는 그때 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px">${auto ? '<button type="button" id="toboard">카테고리별 추천으로</button> ' : ''}<button type="button" id="again" class="ghost">${auto ? '단서 고르기' : '단서 다시 고르기'}</button></p>
       <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 GenRank.com 기록이고, 측정한 날은 선물마다 적었어요.</p>`;
+    $('tobook').addEventListener('click', () => {
+      const ok = addBook({ id: `s-${who()}-${it.key}-${w.day ?? todayOf()}`.slice(0, 40), who: who(), aud: audNow(), key: it.key, label: it.label, occ: w.o?.key ?? '', day: w.day ?? '' });
+      $('bookmsg').innerHTML = ok ? '적었어요. 다음에는 이 선물을 빼고 골라 줘요. <a href="/book">수첩 보기</a>' : '적지 못했어요. 브라우저가 저장을 막고 있어요.';
+    });
     $('ask').addEventListener('click', async () => {
       const text = `${who()}, ${it.label} 어때요? GenRank.com 기록에서 AI가 답한 이름: ${names.slice(0, 3).join(', ')}`;
       if (navigator.share) {
@@ -946,6 +963,10 @@ function bindEnds(focus: boolean) {
     history.replaceState(null, '', save(true));
     result();
     $('budnow').focus({ preventScroll: true });
+  });
+  document.getElementById('withpast')?.addEventListener('click', () => {
+    usePast = false;
+    result();
   });
   document.getElementById('back')?.addEventListener('click', () => {
     gone = [];
@@ -1056,6 +1077,7 @@ form.addEventListener('submit', (e) => {
   }
   // "이미 있대요"로 뺀 선물은 모습을 다시 골라도 기억한다. 받는 사람이 바뀌면 잊는다
   if (goneFor !== who()) gone = [];
+  usePast = true;
   goneFor = who();
   shown = null;
   way = '';

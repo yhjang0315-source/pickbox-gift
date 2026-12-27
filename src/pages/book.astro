@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadAll } from '../lib/genrank/load';
+import { buildClues, buildMixes, OCCASIONS, AUDS } from '../lib/gift/clues';
+import { giftImg, mixPic } from '../lib/gift/icons';
+import { SITE_NAME, SITE_URL } from '../site.config';
+const L = loadAll(), src = (h: string) => h.match(/src="([^"]+)"/)?.[1] ?? '/gifts/gift.webp';
+const items = Object.fromEntries([...buildClues(L).map((c) => [c.key, [c.label, src(giftImg(c.key))]]), ...buildMixes(L).map((m) => [m.key, [m.label, src(giftImg(mixPic(m)))]])]);
+const labels = [...new Set(Object.values(items).map((x) => x[0]))];
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '선물 수첩', url: new URL('/book', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
+---
+<Base title="선물 수첩" description="누구에게 무엇을 드렸는지 적어 두면 다음 선물에서 그 선물을 빼고 골라 줘요. 다가오는 명절과 생일도 알려 줘요. 적은 것은 내 기기에만 남아요." jsonLd={jsonLd} ogImage="/og/book.png">
+  <h1>선물 수첩</h1>
+  <p class="lead">드린 선물을 적어 두면, 다음에는 그 선물을 빼고 골라 줘요.</p>
+  <section id="soon" hidden><h2>다가오는 날</h2><ul class="soon" id="soonl"></ul><p class="small" id="soonmsg" role="status"></p></section>
+  <section id="had" hidden><h2>드린 선물</h2><div id="hadl"></div></section>
+  <form id="addf" class="addf">
+    <h2>적어 두기</h2>
+    <label>누구에게 <input name="who" list="whos" maxlength="20" required placeholder="예: 엄마" autocomplete="off" /></label>
+    <datalist id="whos">{AUDS.flatMap((a) => a.who).map((w) => <option value={w} />)}</datalist>
+    <label>무엇을 <input name="what" list="whats" maxlength="40" required placeholder="예: 온수매트" autocomplete="off" /></label>
+    <datalist id="whats">{labels.map((l) => <option value={l} />)}</datalist>
+    <label>무슨 날에 <select name="occ"><option value="">안 적기</option>{OCCASIONS.map((o) => <option value={o.key}>{o.name}</option>)}</select></label>
+    <label>드린 날 <input name="day" type="date" /></label>
+    <button class="btn primary" type="submit">수첩에 적기</button>
+    <p id="addmsg" role="status"></p>
+  </form>
+  <section class="keep"><h2>옮기고 지우기</h2>
+    <p>적은 것은 이 브라우저에만 있고 서버로 보내지 않아요. 브라우저 기록을 지우면 함께 없어지니 파일로 저장해 두세요.</p>
+    <p class="row"><button type="button" class="btn" id="out">파일로 저장</button> <label class="btn" for="infile">파일에서 가져오기</label><input type="file" id="infile" accept=".json,application/json" class="vh" /> <button type="button" class="btn" id="wipe" hidden>모두 지우기</button></p>
+    <p class="small" id="keepmsg" role="status"></p>
+  </section>
+  <script type="application/json" id="bookdata" set:html={JSON.stringify({ items, OCCASIONS, AUDS: AUDS.map((a) => ({ key: a.key, who: a.who })) }).replace(/</g, '\\u003c')} />
+  <script>
+    import { add, fromFile, leftDays, load, nameOf, nextDays, save, toFile, todayOf } from '../lib/gift/book.js';
+    import { addDays, leadDays, saveIcs } from '../lib/gift/ics.js';
+    const D = JSON.parse(document.getElementById('bookdata')!.textContent!) as { items: Record<string, [string, string]>; OCCASIONS: any[]; AUDS: { key: string; who: string[] }[] };
+    const $ = (id: string) => document.getElementById(id)!, esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const form = $('addf') as HTMLFormElement;
+    const pic = (k: string) => `<img src="${D.items[k]?.[1] ?? '/gifts/gift.webp'}" width="320" height="320" alt="" loading="lazy" />`;
+    const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`, occ = (k: string) => D.OCCASIONS.find((o) => o.key === k)?.name ?? '';
+    const audOf = (who: string, key: string) => D.AUDS.find((a) => a.who.includes(who))?.key ?? (key ? (key[0] === 'f' ? 'friend' : key[0] === 'k' ? 'kid' : 'parents') : '');
+    const draw = () => {
+      const list = load(), days = nextDays(list, D.OCCASIONS);
+      $('soon').hidden = !days.length; $('had').hidden = !list.length; $('wipe').hidden = !list.length;
+      $('soonl').innerHTML = days.map((d, i) => { const left = leftDays(d.day);
+        return `<li><p class="sd"><b>${left ? `${left}일 뒤` : '오늘'}</b> ${md(d.day)}</p><h3>${esc(d.who)}, ${esc(d.name)}</h3>${d.last ? `<p>지난번에는 ${esc(d.last.label)}</p>` : ''}
+          <p class="sb"><a class="btn primary" href="/solo#${new URLSearchParams({ w: d.who, a: d.aud || 'parents', ...(d.occ ? { o: d.occ, d: d.day } : {}) })}">이번 선물 고르기</a>${leadDays(left) ? ` <button type="button" class="btn" data-cal="${i}">${leadDays(left) === 14 ? '2주' : '3일'} 전에 알림</button>` : ''}</p></li>`; }).join('');
+      $('hadl').innerHTML = [...new Set(list.map((e) => e.who))].map((w) => `<h3>${esc(w)}</h3><ul class="had">${list.filter((e) => e.who === w).sort((a, b) => (b.day || b.at).localeCompare(a.day || a.at)).map((e) => `<li>${pic(e.key)}<span><b>${esc(e.label)}</b><small>${[e.day ? e.day.replace(/-/g, '. ') : '', occ(e.occ)].filter(Boolean).join(', ') || '날짜 없음'}</small></span><button type="button" data-del="${esc(e.id)}" aria-label="${esc(e.label)} 지우기">지우기</button></li>`).join('')}</ul>`).join('');
+      document.querySelectorAll<HTMLElement>('[data-del]').forEach((b) => b.addEventListener('click', () => { save(load().filter((e) => e.id !== b.dataset.del)); draw(); $('keepmsg').textContent = '지웠어요.'; }));
+      document.querySelectorAll<HTMLElement>('[data-cal]').forEach((b) => b.addEventListener('click', () => { const d = days[Number(b.dataset.cal)], n = leadDays(leftDays(d.day));
+        saveIcs([{ uid: `book-${d.occ || 'day'}-${d.day}`, day: addDays(d.day, -n), title: `${d.who} ${d.name} ${n === 14 ? '2주' : '3일'} 전, 선물 챙기기`, text: `이번 선물 고르기: ${location.origin}/book`, alarm: `${d.who} ${d.name} 선물 챙길 때예요` }]);
+        $('soonmsg').textContent = '달력 파일을 저장했어요. 열면 알림이 들어가요.'; }));
+    };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = new FormData(form), who = nameOf(String(f.get('who'))), label = String(f.get('what')).trim(), aud = audOf(who, ''),
+        same = Object.entries(D.items).filter(([, v]) => v[0] === label).map(([k]) => k), key = same.find((k) => audOf('', k) === aud) ?? same[0] ?? '';
+      const ok = add({ who, aud: aud || audOf('', key), key, label, occ: String(f.get('occ')), day: String(f.get('day')), at: addDays(todayOf(), -1) }); // 여기에는 이미 드린 것을 적으므로 바로 빼고 고르게 한다
+      $('addmsg').textContent = ok ? `${who}, ${label}. 적었어요.` : '적지 못했어요. 브라우저가 저장을 막고 있는지 확인해 주세요.';
+      if (ok) { form.reset(); draw(); }
+    });
+    $('out').addEventListener('click', () => { const u = URL.createObjectURL(new Blob([toFile(load())], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = 'pickbox-수첩.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); $('keepmsg').textContent = '파일로 저장했어요.'; });
+    $('infile').addEventListener('change', async (e) => { const el = e.target as HTMLInputElement, f = el.files?.[0]; if (!f) return;
+      const l = f.size < 1e6 ? fromFile(await f.text(), load()) : null; if (l) { save(l); draw(); } $('keepmsg').textContent = l ? '가져왔어요.' : '이 파일은 읽을 수 없어요. 수첩에서 저장한 파일을 골라 주세요.'; el.value = ''; });
+    $('wipe').addEventListener('click', () => { if (confirm('수첩에 적은 것을 모두 지울까요? 되돌릴 수 없어요.')) { localStorage.removeItem('pb_book'); draw(); $('keepmsg').textContent = '모두 지웠어요.'; } });
+    draw();
+  </script>
+</Base>
+<style is:global>
+  .btn { display: inline-block; font: inherit; font-weight: 700; min-height: 48px; padding: 11px 18px; border: 0; border-radius: 12px; background: #d9e3f3; color: var(--ink); text-decoration: none; cursor: pointer; } .btn.primary { background: var(--accent); color: #fff; } .btn:focus-visible, .vh:focus-visible + * { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .vh { position: absolute; width: 1px; height: 1px; opacity: 0; } label.btn:has(+ .vh:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+  main h2 { margin-top: 48px; }
+  .soon { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; } .soon li { padding: 18px 20px 20px; border-radius: 16px; background: var(--stage); } .soon p { margin: 4px 0 0; } .soon h3 { margin: 2px 0 0; font-family: var(--display); font-weight: 400; font-size: 24px; } .soon .sb { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; } .soon .btn:not(.primary) { background: #fff; }
+  .had { list-style: none; margin: 0; padding: 0; } .had li { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); } .had img { width: 64px; height: 64px; object-fit: contain; } .had b { display: block; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.25; } .had small { font-size: 15px; color: var(--slate); } .had button { font: inherit; font-size: 15px; min-height: 46px; padding: 0 6px; border: 0; background: none; color: var(--slate); text-decoration: underline; cursor: pointer; } #hadl h3 { font-size: 18px; margin: 24px 0 4px; }
+  .addf { max-width: 420px; } .addf label { display: block; margin: 0 0 16px; font-weight: 700; } .addf input, .addf select { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 10px 14px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 2px solid var(--slate); border-radius: 12px; } .addf .btn { width: 100%; } .keep .row { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>

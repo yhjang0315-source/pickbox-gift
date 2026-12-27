@@ -1,6 +1,7 @@
 // 선물방 화면. 방의 상태는 서버(supabase의 pb_* 함수)에만 있고, 여기서는 받아서 그리기만 한다.
 import { mountBojagi } from './bojagi';
 import { addDays, leadDays, saveIcs } from '../lib/gift/ics.js';
+import { add as addBook, givenTo, load as loadBook } from '../lib/gift/book.js';
 import { failText, withSlowNotice } from './net.js';
 import { measured } from '../lib/genrank/period';
 import { drawResult } from './room-image.js';
@@ -125,13 +126,16 @@ function applyTime() {
   markPicks();
 }
 function markPicks() {
-  const o = occOf(),
+  const had = new Set(givenTo(loadBook(), info?.title ?? '').map((e) => e.key)), // 이 기기의 수첩에서만 보고 서버로는 안 보낸다
+    o = occOf(),
     [, hi] = budget();
   document.querySelectorAll('.pick').forEach((b) => {
     const k = b.dataset.key,
       over = !!hi && step === 3 && !!byKey[k] && byKey[k].min >= hi;
     b.classList.toggle('over', over);
-    b.querySelector('.now').textContent = over
+    b.querySelector('.now').textContent = had.has(k)
+      ? '전에 드린 선물이에요'
+      : over
       ? ''
       : fitOf(k) < 0
         ? swapped(k) || fitsOcc(k)
@@ -1013,6 +1017,7 @@ function todoBox(g) {
         : ''
     }
     <li class="t2"><h3>샀으면 표시하기</h3><button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요'}</button>
+      ${me.bought && g ? '<p class="small"><button type="button" class="linkish" id="tobook">선물 수첩에 적기</button> <span id="bookmsg" role="status">다음에는 이 선물을 빼고 골라 줘요.</span></p>' : ''}
       ${lead ? `<p class="small">나중에 살 거면 <button type="button" class="linkish" id="remind">${lead === 14 ? '2주' : '3일'} 전 알림을 달력에 넣기</button> <span id="remindmsg" role="status"></span></p>` : ''}</li>
     <li class="t3"><h3>같이 준비하는 사람에게 알리기</h3><button type="button" id="notify">${me.bought ? '샀다고 알리기' : '나눴다고 알리기'}</button><p class="small muted">내 선물 이름은 안 보내요.</p><p class="small" id="notifymsg" role="status"></p></li>
   </ol></section>`;
@@ -1032,6 +1037,24 @@ function bindTodo(g, showFam) {
       }
     }
     copyText(`${text} ${url}`, '알릴 말을 복사했어요. 같이 준비하는 사람과의 채팅에 붙여 넣어 주세요.', 'notifymsg');
+  });
+  $('tobook')?.addEventListener('click', () => {
+    const ok =
+      !DEMO &&
+      addBook({
+        id: `r-${room}`,
+        who: info.title,
+        aud: me.pick[0] === 'f' ? 'friend' : me.pick[0] === 'k' ? 'kid' : 'parents',
+        key: me.pick,
+        label: labelOf(me.pick),
+        occ: info.occ ?? '',
+        day: info.day ?? '',
+      });
+    $('bookmsg').innerHTML = DEMO
+      ? '예시 방이라 적지 않았어요. 내 선물방에서는 수첩에 남아요.'
+      : ok
+        ? '적었어요. <a href="/book">수첩 보기</a>'
+        : '적지 못했어요. 브라우저가 저장을 막고 있어요.';
   });
   $('remind')?.addEventListener('click', () => {
     const lead = leadDays(daysLeft());
@@ -1771,7 +1794,7 @@ async function endRoom(msg) {
     left = rows.filter((r) => !r.bought).length;
   if (
     !confirm(
-      `${left ? `아직 샀다고 표시하지 않은 사람이 ${left}명 있어요. ` : ''}방을 파하면 모두가 고른 내용과 결과가 바로 지워지고, 보낸 링크도 열리지 않아요. 모두 자기 선물을 확인했나요? 방을 파할까요?`,
+      `${left ? `아직 샀다고 표시하지 않은 사람이 ${left}명 있어요. ` : ''}방을 파하면 모두가 고른 내용과 결과가 바로 지워지고, 보낸 링크도 열리지 않아요. 내 선물은 선물 수첩에 적어 두면 남아요. 모두 자기 선물을 확인했나요? 방을 파할까요?`,
     )
   )
     return;

@@ -41,9 +41,9 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
 <style is:global>
   .wk { white-space: nowrap; color: var(--slate); font-size: 15px; }
   .ofil { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 8px; } .ofil button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--mist); color: var(--ink); cursor: pointer; } .ofil button[aria-pressed='true'] { background: var(--ink); color: #fff; }
-  .olist { list-style: none; margin: 0; padding: 0; } .olist li { display: grid; grid-template-columns: 76px 1fr 72px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); } .olist li[hidden] { display: none; }
+  .olist { list-style: none; margin: 0; padding: 0; } .olist li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 72px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); } .olist li[hidden] { display: none; }
   .olist i { width: 76px; height: 76px; } .olist h2 { margin: 0; font-size: 22px; } .olist h2 a { color: var(--ink); } .olist p { margin: 2px 0 8px; font-size: 16px; } .olist li > b { font-family: var(--display); font-weight: 400; font-size: 28px; text-align: right; line-height: 1.1; word-break: keep-all; }
   .obar { display: block; height: 10px; border-radius: 5px; background: var(--mist); overflow: hidden; } .obar span { display: block; height: 100%; border-radius: 5px; background: var(--hong); }
   .ogo a { display: inline-block; margin-top: 28px; padding: 16px 24px; border-radius: 12px; background: var(--accent); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; } .how { max-width: 38em; }
-  @media (max-width: 480px) { .olist li { grid-template-columns: 60px 1fr 58px; gap: 12px; } .olist i { width: 60px; height: 60px; } .olist li > b { font-size: 24px; } .ogo a { display: block; text-align: center; } }
+  @media (max-width: 480px) { .olist li { grid-template-columns: 60px minmax(0, 1fr) 58px; gap: 12px; } .olist i { width: 60px; height: 60px; } .olist li > b { font-size: 24px; } .ogo a { display: block; text-align: center; } }
 </style>
