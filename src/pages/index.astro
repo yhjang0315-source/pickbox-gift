@@ -35,6 +35,9 @@ const HERO = ['c-warm', 'c-coffee', 'c-damp', 'c-hike'].map((k) => { const c = b
 const first = ASK.map(([, m]) => HERO[0].a[m]), tint = (a: string[]) => a.map((x, i) => (x ? a.indexOf(x) : i));
 /** 셋이 어떤 AI를 쓰는지에 따라 부모님 선물 24가지가 겹칠 확률의 평균. 열쇠는 AI 차례 셋 */
 const gifts = familyGifts(every), avg = Object.fromEntries(AIS.flatMap((_, a) => AIS.flatMap((_, b) => AIS.map((_, c) => [`${a}${b}${c}`, Math.round(family(gifts, 'parents', [a, b, c]).avg * 100)]))));
+/** 셋이 모두 다른 AI를 쓰는 20가지의 평균과, 가장 잘 겹치는 한 AI */
+const trios = Object.entries(avg).filter(([k]) => new Set(k).size === 3), apart = Math.round(trios.reduce((s, [, v]) => s + v, 0) / trios.length);
+const worst = AIS.map((a, i) => ({ name: a.name, p: avg[`${i}${i}${i}`] })).sort((a, b) => b.p - a.p)[0];
 const parentN = gifts.filter((g) => g.aud === 'parents').length;
 const mdOf = (w: string) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`;
 const over = overlaps(every), pc = (p: number) => Math.round(p * 100), least = over.filter((x) => x.p === 0);
@@ -53,15 +56,15 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <div class="hin">
       <div class="say">
         <h1>각자 AI에게 물으면<br />선물이 겹쳐요</h1>
-        <p class="lead">셋이 따로 엄마 선물을 물은 실제 답이에요.</p>
+        <p class="lead">부모님 선물은 셋 다 {worst.name}에게 물으면 평균 {worst.p}%, 서로 다른 AI에게 물어도 {apart}% 겹쳐요.</p>
         <div class="hch" role="group" aria-label="단서 고르기">{HERO.map((h, i) => <button type="button" class={`tc g${h.g}`} data-i={i} aria-pressed={i ? 'false' : 'true'}>{h.text}</button>)}</div>
       </div>
       <div class="res">
         <p class="hv" id="hv" aria-live="polite">{verdict(HERO[0].label, first)}</p>
         <ul class="trio" id="trio">{ASK.map(([who, m], i) => <li class={`t${tint(first)[i]}`}><span class="tw">{who}</span><i set:html={HERO[0].img} /><b>{first[i] || '답 없음'}</b><small hidden></small><select data-p={i} aria-label={`${josa(who, '이', '가')} 쓰는 AI`}>{AIS.map((a, n) => <option value={n} selected={n === m}>{a.name}</option>)}</select></li>)}</ul>
-        <p class="hs" id="hs">{mdOf(HERO[0].week)} 주에 AI가 맨 먼저 답한 이름이에요. AI를 바꿔 보세요.</p>
+        <p class="hs" id="hs">{mdOf(HERO[0].week)} 주에 맨 먼저 답한 이름이에요.</p>
         <div class="ctas"><button type="button" class="cta" id="split">안 겹치게 나누기</button><a class="cta" id="mk" href="#create" hidden>우리 선물방 만들기</a><a class="cta2" href="/solo">혼자 고르기</a></div>
-        <p class="hf">이렇게 셋이 물으면 부모님 선물 {parentN}가지에서 같은 이름을 볼 확률은 평균 <b id="hp">{avg[ASK.map((x) => x[1]).join('')]}%</b>예요. <a id="hfl" href="/overlap#fam">우리 식구로 계산하기</a></p>
+        <p class="hf">AI를 바꿔 보세요. 이 셋이면 부모님 선물 {parentN}가지가 평균 <b id="hp">{avg[ASK.map((x) => x[1]).join('')]}%</b> 겹쳐요. <a id="hfl" href="/overlap#fam">우리 식구로 계산하기</a></p>
       </div>
     </div>
   </section>
@@ -172,7 +175,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       });
       const h = hero[at];
       $('hv').textContent = split ? '단서를 하나씩 맡으니 셋 다 달라요' : verdict(h.label, names);
-      $('hs').textContent = split ? `작은 글씨는 AI 답 1위예요. ${h.label}는 ${h.top.tries}번 중 ${h.top.hits}번 나왔어요(${h.top.when}).` : `${md(h.week)} 주에 AI가 맨 먼저 답한 이름이에요. AI를 바꿔 보세요.`;
+      $('hs').textContent = split ? `작은 글씨는 AI 답 1위예요. ${h.label}는 ${h.top.tries}번 중 ${h.top.hits}번 나왔어요(${h.top.when}).` : `${md(h.week)} 주에 맨 먼저 답한 이름이에요.`;
       $('hp').textContent = `${avg[ai.join('')]}%`;
       $('hfl').setAttribute('href', `/overlap#p=${ai.map((m) => AIS[m].id).join(',')}`);
       $('split').hidden = split; $('mk').hidden = !split;

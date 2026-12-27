@@ -19,13 +19,13 @@ const j = (w: string, a: string, b: string) => w + ((w.charCodeAt(w.length - 1) 
 const low = lowPick(c)?.find((x) => me.hi <= x.under), known = [...c.brands, ...c.rare];
 const picks = (low?.picks ?? pickList(c).map((b) => b.name)).map((name) => ({ name, b: known.find((x) => x.name === name) }));
 const p = overlaps(clues).find((x) => x.c.key === c.key)!, pc = Math.round(p.p * 100);
-const occ = OCCASIONS.find((o) => o.key === demo.occ)!.name, others = DEMOS.filter((d) => d !== demo);
+const oc = OCCASIONS.find((o) => o.key === demo.occ)!, occ = oc.name, now = new Date().toISOString().slice(0, 10), day = oc.dates?.find((d) => d > now) ?? (oc.md ? [0, 1].map((n) => `${Number(now.slice(0, 4)) + n}-${oc.md}`).find((d) => d > now) : undefined), others = DEMOS.filter((d) => d !== demo);
 const title = `예시: ${demo.title}, ${j(me.nickname, '이', '가')} 맡은 ${c.label}`;
 const description = `세 사람이 ${j(demo.title, '을', '를')} 나눈 예시예요. ${j(me.nickname, '은', '는')} ${j(c.label, '을', '를')} 맡았고, ${picks.map((x) => x.name).join(', ')}의 가격을 견줘 볼 수 있어요.`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 const g = gi(c.group), top = c.brands[0];
 ---
-<Base title={title} description={description} period={weekRange(c.from, c.to)} jsonLd={jsonLd} ogImage="/og/pickbox.png">
+<Base title={title} description={description} period={weekRange(c.from, c.to)} jsonLd={jsonLd} ogImage={`/og/example-${demo.aud}.png`}>
   <div id="room">
     <h1>{demo.title}방</h1>
     <p class="status">{occ} 선물, {demo.people.length}명, 겹친 선물 0개</p>
@@ -41,13 +41,14 @@ const g = gi(c.group), top = c.brands[0];
       <li class="t1"><h3>{picks.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'} <small>약 {won(c.min)}~{won(c.max)}원</small></h3>
         <div class="cmp">{picks.map((x) => <a href={shopUrl(c, x.name, me.hi)} target="_blank" rel="noopener"><b>{x.name}</b><span>{x.b && `${c.tries}번 중 ${x.b.hits}번`}</span><em>{won(me.hi)}원까지 가격 보기</em></a>)}</div>
         <p class="small tip">살 때 볼 것: {t.tip}</p></li>
-      <li><h3>샀으면 표시하기</h3><p>“샀어요”를 누르면 같이 준비하는 사람에게 산 사람 수가 보여요. 무엇을 샀는지는 안 보여요.</p></li>
-      <li><h3>같이 준비하는 사람에게 알리기</h3><p>선물 이름은 빼고 나눴다는 소식만 보내요.</p></li>
+      <li><h3>샀으면 표시하기</h3><button type="button" id="bought" aria-pressed="false">샀어요</button><p class="small">산 사람 수만 모두에게 보여요.</p>{day && <p class="small" id="calp" hidden>나중에 살 거면 <button type="button" class="linkish" id="cal">2주 전 알림을 달력에 넣기</button> <span id="calmsg" role="status"></span></p>}</li>
+      <li><h3>같이 준비하는 사람에게 알리기</h3><button type="button" id="notify">나눴다고 알리기</button><p class="small muted">내 선물 이름은 안 보내요.</p><p class="small" id="notifymsg" role="status"></p></li>
     </ol></section>
     <section class="scene" aria-label="이 방의 선물 나누기 결과">
       <p>셋이 서로 다른 AI에게 물었다면<br />모두 {j(p.name, '을', '를')} 볼 확률이 <b>{pc}%</b>였어요.</p>
       <p class="now">나눈 뒤 겹친 선물 0개</p>
-      <ul class="mates">{mates.mates.map((m, i) => <li class={`g${i}`}>{i ? <img src="/gifts/gift.webp" width="320" height="320" alt="보자기로 싼 선물" /> : <Fragment set:html={giftImg(c.key)} />}<strong>{m.nickname}</strong><span>{i ? '본인만 볼 수 있어요' : c.label}</span></li>)}</ul>
+      <ul class="mates">{mates.mates.map((m, i) => <li class={`g${i}`}>{i ? <img src="/gifts/gift.webp" width="320" height="320" alt="보자기로 싼 선물" /> : <Fragment set:html={giftImg(c.key)} />}<strong>{m.nickname}</strong><span>{i ? '준비 중' : '준비 중(나)'}</span></li>)}</ul>
+      <p class="small muted" id="count">{mates.mates.length}명 중 0명이 샀어요</p>
     </section>
     <h2>왜 {c.label}인가요?</h2>
     <p>{j(me.nickname, '은', '는')} “{was.text}”와 “{c.text}”를 함께 골랐어요. AI가 같은 답을 {j(was.label, '은', '는')} {was.tries}번 중 {was.brands[0].hits}번, {j(c.label, '은', '는')} {top.hits}번 해서 {j(c.label, '으로', '로')} 정했어요.</p>
@@ -55,6 +56,39 @@ const g = gi(c.group), top = c.brands[0];
     <p class="exb"><a class="primary" href="/#create">우리 선물방 만들기</a> <a href={`/r?demo=1&aud=${demo.aud}`}>다른 사람 화면도 눌러 보기</a></p>
     <p class="small">다른 예시: {others.map((d, i) => <>{i > 0 && ', '}<a href={d === DEMOS[0] ? '/example' : `/example/${d.aud}`}>{d.title}</a></>)}</p>
   </div>
+  <div id="exdata" data-day={day} data-title={demo.title} data-n={mates.mates.length} hidden></div>
+  <script>
+    // 예시라 저장하지 않는다. 달력 파일과 알림 글은 선물방에서와 똑같이 나간다
+    import { addDays, leadDays, saveIcs } from '../../lib/gift/ics.js';
+    import { leftDays } from '../../lib/gift/book.js';
+    const $ = (id: string) => document.getElementById(id), { day, title, n } = $('exdata')!.dataset, b = $('bought')!, tell = $('notify')!;
+    b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = on ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요';
+      tell.textContent = on ? '샀다고 알리기' : '나눴다고 알리기';
+      document.querySelector('.mates li span')!.textContent = on ? '✓ 샀어요(나)' : '준비 중(나)';
+      $('count')!.textContent = `${n}명 중 ${on ? 1 : 0}명이 샀어요`;
+    });
+    const lead = day ? leadDays(leftDays(day)) : 0;
+    if (lead) {
+      $('calp')!.hidden = false;
+      $('cal')!.textContent = `${lead === 14 ? '2주' : '3일'} 전 알림을 달력에 넣기`;
+      $('cal')!.addEventListener('click', () => {
+        saveIcs([{ uid: `example-${day}`, day: addDays(day!, -lead), title: `${title} 챙기기`, text: `${location.origin}/`, alarm: `${title} 챙길 때예요` }]);
+        $('calmsg')!.textContent = '달력 파일을 저장했어요. 열면 알림이 들어가요.';
+      });
+    }
+    tell.addEventListener('click', async () => {
+      const text = `${title}, 안 겹치게 나눴어요.${b.getAttribute('aria-pressed') === 'true' ? ' 저는 샀어요.' : ''} (예시)`, url = location.href;
+      try {
+        if (navigator.share) await navigator.share({ title: 'pickbox 선물방', text, url });
+        else { await navigator.clipboard.writeText(`${text}\n${url}`); $('notifymsg')!.textContent = '복사했어요. 대화창에 붙여 넣어 보내세요.'; }
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') $('notifymsg')!.textContent = '복사하지 못했어요. 주소창의 주소를 복사해 보내 주세요.';
+      }
+    });
+  </script>
 </Base>
 <style is:global>
   #room .todo .tip { margin: 12px 0 0; } .exn { margin: 6px 0 24px; } #room .scene > p:first-child { margin: 0 0 4px; } .exb { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 32px 0 12px; } .exb .primary { padding: 16px 24px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }

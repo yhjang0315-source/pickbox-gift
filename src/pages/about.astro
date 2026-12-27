@@ -1,11 +1,14 @@
 ---
 import Prose from '../components/page/Prose.astro';
 import { TOP_K, MIN_MENTIONS } from '../lib/genrank/consensus';
+import state from '../../data/refresh.json';
 import { GENRANK_HOME, GENRANK_API_PAGE } from '../lib/genrank/links';
+const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
 ---
 <Prose ogImage="/og/about.png" title="판정 방법" description="pickbox가 브랜드를 '꼽았다'고 판정하는 규칙과 데이터 출처를 설명합니다.">
   <h2>데이터</h2>
   <p><a href={GENRANK_HOME}>GenRank.com</a>은 매주 여섯 AI(ChatGPT, Claude, Gemini, 구글 AI 개요, 네이버 AI 브리핑, 네이버 AI탭)에 같은 질문을 하고, 답변에 어떤 브랜드가 나오는지 셉니다. pickbox는 최근 4주 기록을 <a href={GENRANK_API_PAGE}>GenRank.com API</a>로 받아 씁니다.</p>
+  <p>지금 쓰는 자료는 {md(state.week)} 주까지이고, {md(state.at)}에 받았습니다. 새 주 측정이 끝나면 <a href="https://github.com/yhjang0315-source/pickbox-gift/blob/main/scripts/data/refresh.ts">갱신 스크립트</a>로 이어 받습니다.</p>
 
   <h2>"24번 중 몇 번"</h2>
   <p>단서마다 GenRank.com 질문이 하나씩 있습니다. AI 6곳에 매주 한 번씩 4주, 모두 24번 물은 기록에서 이름이 나온 횟수입니다.</p>

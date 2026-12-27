@@ -1306,7 +1306,12 @@ export function lowPick(c: ClueView) {
 export function cluesWith(slug: string, views: ClueView[], file = 'data/clue_cells.json') {
   const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Cells>;
   return views
-    .map((c) => ({ c, hits: Object.values(all[c.q].brands.find((b) => b.slug === slug)?.by ?? {}).reduce((a, v) => a + v, 0) }))
+    .map((c) => {
+      const raw = all[c.q].brands.find((b) => b.slug === slug);
+      // 표기가 다른 이름을 합쳐 센 단서 화면과 같은 횟수를 쓴다
+      const same = raw && [...c.brands, ...c.rare].find((b) => b.slug === slug || b.name === clean(raw.name));
+      return { c, hits: same?.hits ?? Object.values(raw?.by ?? {}).reduce((a, v) => a + v, 0) };
+    })
     .filter((x) => x.hits)
     .sort((a, b) => b.hits - a.hits);
 }

@@ -22,7 +22,7 @@ const old: Progress = existsSync(STATE) ? read(STATE) : { week: '', done: [] };
 const plan = planRefresh(week, old, CLUE_SLUGS, cats), done = new Set(plan.done);
 console.log(`가장 최근 주 ${week}, 남은 질문 ${plan.slugs.length}개, 품목 ${plan.cats.length}개`);
 
-const finish = () => { save(STATE, { week, done: [...done] }); };
+const finish = () => { save(STATE, { week, at: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), done: [...done] }); };
 async function questions(slugs: string[]) {
   const { results } = (await client.fetchJson('/questions/results', { slugs: slugs.join(',') })) as { results: any[] };
   const cells = read(CELLS);
