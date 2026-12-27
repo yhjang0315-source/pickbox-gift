@@ -455,11 +455,11 @@ function paint() {
   document.querySelectorAll<HTMLElement>('.tabs a').forEach((a) => {
     a.querySelector('b')!.textContent = String(order.filter((k) => clue(k).gt === Number(a.dataset.t)).length || '');
   });
-  document.querySelector('#solo h1')!.innerHTML = uncommon() ? '단서 두 개를<br />함께 골라 보세요' : '단서를<br />골라 주세요';
+  document.querySelector('#solo h1')!.innerHTML = uncommon() ? '어떤 분인지<br />골라 주세요' : '단서를<br />골라 주세요';
   // 아이 선물은 나이에 맞아야 해서 나이대는 받는다
   const free = audNow() === 'kid' ? '나이대만 골라도 추천받을 수 있어요.' : '안 골라도 돼요.';
   $('lead').textContent = uncommon()
-    ? `서로 맞으면 새 선물이 나와요. ${free}`
+    ? `두 개가 맞으면 새 선물이 나와요. ${free}`
     : `AI가 가장 많이 답한 무난한 선물부터 보여 줘요. ${free}`;
   $('go').textContent = order.length ? '선물 보기' : '단서 없이 추천받기';
   $('go').classList.toggle('soft', !order.length);
@@ -818,19 +818,25 @@ function result(focus = true) {
       hitOf = (n: string) => brandOf(n)?.hits,
       aiOf = (n: string) => brandOf(n)?.n,
       // 이제 할 일: 가격을 견주고, 가족이나 친구에게 보내 의견을 묻는다(선물방의 todoBox와 같은 모양)
-      todo = `<section class="todo" aria-label="이제 할 일"><ol><li class="t1"><h3>${names.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'}</h3><div class="cmp">${names
+      todo = `<section class="todo" aria-label="이제 할 일"><ol><li class="t1"><h3>${names.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'} <small>약 ${won(it.min)}~${won(it.max)}원</small></h3><div class="cmp">${names
         .map((n) => `<a href="${esc(shopUrl(n, it))}" target="_blank" rel="noopener"><b>${esc(n)}</b>${names.length > 1 && rareFirst ? `<i>${n === it.rare[0].name ? '덜 흔한 이름' : '가장 많이 나온 이름'}</i>` : ''}<span>${hitOf(n) ? `${it.tries}번 중 ${hitOf(n)}번${aiOf(n) ? `, AI ${aiOf(n)}곳` : ''}` : ''}</span><em>${priceText(it)}</em></a>`)
-        .join('')}</div><p class="small muted">${measured(it.from, it.to)}. <a href="/c/${it.cat}/q/${it.q}">AI별 답 보기</a></p></li><li class="t3"><h3>다른 사람 생각 물어보기</h3><button type="button" id="ask">이 추천 보내기</button><p class="small" id="askmsg" role="status"></p></li><li class="t4"><h3>정했으면 적어 두기</h3><button type="button" id="tobook">선물 수첩에 적기</button><p class="small" id="bookmsg" role="status"></p></li></ol></section>`;
+        .join('')}</div>${over ? `<p class="small over">${over.trim()}</p>` : ''}<p class="small muted">${measured(it.from, it.to)}. <a href="/c/${it.cat}/q/${it.q}">AI별 답 보기</a></p></li><li class="t3"><h3>다른 사람 생각 물어보기</h3><button type="button" id="ask">이 추천 보내기</button><p class="small" id="askmsg" role="status"></p></li><li class="t4"><h3>정했으면 적어 두기</h3><button type="button" id="tobook">선물 수첩에 적기</button><p class="small" id="bookmsg" role="status"></p></li></ol></section>`;
     const more = `${next.length ? `<div class="nextbuy"><p class="small"><b>${!rareFirst && next[0].hits >= (low?.least ?? it.low1) ? '똑같이 많이 나온 이름' : '그다음으로 많이 나온 이름'}</b></p>${next.map((b) => `<p><a class="nm" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a> <span class="small muted">${it.tries}번 중 ${b.hits}번</span> <a class="pl" href="${esc(shopUrl(b.name, it))}" target="_blank" rel="noopener">${priceText(it)}</a></p>`).join('')}</div>` : ''}`;
+    // 단서를 둘 이상 골랐는데 하나로만 찾았으면 나머지가 어디 갔는지 알려 준다
+    const mates = rest.filter((c) => c.from.length === 1 && order.includes(c.from[0])).map((c) => c.it.label + (seasonOf(c.it) > 0 ? '(철 지남)' : '')),
+      alone =
+        !auto && !aside && order.length > 1 && from.length === 1 && !opened().length && mates.length
+          ? `<p class="alone">함께 맞는 선물은 없어요. <a href="#others">${esc(mates.join(', '))}도 보기</a></p>`
+          : '';
     const nowWay = auto ? WAYS.find((x) => x.key === way) : undefined,
       madeList = madeNow();
     out.innerHTML = `<h1 tabindex="-1">AI는 이렇게 추천해요!</h1>${pastNote()}${warmer}${cheaper}
       ${budgetBox()}
-      ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="clq">${auto ? `<span class="g${it.g}">${esc(nowWay?.name ?? '단서 없이 골랐어요')}</span>` : from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div><p class="pfact">AI 6곳에<br />${it.tries}번 물었어요</p></div>
+      ${aside ? `<details class="fd overb"><summary>그래도 ${esc(it.label)} 보기</summary>` : ''}<div class="gift wrapped g${it.g}" id="gift"${aside ? ' hidden' : ''}><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${it.img}</div></div><div class="clq">${auto ? `<span class="g${it.g}">${esc(nowWay?.name ?? '단서 없이 골랐어요')}</span>` : from.map((k) => `<span class="g${clue(k).g}">${esc(clue(k).text)}</span>`).join('')}</div><div class="tag"><span class="tag-v">${esc(it.label)}</span></div><p class="pfact">AI 답 1위는<br />${it.tries}번 중 ${it.five[0].hits}번</p></div>${alone}
       ${aged}
       ${uncommon() && !rareFirst ? `<p class="small">${SKIN.includes(it.key) ? '아이 피부에 쓰는 거라 많이 나온 이름만 보여 줘요.' : `${low ? '예산 안에는' : '이 선물에는'} 덜 흔한 이름이 없어서 많이 나온 이름을 보여 줘요.`}</p>` : ''}${todo}
       <p class="row" style="margin-top:18px"${aside ? ' hidden' : ''}><button type="button" id="have">이미 있대요, 다음 후보</button> ${flips && !auto ? `<button type="button" id="flip">${uncommon() ? '무난한 선물 보기' : '흔하지 않은 선물 보기'}</button>` : ''}${gone.length ? ' <button type="button" id="back">뺀 선물 다시 넣기</button>' : ''}</p>
-      <div class="buybox"><p class="tip"><b>${names.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(it.tip)}</p>${/(위스키|와인)$/.test(it.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}<p class="small">약 ${won(it.min)}~${won(it.max)}원.${over}</p>${names.length > 1 ? '' : more}</div>
+      <div class="buybox"><p class="tip"><b>${names.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(it.tip)}</p>${/(위스키|와인)$/.test(it.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${names.length > 1 ? '' : more}</div>
       <p class="ok">${from.length > 1 ? `<span class="aibadge">단서 두 개로 찾았어요</span> ${esc(pairWhy(it.whys, from) ?? it.why)}` : auto ? `<span class="aibadge">${nowWay?.name ?? '단서 없이 골랐어요'}</span> ${nowWay?.text ?? ''} 1위 이름이 ${it.tries}번 중 ${hitsOf(it)}번 나왔어요.${nowWay?.key === 'memo' && madeList.length ? ' <a href="#made">함께 만들거나 찍는 선물</a>도 아래에 있어요.' : ''}` : '내가 고른 단서에 맞는 선물이에요.'} ${[
         lead,
         ahead,
@@ -851,7 +857,7 @@ function result(focus = true) {
         <p class="small muted">사기 전에 후기를 확인하세요. <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 순위</a></p></section></details>
       <details class="fd" id="cardfold"><summary>물어볼 말과 카드 문구</summary><div class="touch g${it.g}"><div><strong>사기 전에 물어볼 말</strong>“${esc(it.ask)}”</div><div><strong>함께 넣으면 좋은 것</strong>${esc(it.add)}</div></div>
       <div class="note"><label for="card">카드 문구, 고쳐 써도 돼요</label><textarea id="card" rows="2" maxlength="200">${esc(cardFor(it.card, w.o?.key ?? ''))}</textarea><button type="button" id="copy">문구 복사</button> <span id="copymsg" class="muted small" role="status"></span></div></details></div>${aside ? '</details>' : ''}
-      ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${auto ? esc(clue(c.from[0]).text.replace(/다$/, '다면')) : c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && (c.why.startsWith('철이') || c.from.length > 1 || order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k)))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
+      ${rest.length ? `<h2 id="others">다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${auto ? esc(clue(c.from[0]).text.replace(/다$/, '다면')) : c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && (c.why.startsWith('철이') || c.from.length > 1 || order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k)))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       <div class="folds">      ${madeHtml(madeList, D.MADE_AI, daysLeft())}
       ${plan.length ? `<details class="fd"><summary>다음 기념일에 쓸 단서</summary><p class="muted">이번에 안 쓴 단서를 다가오는 날에 맞춰 뒀어요.${idleText(idle, from)}${order.some((k) => apart(k, from)) ? ' 나이대가 먼 단서는 뺐어요.' : ''} AI 답은 매주 바뀌니 브랜드는 그때 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p></details>` : ''}</div>
       <p class="row" style="margin-top:30px">${auto ? '<button type="button" id="toboard">카테고리별 추천으로</button> ' : ''}<button type="button" id="again" class="ghost">${auto ? '단서 고르기' : '단서 다시 고르기'}</button></p>

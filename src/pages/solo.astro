@@ -25,8 +25,8 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
 <Base title="혼자 고르는 선물" description="받는 분에게 맞는 단서를 고르면 선물을 추천해요. AI 6곳의 답에서 많이 나온 이름과 덜 흔한 이름, 카드 문구를 함께 볼 수 있어요." jsonLd={jsonLd} ogImage="/og/solo.png">
   <div id="room">
     <form id="solo" novalidate>
-      <h1 tabindex="-1">단서 두 개를<br />함께 골라 보세요</h1>
-      <p class="lead" id="lead">서로 맞으면 새 선물이 나와요. 안 골라도 돼요.</p>
+      <h1 tabindex="-1">어떤 분인지<br />골라 주세요</h1>
+      <p class="lead" id="lead">두 개가 맞으면 새 선물이 나와요. 안 골라도 돼요.</p>
       <p id="soloage" hidden><label for="age">아이 나이대</label> <select id="age" name="age"><option value="">안 정했어요</option>{ALL_GROUPS.map((gr, i) => i > 7 && <option value={i}>{gr}</option>)}</select></p>
       <details class="about" id="about"><summary><span><b>누구 선물인가요?</b><span id="sum">엄마 · 날을 안 정했어요</span></span><em>바꾸기</em></summary>
         <fieldset><legend>누구 선물인가요?</legend><WhoChips /></fieldset>
@@ -79,5 +79,5 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
   @media (max-width: 720px) { .ans, .more-c { grid-template-columns: 1fr; } }
   .about > summary > span { flex: 1; } .about > summary b { display: block; font-size: 15px; font-weight: 400; color: var(--slate); } .about > summary em { font-style: normal; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; } .about > summary::after { display: none; } .about[open] > summary em { visibility: hidden; }
   #go.soft { background: #d9e3f3; color: var(--ink); } #solo .sw { margin: 24px 0; }
-  .budm { display: none; } @media (max-width: 720px) { #solo .bud { display: none; } .budm { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 0; padding: 0 0 0 18px; border-radius: 12px; background: var(--mist); font-weight: 700; } .budm select { font: inherit; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 12px; background: #d9e3f3; color: var(--ink); } .budm select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } #solo .sw { margin: 12px 0 16px; align-items: center; } #solo h1 { margin-bottom: 8px; } #solo .about { margin-top: 14px; } }
+  .budm { display: none; } @media (max-width: 720px) { #solo .bud { display: none; } .budm { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 0; padding: 0 0 0 18px; border-radius: 12px; background: var(--mist); font-weight: 700; } .budm select { font: inherit; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 12px; background-color: #d9e3f3; color: var(--ink); } #solo .about > summary { padding: 11px 0; } #solo .about > summary b { display: none; } #solo #swhint, #solo .cg:first-of-type .cgt { display: none; } .budm select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } #solo .sw { margin: 12px 0 16px; align-items: center; } #solo h1 { margin-bottom: 8px; } #solo .about { margin-top: 14px; } }
 </style>

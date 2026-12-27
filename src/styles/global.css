@@ -369,6 +369,8 @@ td.brand a.gr {
   color: var(--slate);
 }
 .logo {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -775,4 +777,19 @@ td a,
   background: var(--ink);
   color: #fff;
   font-weight: 700;
+}
+@media (max-width: 360px) {
+  header.site .wrap {
+    gap: 8px;
+  }
+  header.site .logo {
+    font-size: 19px;
+    gap: 5px;
+  }
+  header.site nav {
+    gap: 10px;
+  }
+  header.site nav a {
+    font-size: 14px;
+  }
 }

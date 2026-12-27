@@ -9,6 +9,7 @@ import { genrankEntityUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const clues = buildClues(loadAll()), list = overlaps(clues), pc = (p: number) => Math.round(p * 100);
 const half = list.filter((x) => x.p >= 0.5).length, none = list.filter((x) => pc(x.p) <= 5).length, top = list[0];
+const rank = (x: (typeof list)[number]) => { const n = pc(x.p); return `${list.filter((y) => pc(y.p) === n).length > 1 ? '공동 ' : ''}${list.filter((y) => pc(y.p) > n).length + 1}위`; };
 const usual = measured(clues[0].from, clues[0].to), odd = list.filter((x) => measured(x.c.from, x.c.to) !== usual).length;
 const title = `AI에게 물으면 겹치기 쉬운 선물 ${list.length}가지`;
 const description = `세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률이에요. ${list.slice(0, 3).map((x) => `${x.c.label} ${pc(x.p)}%`).join(', ')} 순이에요.`;
@@ -21,10 +22,10 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
   <div class="ofil" role="group" aria-label="받는 분"><button type="button" data-a="" aria-pressed="true">모두</button>{AUDS.map((a) => <button type="button" data-a={a.key} aria-pressed="false">{a.name}</button>)}</div>
   <p class="onote">이름은 가장 잘 겹치는 답이에요. {odd ? `날짜가 없는 선물은 ${usual}이에요.` : `모두 ${usual}이에요.`}</p>
   <noscript><style>.olist li.rest { display: grid !important; } .omore { display: none !important; }</style></noscript>
-  <ol class="olist">{list.map((x, i) => <li class={`g${gi(x.c.group)}${i > 9 ? " rest" : ""}`} data-aud={audOf(x.c.key)}>
+  <ol class="olist">{list.map((x, i) => <li class={`g${gi(x.c.group)}${i > 9 ? " rest" : ""}`} data-aud={audOf(x.c.key)} data-n={pc(x.p)}>
     <i set:html={giftImg(x.c.key)} />
     <div><h2><a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a></h2>
-      <p>{x.name && x.p > 0 ? <><a href={genrankEntityUrl(x.slug)}>{x.name}</a></> : '세 AI가 함께 답한 이름이 없어요'} {measured(x.c.from, x.c.to) !== usual && <span class="wk">{measured(x.c.from, x.c.to)}</span>}</p>
+      <p><b class="ork">{rank(x)}</b> {x.name && x.p > 0 ? <><a href={genrankEntityUrl(x.slug)}>{x.name}</a></> : '세 AI가 함께 답한 이름이 없어요'} {measured(x.c.from, x.c.to) !== usual && <span class="wk">{measured(x.c.from, x.c.to)}</span>}</p>
       <span class="obar" aria-hidden="true"><span style={`width:${pc(x.p)}%`} /></span></div>
     <b>{x.p > 0 && pc(x.p) === 0 ? '1% 미만' : `${pc(x.p)}%`}</b>
   </li>)}</ol>
@@ -42,7 +43,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
       let who = '', open = false;
       const draw = () => {
         const mine = all.filter((l) => !who || l.dataset.aud === who);
-        all.forEach((l) => { const n = mine.indexOf(l); l.classList.toggle('rest', n > 9 && !open); l.classList.toggle('big', n > -1 && n < 3); l.hidden = n < 0; });
+        all.forEach((l) => { const n = mine.indexOf(l); l.classList.toggle('rest', n > 9 && !open); l.classList.toggle('big', n > -1 && n < 3); l.hidden = n < 0; const v = +l.dataset.n; l.querySelector('.ork').textContent = `${mine.filter((m) => +m.dataset.n === v).length > 1 ? '공동 ' : ''}${mine.filter((m) => +m.dataset.n > v).length + 1}위`; });
         more.hidden = open || mine.length <= 10; more.textContent = `나머지 ${mine.length - 10}가지 보기`;
       };
       btns.forEach((b) => b.addEventListener('click', () => { who = b.dataset.a; open = false; btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
@@ -61,8 +62,9 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
   @media (max-width: 480px) { .olist li { grid-template-columns: 60px minmax(0, 1fr) 58px; gap: 12px; } .olist i { width: 60px; height: 60px; } .olist li > b { font-size: 22px; } .ogo a { display: block; text-align: center; } }
   .onote { margin: 16px 0 12px; font-size: 15px; color: var(--slate); } .olist li.rest { display: none; }
   .olist li { padding: 10px 0; } .olist h2 { line-height: 1.2; } .olist p { margin: 0 0 6px; font-size: 15px; } .obar { height: 6px; }
-  .olist li.big { grid-template-columns: 104px minmax(0, 1fr) auto; padding: 14px 16px; border: 0; background: var(--c); color: var(--on); outline: 1.5px dashed currentColor; outline-offset: -6px; } .olist li.big[hidden] { display: none; } .olist li.big + li.big { border-top: 2px solid #fff; }
-  .olist li.big i { width: 104px; height: 104px; } .olist li.big a, .olist li.big .wk { color: inherit; } .olist li.big h2 { font-size: 28px; } .olist li.big > b { font-size: 36px; } .olist li.big .obar { display: none; }
+  .olist li.big { grid-template-columns: 104px minmax(0, 1fr) 92px; padding: 14px 16px; border: 0; background: var(--c); color: var(--on); outline: 1.5px dashed currentColor; outline-offset: -6px; } .olist li.big[hidden] { display: none; } .olist li.big + li.big { border-top: 2px solid #fff; }
+  .olist li.big i { width: 104px; height: 104px; } .olist li.big a, .olist li.big .wk { color: inherit; } .olist li.big h2 { font-size: 28px; } .olist li.big > b { font-size: 36px; } .olist li.big .obar { background: color-mix(in srgb, currentColor 25%, transparent); } .olist li.big .obar span { background: currentColor; } .ork { margin-right: 4px; }
   .omore { font: inherit; font-weight: 700; display: block; width: 100%; min-height: 52px; margin: 16px 0 0; border: 0; border-radius: 12px; background: #d9e3f3; color: var(--ink); cursor: pointer; } .omore[hidden] { display: none; } .omore:focus-visible, .ofil button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  @media (max-width: 480px) { .ofil { flex-wrap: nowrap; overflow-x: auto; margin: 16px -20px 0; padding: 3px 20px; scrollbar-width: none; } .ofil button { flex: none; padding: 8px 14px; } .olist li:not(.big) { grid-template-columns: 48px minmax(0, 1fr) 58px; } .olist li:not(.big) i { width: 48px; height: 48px; } .olist li.big { grid-template-columns: 84px minmax(0, 1fr) auto; gap: 10px; margin: 0 -20px; padding: 10px 20px; } .olist li.big i { width: 84px; height: 84px; } .olist li.big h2 { font-size: 22px; } .olist li.big > b { font-size: 28px; } .ogo a { margin-top: 12px; } }
+  @media (max-width: 480px) { .ofil { flex-wrap: nowrap; overflow-x: auto; margin: 16px -20px 0; padding: 3px 20px; scrollbar-width: none; } .ofil button { flex: none; padding: 8px 14px; } .olist li:not(.big) { grid-template-columns: 48px minmax(0, 1fr) 58px; } .olist li:not(.big) i { width: 48px; height: 48px; } .olist li.big { grid-template-columns: 84px minmax(0, 1fr) 68px; gap: 10px; margin: 0 -20px; padding: 10px 20px; } .olist li.big i { width: 84px; height: 84px; } .olist li.big h2 { font-size: 22px; } .olist li.big > b { font-size: 28px; } .ogo a { margin-top: 12px; } }
+  @media (max-width: 360px) { .ork { display: block; } }
 </style>

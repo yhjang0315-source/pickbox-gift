@@ -14,6 +14,7 @@ import { AUDS } from '../../lib/gift/clues';
   :is(#room, #create) .whot button { flex: 1 1 auto; font: inherit; font-weight: 700; font-size: 17px; line-height: 1.25; min-height: 48px; padding: 8px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); cursor: pointer; word-break: keep-all; }
   :is(#room, #create) .whot button[aria-pressed='true'] { background: var(--ink); color: #fff; } :is(#room, #create) .whot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .whos[hidden] { display: none !important; }
+  @media (max-width: 360px) { :is(#room, #create) .whot { gap: 2px; padding: 4px; } :is(#room, #create) .whot button { font-size: 15px; padding: 8px 4px; } }
   #room .whot { background: #fff; margin-top: 4px; }
 </style>
 <script is:inline>

@@ -313,7 +313,7 @@ async function load(focus) {
         : info.count
           ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.`
           : '아직 아무도 안 골랐어요.'
-    : `${info.count}명이 하나씩 맡았어요.`;
+    : `${info.count}명, 겹친 선물 0개`;
   // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
   $('sharebox').hidden = !(open && (owner || (me && !editing && !info.invite)));
   $('invbox').hidden = !info.invite;
@@ -679,7 +679,7 @@ function whyText(rank, n, cnt, lost, same) {
   const was = turned && mine.includes(me.plain) ? me.plain : null;
   const clearer =
     was && !own && topHits(g) > topHits(byKey[was])
-      ? ` ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI 답 1위가 ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번, ${esc(josa(g.label, '은', '는'))} ${topHits(g)}번이에요(24번 중).`
+      ? ` ${lowOf(g) || lowOf(byKey[was]) ? '내 예산에 맞는 ' : ''}AI가 같은 답을 ${esc(josa(g.label, '은', '는'))} 24번 중 ${topHits(g)}번, ${esc(josa(labelOf(was), '은', '는'))} ${topHits(byKey[was])}번 했어요.`
       : '';
   if (lost === null)
     return `${turned ? '<span class="aibadge">AI 답으로 바뀌었어요</span> ' : ''}${moved() ? '내가 고른 단서예요.' : `내가 ${['첫', '두', '세', '네', '다섯'][rank]} 번째로 고른 단서예요.`}${own || clearer || ` 모두의 예산과 고른 순서${same ? '' : ', AI 답'}에 맞추느라 먼저 고른 단서는 밀렸어요. 다른 사람의 담당은 알려 주지 않아요.`}`;
@@ -721,7 +721,7 @@ const numText = (g) =>
 function pathBox(g) {
   const mine = me.ranking.filter((k) => byKey[k]),
     rows = mine.includes(me.pick) ? mine : [...mine, me.pick];
-  return `<section class="path"><p class="role">${aiRole()} <span id="effline"></span></p>${plainText()}<details class="fd"><summary>고른 단서별 AI 답과 숫자 설명</summary><p id="gap"></p><p class="mbt">${rows.length > 1 ? '고른 단서별 AI 답' : '내 선물의 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
+  return `<section class="path"><p class="role">${aiRole()}</p>${plainText()}<details class="fd"><summary>고른 단서별 AI 답과 숫자 설명</summary><p id="effline"></p><p id="gap"></p><p class="mbt">${rows.length > 1 ? '고른 단서별 AI 답' : '내 선물의 AI 답'}<small>1위가 24번 중 나온 횟수</small></p><div class="mb" role="list">${rows
     .map((k) => {
       const x = byKey[k],
         l = !tooDear(k) && lowOf(x),
@@ -1002,7 +1002,9 @@ function daysLeft() {
   return info.day ? Math.round((Date.parse(info.day) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
 }
 // 이제 할 일: 가격 견주기 → 샀다고 표시하기 → 같이 준비하는 사람에게 알리기. 지금 할 것 하나만 진하게 보인다
-function todoBox(g) {
+let budNote = ''; // 가격대 뒤에 붙는 예산 안내. 샀어요를 눌러 다시 그릴 때도 쓴다
+function todoBox(g, note = budNote) {
+  budNote = note;
   const brand = (n) => [...g.brands, ...g.rare].find((b) => b.name === n),
     hits = (n) => brand(n)?.hits,
     ais = (n) => brand(n)?.n,
@@ -1010,11 +1012,11 @@ function todoBox(g) {
   return `<section class="todo${me.bought ? ' got' : ''}" id="todo" aria-label="이제 할 일"><ol>
     ${
       g
-        ? `<li class="t1"><h3>${g.picks.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'}</h3><div class="cmp">${g.picks
+        ? `<li class="t1"><h3>${g.picks.length > 1 ? '가격을 견줘 하나 고르기' : '가격 보기'} <small>약 ${won(g.min)}~${won(g.max)}원</small></h3><div class="cmp">${g.picks
             .map((n) =>
               priceLink(n, g).replace(/>([^<]*)<\/a>$/, (_, t) => `><b>${esc(n)}</b><span>${hits(n) ? `${g.tries}번 중 ${hits(n)}번${ais(n) ? `, AI ${ais(n)}곳` : ''}` : ''}</span><em>${t}</em></a>`),
             )
-            .join('')}</div></li>`
+            .join('')}</div>${note ? `<p class="small over">${note.replace(/^\. /, '')}</p>` : ''}</li>`
         : ''
     }
     <li class="t2"><h3>샀으면 표시하기</h3><button type="button" id="bought" aria-pressed="${me.bought ? 'true' : 'false'}">${me.bought ? '✓ 샀어요 (취소하려면 누르기)' : '샀어요'}</button>
@@ -1177,15 +1179,16 @@ async function showMine() {
     <div class="gift ${gOf(me.pick)}${seen ? ' done' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <div class="clq"><span class="${gOf(me.pick)}">${rank >= 0 && g ? esc(g.text) : 'AI 답으로 골랐어요'}</span></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
-      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">AI 6곳에<br />${g.tries}번 물었어요</p>` : ''}</div>
+      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">AI 답 1위는<br />${g.tries}번 중 ${(byKey[me.pick]?.five?.[0] ?? g.brands[0]).hits}번</p>` : ''}</div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    ${todoBox(g)}
-    <div class="dtop">${g ? `<div class="buybox">${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>AI가 답한 이름 모두 보기</summary>${g.duel}${topFive(byKey[me.pick]).replace('<details class="fd top5">', '<details class="fd top5" open>')}${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    ${todoBox(g, g ? money(g) : '')}
+    <div id="saved"></div>
+    <div class="dtop">${g ? `<div class="buybox">${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p>${swapBox()}${soonText()}<p class="small">가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}<details class="fd aiwhy"><summary>AI가 답한 이름 모두 보기</summary>${g.duel}${topFive(byKey[me.pick]).replace('<details class="fd top5">', '<details class="fd top5" open>')}${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">${rank >= 0 ? '' : `“${esc(g.text)}”`}</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g
-        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="saved"></div><div id="sumbox"></div>${cardBlock(g)}${madeBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
-        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="saved"></div><div id="sumbox"></div><div id="fam"></div>`
+        ? `${DEMO || localStorage.getItem(ownKey) ? '' : '<p class="small keepline">다른 기기에서 보려면 <button type="button" class="linkish" id="keepnow">내 기록 링크 복사</button> <span id="keepmsg" role="status"></span></p>'}<div id="sumbox"></div>${cardBlock(g)}${madeBlock(g)}<div id="poolbox"></div><div id="fam">${wait}</div>`
+        : `<p><a href="/c/${esc(me.pick)}">AI가 함께 꼽은 브랜드 보기</a></p><div id="sumbox"></div><div id="fam"></div>`
     }
     ${g ? '' : `<details class="fd"><summary>숫자는 어디서 왔나요?</summary>${numText(g)}</details>`}</div>`;
   if (g)

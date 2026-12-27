@@ -690,7 +690,7 @@ legend:focus {
   padding: 6px 10px;
   border: 0;
   border-radius: 12px;
-  background: #d9e3f3;
+  background-color: #d9e3f3;
   color: var(--ink);
 }
 .owner.quiet {
@@ -1913,5 +1913,72 @@ legend:focus {
   #solo #go.soft {
     padding-block: 11px;
     font-size: 17px;
+  }
+}
+@media (max-width: 350px) {
+  .cmp a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cmp a em,
+  .cmp:has(i) a em {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 4px;
+    text-align: left;
+  }
+}
+.budnow select,
+.budm select {
+  appearance: none;
+  padding-right: 36px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+.todo h3 small {
+  margin-left: 4px;
+  font-family: Pretendard, sans-serif;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.todo .over {
+  margin: 10px 0 0;
+}
+.alone + * + .todo,
+.alone + .todo {
+  margin-top: 0;
+}
+.alone {
+  margin: 12px 0;
+}
+#detail > #saved {
+  margin-top: 28px;
+}
+@media (max-width: 720px) {
+  .cat:first-child .catb {
+    display: grid;
+  }
+  .cat:first-child .catb .pl {
+    display: grid;
+    place-items: center;
+    min-height: 52px;
+  }
+  .cat:not(:first-child) > .fd:not([open]) > summary {
+    justify-content: flex-start;
+  }
+  .cat:not(:first-child) > .fd:not([open]) > summary::after {
+    margin-left: 0;
+    padding-left: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .gift.done .pfact {
+    padding: 10px 8px;
+  }
+}
+@media (max-width: 720px) {
+  #room .pick {
+    min-height: 68px;
+    padding-block: 10px;
   }
 }
