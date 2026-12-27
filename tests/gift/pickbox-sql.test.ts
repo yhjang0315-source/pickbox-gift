@@ -14,17 +14,6 @@ describe('pickbox sql', () => {
   });
 });
 
-import { loadAll } from '../../src/lib/genrank/load';
-import { buildGifts } from '../../src/lib/gift/gifts';
-describe('pickbox ai strength', () => {
-  it('gifts.ai in 0005 matches top-3 AI votes from the data', () => {
-    const sql = readFileSync('supabase/migrations/0005_fair_assign.sql', 'utf8');
-    const db: Record<string, number> = Object.fromEntries([...sql.matchAll(/\('(products-[a-z-]+)',(\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
-    for (const m of readFileSync('supabase/migrations/0007_monitors.sql', 'utf8').matchAll(/set ai = (\d+) where key = '([a-z-]+)'/g)) db[m[2]] = Number(m[1]);
-    for (const g of buildGifts(loadAll().map((x) => x.consensus))) expect(db[g.key]).toBe(g.top.reduce((s, b) => s + b.picked, 0));
-  });
-});
-
 import { readdirSync } from 'node:fs';
 it('README가 마지막 마이그레이션 번호까지 안내한다', () => {
   const last = readdirSync('supabase/migrations').sort().at(-1)!.slice(0, 4);
@@ -36,6 +25,11 @@ it('가족 결과가 개인별 1순위를 내려보내지 않는다', () => {
 });
 
 it('setup.sql은 migrations를 순서대로 모두 담는다', () => {
-  const dir = 'supabase/migrations', want = readdirSync(dir).sort().map((f) => `\n-- ${f}\n${readFileSync(`${dir}/${f}`, 'utf8')}`).join('');
+  const dir = 'supabase/migrations', want = readdirSync(dir).sort().map((f) => `\n-- ${f}\n${readFileSync(`${dir}/${f}`, 'utf8')}`).join('') + `\n-- scores.sql\n${readFileSync('supabase/scores.sql', 'utf8')}`;
   expect(readFileSync('supabase/setup.sql', 'utf8').split('\n').slice(1).join('\n')).toBe(want);
+});
+
+import { scoresSql } from '../../scripts/db/scores';
+it('나누는 식의 AI 점수(scores.sql)는 지금 데이터로 계산한 값이다', () => {
+  expect(readFileSync('supabase/scores.sql', 'utf8')).toBe(scoresSql());
 });

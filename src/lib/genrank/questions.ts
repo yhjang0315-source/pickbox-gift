@@ -1,10 +1,11 @@
 import { clean } from '../gift/clues';
 export interface QuestionView {
-  slug: string; text: string; intent: string;
+  slug: string; text: string; intent: string; week?: string; // 답을 받은 주. 없으면 품목의 마지막 주
   answers: { modelId: string; name: string; status: 'ok' | 'empty' | 'failed'; brands: { slug: string; name: string; rank: number }[] }[];
 }
 interface QItem { slug: string; text: string; intent: string; status: string; rank?: { score?: number } }
 interface RItem {
+  week?: string;
   question: { slug: string };
   models: { model_id: string; name: string }[];
   responses: { model_id: string; status: 'ok' | 'empty' | 'failed'; entities: { slug: string; name: string; rank: number }[] }[];
@@ -26,7 +27,7 @@ export function buildQuestionViews(questions: { questions: QItem[] }, results: {
           ? [...resp.entities].sort((a, b) => a.rank - b.rank).map(({ slug, name, rank }) => ({ slug, name, rank }))
           : [],
       }));
-      return { slug: q.slug, text: q.text, intent: q.intent, answers };
+      return { slug: q.slug, text: q.text, intent: q.intent, week: r?.week, answers };
     });
 }
 

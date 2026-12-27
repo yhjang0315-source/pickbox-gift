@@ -1,3 +1,4 @@
+import { measured } from '../lib/genrank/period';
 import { DAILY_USE, LIGHT, MEMO, WAYS, type Way } from '../lib/gift/ways';
 // 혼자 쓰기: 서버에 아무것도 보내지 않고 이 화면에서 후보를 정한다. 고른 내용은 주소의 # 뒤에만 남는다.
 import { madeFor, madeHtml } from '../lib/gift/made.js';
@@ -23,6 +24,8 @@ interface Item {
   min: number;
   max: number;
   tries: number;
+  from: string;
+  to: string;
   top: Brand[];
   picks: string[];
   /** 권한 이름 가운데 가장 적게 나온 횟수 */ low1: number;
@@ -148,7 +151,7 @@ function board(ways: Map<Way, string[]>) {
         b.slug ? `<a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>` : esc(b.name);
     others.forEach((k) => seen.add(k));
     return `<section class="cat" data-cat="${key}"><h2>${name}</h2><p class="small">${text}</p>
-      <div class="catm"><i aria-hidden="true">${it.img}</i><div><h3>${esc(it.label)}</h3><p><b>${named.map(link).join(', ')}</b> <span class="nw">${named.length > 1 ? '똑같이 ' : ''}${it.tries}번 중 ${hits}번</span></p><p class="small">약 ${won(it.min)}~${won(it.max)}원</p></div></div>
+      <div class="catm"><i aria-hidden="true">${it.img}</i><div><h3>${esc(it.label)}</h3><p><b>${named.map(link).join(', ')}</b> <span class="nw">${named.length > 1 ? '똑같이 ' : ''}${it.tries}번 중 ${hits}번</span></p><p class="small muted">${measured(it.from, it.to)}</p><p class="small">약 ${won(it.min)}~${won(it.max)}원</p></div></div>
       <p class="catb"><a class="pl" href="${esc(shopUrl(brand, it))}" target="_blank" rel="noopener">${priceText(it)}</a> <button type="button" data-more="${it.key}">자세히 보기</button> <button type="button" data-have="${it.key}">이미 있대요</button></p>
       ${topFive(it)}
       ${
@@ -168,7 +171,7 @@ function board(ways: Map<Way, string[]>) {
       .join('')}</div>
     ${madeHtml(madeNow(), D.MADE_AI, daysLeft())}
     <p class="row" style="margin-top:30px">${gone.length ? '<button type="button" id="back">뺀 선물 다시 넣기</button> ' : ''}<button type="button" id="again" class="ghost">단서 고르기</button></p>
-    <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 ${D.from} 주부터 ${D.to} 주까지의 GenRank.com 기록이에요.</p>`;
+    <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 GenRank.com 기록이고, 측정한 날은 선물마다 적었어요.</p>`;
   out.querySelectorAll<HTMLElement>('[data-more]').forEach((b) =>
     b.addEventListener('click', () => {
       way = b.closest<HTMLElement>('[data-cat]')!.dataset.cat as Way;
@@ -845,7 +848,7 @@ function result(focus = true) {
       <h2>카드 문구</h2>
       <div class="note"><label for="card">고쳐 써도 돼요</label><textarea id="card" rows="2" maxlength="200">${esc(cardFor(it.card, w.o?.key ?? ''))}</textarea><button type="button" id="copy">문구 복사</button> <span id="copymsg" class="muted small" role="status"></span></div>
       </div></div>
-      <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문</p><h3>“${esc(it.question)}”</h3>
+      <section class="ask"><p class="small muted">AI 6곳에 4주 동안 ${it.tries}번 물은 질문(${measured(it.from, it.to)})</p><h3>“${esc(it.question)}”</h3>
         ${it.duel && (rareFirst || it.picks.length > 1) ? `<p class="small rv">${it.duel}</p>` : ''}
         ${few ? `<details class="fd"${rareFirst ? ' open' : ''}><summary>덜 흔한 이름 ${left.length}개 ${rareFirst ? '더 ' : ''}보기</summary>${few}</details>` : ''}
         <p class="small muted">사기 전에 후기를 확인하세요. <a href="/c/${it.cat}/q/${it.q}">AI별 답</a> · <a href="https://www.genrank.com/ko-kr/c/${it.cat}">GenRank.com 순위</a></p></section>${aside ? '</details>' : ''}
@@ -854,7 +857,7 @@ function result(focus = true) {
       ${rest.length ? `<h2>다른 후보</h2><ul class="more-c">${rest.map((c) => `<li class="g${c.it.g}"><button type="button" data-go="${c.it.key}"><i>${c.it.img}</i><span><b>${esc(c.it.label)}</b><small>${auto ? esc(clue(c.from[0]).text.replace(/다$/, '다면')) : c.from.map((k) => esc(clue(k).text)).join(' + ')}${c.over ? '. 예산보다 비싸요' : c.why && (c.why.startsWith('철이') || c.from.length > 1 || order.indexOf(c.from[0]) < Math.min(...cur.from.map((k) => order.indexOf(k)))) ? `. ${c.why}` : ''}</small></span></button></li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h2>다음 기념일에 쓸 단서</h2><p class="muted">이번에 안 쓴 단서를 다가오는 날에 맞춰 뒀어요.${idleText(idle, from)}${order.some((k) => apart(k, from)) ? ' 나이대가 먼 단서는 뺐어요.' : ''} AI 답은 ${D.to} 주까지의 기록이라, 브랜드는 그때 다시 확인하세요.</p><ul class="later">${plan.map((p) => `<li><span>${esc(p.o.name)}<br /><small class="muted">${p.o.day!.replace(/-/g, '. ')}</small></span><span><b>${esc(p.it.label)}</b><small class="muted">${esc(p.it.text)}</small></span></li>`).join('')}</ul><p><button type="button" id="cal">2주 전 알림을 달력에 넣기</button></p>` : ''}
       <p class="row" style="margin-top:30px">${auto ? '<button type="button" id="toboard">카테고리별 추천으로</button> ' : ''}<button type="button" id="again" class="ghost">${auto ? '단서 고르기' : '단서 다시 고르기'}</button></p>
-      <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 ${D.from} 주부터 ${D.to} 주까지의 GenRank.com 기록이에요.</p>`;
+      <p class="small muted">여럿이 준비한다면 <a href="/#create">선물방</a>을 만들어 보세요. AI 답은 GenRank.com 기록이고, 측정한 날은 선물마다 적었어요.</p>`;
     if (names.length > 1)
       out.querySelectorAll('.buybox .many li').forEach((li, i) => li.insertAdjacentHTML('beforeend', price(names[i]))); // 후보가 여럿이면 이름마다
     if (!aside) {

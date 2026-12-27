@@ -13,7 +13,9 @@
     "test": "vitest run",
     "fetch": "tsx scripts/data/fetch.ts",
     "fetch:clues": "tsx scripts/data/fetch-clues.ts",
-    "sql": "sh scripts/db/join-sql.sh && tsx scripts/db/functions.ts",
+    "refresh": "tsx scripts/data/refresh.ts",
+    "sql": "tsx scripts/db/scores.ts && sh scripts/db/join-sql.sh && tsx scripts/db/functions.ts",
+    "demo": "DEMO_WRITE=1 vitest run tests/gift/demo.test.ts",
     "check:release": "tsx scripts/check/check-release.ts"
   },
   "author": "",

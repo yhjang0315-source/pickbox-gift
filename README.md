@@ -30,6 +30,24 @@ GenRank API ──(npm run fetch)──> data/ ──(astro build)──> 정적
 | 혼자 고르기 | `src/pages/solo.astro`, `src/scripts/solo.ts` |
 | 나누는 식 | `supabase/functions.sql`(완성본), `supabase/migrations/`(바뀐 순서) |
 
+## 쓰는 GenRank.com API 경로
+
+모두 `https://www.genrank.com/api/v2` 아래 GET 요청이고 `language=ko`를 붙입니다. 화면에서 직접 부르지 않고 `scripts/data/`가 받아 `data/`에 저장합니다.
+
+| 경로 | 쓰는 곳 | 저장하는 곳 |
+|---|---|---|
+| `/runs?weeks=4` | 새 주 측정이 끝났는지 확인 (`refresh.ts`) | `data/refresh.json` |
+| `/questions/results?slugs=...` | 단서·품목 질문의 AI별 답과 4주 반복 횟수(`cells_4w`). 선물 이름, "24번 중 몇 번", 나누는 점수가 여기서 나옵니다 | `data/clue_cells.json`, `data/raw/<품목>/results.json` |
+| `/categories/{key}/matrix?limit=50` | 품목마다 AI별로 많이 말한 브랜드 (`/c/<품목>`) | `data/raw/<품목>/matrix.json` |
+| `/categories/{key}/questions?limit=200` | 품목의 질문 목록 (`/c/<품목>/q/<질문>`) | `data/raw/<품목>/questions.json` |
+| `/categories?limit=1000` | 품목 이름과 묶음 | `data/cats.json` |
+
+**새 주 갱신**: GitHub Actions([refresh.yml](.github/workflows/refresh.yml))가 날마다 `/runs`를 보고, 새 주 측정이 끝났으면 `npm run refresh`로 저장한 답을 새것으로 바꿉니다. 무료 키는 하루에 질문 100개까지라 여러 날에 나눠 이어 받습니다. 점수를 다시 계산하고 시험을 통과한 것만 올립니다. 숫자 옆의 "○월 ○일~○월 ○일 측정"은 그 선물의 답을 실제로 잰 날입니다.
+
+**늦거나 실패할 때**: 2.5초를 넘기면 "평소보다 오래 걸려요"가 뜨고, 시간 초과·연결 끊김·서버 오류를 나눠 알리고 다시 열기 버튼을 보여 줍니다(`src/scripts/net.js`). AI가 답하지 않은 칸은 "답변 없음", 못 잰 칸은 "측정 실패"로 적습니다(`src/components/data/QuestionTable.astro`).
+
+**페이지마다 다른 제목, 설명, 공유 그림**: `src/layouts/Base.astro`가 `title`, `description`, `ogImage`를 받아 넣습니다. 품목(`/c/<품목>`), 브랜드(`/c/<품목>/b/<브랜드>`), 질문(`/c/<품목>/q/<질문>`) 페이지는 그 답의 내용으로 제목과 설명을 쓰고, 공유 그림도 `src/pages/og/`에서 하나씩 만듭니다.
+
 ## 바로 실행하기 (키 없이)
 
 저장소에 수집한 데이터(`data/raw/`)가 들어 있어 API 키 없이 사이트 전체가 만들어집니다. 선물방까지 돌려 보려면 `npm run dev:rooms` 한 줄이면 됩니다. 메모리 안의 Postgres에 `supabase/setup.sql`을 그대로 깔아, 계정이나 설치 없이 방 만들기부터 나누기까지 됩니다(끄면 방은 사라집니다). `npm run dev`와 `npm run build`에서는 `.env`가 비어 있으면 방 만들기를 막습니다(시험 방이 운영 데이터베이스에 생기지 않게).
@@ -63,14 +81,14 @@ npm run preview   # http://localhost:4321
 ## 내 Supabase로 선물방 돌리기
 
 1. [Supabase](https://supabase.com)에서 프로젝트를 만듭니다(서울 리전 권장).
-2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0040을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
+2. SQL Editor에 `supabase/setup.sql` 하나를 붙여 넣고 실행합니다(`supabase/migrations/`의 0001 → 0040과 데이터로 계산한 점수 `supabase/scores.sql`을 차례로 이어 붙인 파일. 다시 만들기는 `npm run sql`). Supabase CLI가 있으면 `supabase link` 뒤 `supabase db push`.
 3. (필수) 만료된 방과 접속 기록 지우기: 개인정보처리방침에서 약속한 일이라 꼭 켭니다. SQL Editor에서 `create extension if not exists pg_cron; select cron.schedule('pickbox-cleanup', '17 3 * * *', 'select public.pb_cleanup()');`
 4. 꼭 바꿔 주세요. `.env`를 비워 두면 `npm run dev`든 `npm run build`든 방 만들기가 막힙니다(시험 방이 운영 데이터베이스에 생기지 않게. 운영 배포만 `vercel.json`의 `PUBLIC_PICKBOX_LIVE=1`로 엽니다). 예시 방과 혼자 고르기는 그대로 됩니다. Project Settings → API에서 URL과 **publishable** 키를 복사해 `.env`(`.env.example` 참고)의 `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`에 넣습니다. service_role 키는 절대 넣지 마세요. 테이블은 RLS로 막혀 있고 익명 사용자는 `pb_` 함수만 실행할 수 있습니다.
 
 ## 데이터 다시 받기
 
 1. https://www.genrank.com/api-key 에서 키를 발급받아 `.env`의 `GENRANK_API_KEY`에 넣습니다(또는 `export GENRANK_API_KEY=grk_...`).
-2. `npm run fetch` — 품목 87개를 받습니다. 분당 요청 제한을 지키며, 이미 받은 파일은 건너뛰므로 중단되면 다시 실행해 이어 받습니다. 저장소에 든 데이터를 새로 받으려면 `npm run fetch -- --force`를 씁니다. 단서와 겹치기 질문의 4주 기록은 `npm run fetch:clues`로 받습니다.
+2. 새 주만 받을 때는 `npm run refresh`(하루 한도만큼 받고 멈추며, 다음에 이어 받음). 처음부터 다 받을 때는 `npm run fetch` — 품목 87개를 받습니다. 분당 요청 제한을 지키며, 이미 받은 파일은 건너뛰므로 중단되면 다시 실행해 이어 받습니다. 저장소에 든 데이터를 새로 받으려면 `npm run fetch -- --force`를 씁니다. 단서와 겹치기 질문의 4주 기록은 `npm run fetch:clues`로 받습니다.
 3. 회사 프록시 뒤라면 `NODE_EXTRA_CA_CERTS=<CA 파일>`을 함께 지정하세요.
 
 ## 배포

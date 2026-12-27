@@ -749,3 +749,19 @@ td a,
   height: 44px;
   object-fit: contain;
 }
+/* 서버 응답이 늦을 때 화면 아래에 뜨는 안내(src/scripts/net.js) */
+.slowbar:not([hidden]) {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  bottom: 20px;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  margin: 0;
+  padding: 13px 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}

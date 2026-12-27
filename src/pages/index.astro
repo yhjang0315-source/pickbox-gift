@@ -1,5 +1,5 @@
 ---
-import { weekRange } from '../lib/genrank/period';
+import { weekRange, measured } from '../lib/genrank/period';
 import Base from '../layouts/Base.astro';
 import WhoChips from '../components/gift/WhoChips.astro';
 import When from '../components/gift/When.astro';
@@ -13,7 +13,7 @@ import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '.
 const loaded = loadAll();
 const all = loaded.map((x) => x.consensus);
 const every = buildClues(loaded), clues = every.filter((c) => audOf(c.key) === 'parents');
-const period = weekRange(all[0].window.from_week, all[0].window.to_week);
+const period = weekRange(every[0].from, every[0].to);
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: SITE_NAME, url: SITE_URL, description: SITE_TAGLINE, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } };
 const by = (k: string) => every.find((c) => c.key === k)!;
 /** 예시 칸에서 눌러 볼 단서 */
@@ -27,7 +27,7 @@ const FACE = [
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
 const TRY = FACE.flatMap((f) => f.keys.map((k) => ({ ...by(k), aud: f.aud })));
-const tryData = TRY.map((c) => ({ aud: c.aud, key: c.key, b: [2, 3, 4, 1, 0].find((i) => c.min < [3, 5, 10, 20, 1e9][i] * 1e4 && c.max > [0, 3, 5, 10, 20][i] * 1e4), label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, also: ties(c).slice(1).map((b) => `, ${b.name}`).join(''), img: giftImg(c.key, true) }));
+const tryData = TRY.map((c) => ({ aud: c.aud, key: c.key, b: [2, 3, 4, 1, 0].find((i) => c.min < [3, 5, 10, 20, 1e9][i] * 1e4 && c.max > [0, 3, 5, 10, 20][i] * 1e4), label: c.label, g: gi(c), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), hits: c.brands[0].hits, when: measured(c.from, c.to), also: ties(c).slice(1).map((b) => `, ${b.name}`).join(''), img: giftImg(c.key, true) }));
 // 예시 방과 같은 결과를 쓴다(실제 나누기 함수의 결과, demo.json)
 const SWAP = DEMOS.map((r) => { const m = r.people[0].me; return { aud: r.aud, title: r.title, a: every.find((c) => c.key === m.plain)!, b: every.find((c) => c.key === m.pick)!, hi: m.hi,
   who: josa(m.nickname, '이', '가') }; });
@@ -61,19 +61,19 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
         <li>
           <h3>각자 단서를 골라요</h3><p>단서마다 AI가 많이 답한 선물이 있어요. 눌러 보세요.</p>
           <div class="tchips">{TRY.map((c, i) => c.aud === f.aud && <button type="button" class={`tc g${gi(c)}`} data-i={i} aria-pressed={c.key === f.keys[0] ? 'true' : 'false'}>{c.text}</button>)}</div>
-          <div class="tout" aria-live="polite"><i set:html={giftImg(f.keys[0])} /><div><strong>{by(f.keys[0]).label}</strong><p>AI 답 {ties(by(f.keys[0])).length > 1 && '공동 '}1위 <a href={genrankEntityUrl(by(f.keys[0]).brands[0].slug)}>{by(f.keys[0]).brands[0].name}</a>{ties(by(f.keys[0])).slice(1).map((b) => `, ${b.name}`).join('')}, <span class="nw">24번 중 {by(f.keys[0]).brands[0].hits}번</span></p></div></div>
+          <div class="tout" aria-live="polite"><i set:html={giftImg(f.keys[0])} /><div><strong>{by(f.keys[0]).label}</strong><p>AI 답 {ties(by(f.keys[0])).length > 1 && '공동 '}1위 <a href={genrankEntityUrl(by(f.keys[0]).brands[0].slug)}>{by(f.keys[0]).brands[0].name}</a>{ties(by(f.keys[0])).slice(1).map((b) => `, ${b.name}`).join('')}, <span class="nw">24번 중 {by(f.keys[0]).brands[0].hits}번</span> <span class="wk">{measured(by(f.keys[0]).from, by(f.keys[0]).to)}</span></p></div></div>
         </li>
         {SWAP.filter((w) => w.aud === f.aud).map((w) => <li>
           <h3>AI 답도 보고 나눠요</h3>
           <p>{w.who} 고른 단서에서 {w.a.label}{josa(w.a.label, '과', '와').slice(w.a.label.length)} {w.b.label}{josa(w.b.label, '이', '가').slice(w.b.label.length)} 나왔어요. AI가 같은 답을 더 많이 한 {w.b.label}{josa(w.b.label, '을', '를').slice(w.b.label.length)} 맡아요.</p>
-          <ul class="vs">{[w.a, w.b].map((c, i) => { const t = topOf(c, w.hi); return <li class={i ? 'win' : ''}><span class="vt">{i ? 'AI 답을 보고 나누면' : 'AI 답 없이 나누면'}</span><i set:html={giftImg(c.key)} /><b>{c.label}</b><small>{t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a></small><span class="vb" aria-hidden="true"><span style={`width:${(t.hits / c.tries) * 100}%`} /></span><span class="vn">{c.tries}번 중 <strong>{t.hits}번</strong> 같은 답</span></li>; })}</ul>
+          <ul class="vs">{[w.a, w.b].map((c, i) => { const t = topOf(c, w.hi); return <li class={i ? 'win' : ''}><span class="vt">{i ? 'AI 답을 보고 나누면' : 'AI 답 없이 나누면'}</span><i set:html={giftImg(c.key)} /><b>{c.label}</b><small>{t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a></small><span class="vb" aria-hidden="true"><span style={`width:${(t.hits / c.tries) * 100}%`} /></span><span class="vn">{c.tries}번 중 <strong>{t.hits}번</strong> 같은 답 <span class="wk">{measured(c.from, c.to)}</span></span></li>; })}</ul>
         </li>)}
         <li>
           <h3>한 사람에 하나씩, 내 것만 보여요</h3><p>{ps[0].who} 화면이에요. 다른 사람 선물은 싸여 있어요.</p>
           <div class="quilt">{ps.map(({ who, c, t }, i) => i ? (
             <span class={`patch g${i} q${i}`}><i class="pi"><img src="/gifts/gift.webp" width="320" height="320" alt="보자기로 싼 선물" loading="lazy" /></i><span class="v">{who}</span><span class="w">본인만 볼 수 있어요</span></span>
           ) : (
-            <span class={`patch g${i} q${i}`}><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span></span></span>
+            <span class={`patch g${i} q${i}`}><i class="pi" set:html={giftImg(c.key)} /><span class="v">{c.label}</span><span class="w">{who} 담당</span><span class="a">AI 답 {t.w} <a href={genrankEntityUrl(t.slug)}>{t.name}</a>, <span class="nw">{c.tries}번 중 {t.hits}번</span> <span class="wk">{measured(c.from, c.to)}</span></span></span>
           ))}</div>
         </li>
         <li>
@@ -121,7 +121,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
             <i class="gp" set:html={giftImg(c.key)} />
             <span class="ct">{c.text}</span>
             <a class="cq" href={`/c/${c.cat}/q/${c.q}`}>{c.label}</a>
-            <span class="brands">{topLine(c).startsWith('공동') ? '공동 1위 ' : '1위 '}<a href={genrankEntityUrl(c.brands[0].slug)}>{c.brands[0].name}</a>{ties(c).length > 1 && ` 외 ${ties(c).length - 1}개`}, <span class="nw">{c.tries}번 중 {c.brands[0].hits}번</span></span>
+            <span class="brands">{topLine(c).startsWith('공동') ? '공동 1위 ' : '1위 '}<a href={genrankEntityUrl(c.brands[0].slug)}>{c.brands[0].name}</a>{ties(c).length > 1 && ` 외 ${ties(c).length - 1}개`}, <span class="nw">{c.tries}번 중 {c.brands[0].hits}번</span> <span class="wk">{measured(c.from, c.to)}</span></span>
           </li>
         ))}
       </ul>
@@ -136,7 +136,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       const d = tryData[Number(b.dataset.i)], li = b.closest('li'), name = Object.assign(document.createElement('a'), { textContent: d.name, href: d.url });
       li.querySelectorAll('.tc').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       li.querySelector('.tout i').innerHTML = d.img; li.querySelector('.tout strong').textContent = d.label;
-      li.querySelector('.tout p').replaceChildren(`AI 답 ${d.also && '공동 '}1위 `, name, `${d.also}, `, Object.assign(document.createElement('span'), { className: 'nw', textContent: `24번 중 ${d.hits}번` }));
+      li.querySelector('.tout p').replaceChildren(`AI 답 ${d.also && '공동 '}1위 `, name, `${d.also}, `, Object.assign(document.createElement('span'), { className: 'nw', textContent: `24번 중 ${d.hits}번` }), ' ', Object.assign(document.createElement('span'), { className: 'wk', textContent: d.when }));
     }));
     document.querySelectorAll('.face').forEach((b) => b.addEventListener('click', () => {
       document.querySelectorAll('.face').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -167,17 +167,18 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
       const btn = form.querySelector('button.primary');
       btn.disabled = true; btn.textContent = '만드는 중…';
       try {
+        const late = setTimeout(() => { btn.textContent = '평소보다 오래 걸려요…'; }, 2500);
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pb_create_room`, {
           method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물`, p_occ: o ? o.key : null, p_day: day, p_aud: aud, p_invite: true }),
-        });
+          body: JSON.stringify({ p_title: /선물$/.test(who) ? who : `${who} 선물`, p_occ: o ? o.key : null, p_day: day, p_aud: aud, p_invite: true }), signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+        }).finally(() => clearTimeout(late));
         if (!res.ok) throw new Error(String(res.status));
         const { room, owner } = await res.json();
         localStorage.setItem(`pb_owner_${room}`, owner);
         const age = document.getElementById('kidage').value; if (aud === 'kid' && Number(age)) localStorage.setItem(`pb_age_${room}`, age);
         location.href = `/r?id=${room}&new=1`;
-      } catch {
-        document.getElementById('err').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+      } catch (err) {
+        document.getElementById('err').textContent = err.name === 'TimeoutError' ? '응답이 너무 늦어 멈췄어요. 잠시 뒤 다시 눌러 주세요.' : !navigator.onLine ? '인터넷이 끊겨 있어요. 연결하고 다시 눌러 주세요.' : '방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';
         btn.disabled = false; btn.textContent = '선물방 만들기';
       }
     });
@@ -200,6 +201,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 </Base>
 
 <style is:global>
+  .wk { white-space: nowrap; font-size: .88em; opacity: .85; }
   .endednote:not([hidden]) ~ .hero { margin-top: 16px; }
   .hero { background: var(--stage); margin: -40px calc(50% - 50vw) 0; }
   .hin { max-width: var(--measure); margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: min(600px, calc(100svh - 72px)); }

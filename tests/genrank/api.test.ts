@@ -34,6 +34,11 @@ describe('api client', () => {
     expect(out).toEqual({ ok: 2 });
     expect(Math.max(...h.sleeps)).toBeGreaterThanOrEqual(5000);
   });
+  it('하루 한도를 다 쓰면 기다리지 않고 남은 수와 함께 알린다', async () => {
+    const h = harness([res(429, {}, { 'Retry-After': '17813', 'X-Quota-Remaining': '47' })]);
+    await expect(h.client.fetchJson('/questions/results', {})).rejects.toMatchObject({ status: 429, left: 47 });
+    expect(h.sleeps).toEqual([]);
+  });
   it('throws ApiError on 404', async () => {
     const h = harness([res(404, {})]);
     await expect(h.client.fetchJson('/x', {})).rejects.toBeInstanceOf(ApiError);

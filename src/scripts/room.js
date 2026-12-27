@@ -1,5 +1,7 @@
 // 선물방 화면. 방의 상태는 서버(supabase의 pb_* 함수)에만 있고, 여기서는 받아서 그리기만 한다.
 import { mountBojagi } from './bojagi';
+import { failText, withSlowNotice } from './net.js';
+import { measured } from '../lib/genrank/period';
 import { drawResult } from './room-image.js';
 import { cardFor } from './card.js';
 import { madeFor, madeHtml } from '../lib/gift/made.js';
@@ -70,12 +72,12 @@ if (DEMO)
   });
 const rpc = async (fn, body) => {
   if (DEMO) return demoRpc(fn, body);
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+  const r = await withSlowNotice(fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout ? AbortSignal.timeout(fn === 'pb_assign' ? 20000 : 8000) : undefined,
-  });
+  }));
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 };
@@ -215,17 +217,23 @@ let invites = null,
   justMade = []; // 방금 초대장을 만든 이름
 // 방장, 고른 사람, 초대받은 사람임을 보여 주는 열쇠. 하나도 안 맞으면 서버가 방 이름과 날을 주지 않는다
 const keysOf = () => [ownKey, meKey, invKey].map((k) => localStorage.getItem(k)).filter(Boolean);
+function showFail(e) {
+  const [title, text] = failText(e);
+  $('failh').textContent = title;
+  $('failp').textContent = `방은 그대로 있어요. ${text}`;
+  $('neterr').hidden = false;
+}
 async function load(focus) {
   let netErr = false;
   info = room
-    ? await rpc('pb_room_info', { p_room: room, p_keys: keysOf() }).catch(() => {
-        netErr = true;
+    ? await rpc('pb_room_info', { p_room: room, p_keys: keysOf() }).catch((e) => {
+        netErr = e;
         return null;
       })
     : null;
   if (netErr || !info) $('loading').hidden = true;
   if (netErr) {
-    $('neterr').hidden = false;
+    showFail(netErr);
     $('room').hidden = true;
     return;
   }
@@ -263,12 +271,12 @@ async function load(focus) {
     try {
       got = await rpc('pb_me', { p_room: room, p_token: token });
       if (!got) localStorage.removeItem(meKey);
-    } catch {
-      meErr = true;
+    } catch (e) {
+      meErr = e;
     }
   }
   if (meErr) {
-    $('neterr').hidden = false;
+    showFail(meErr);
     $('room').hidden = true;
     return;
   } // 이미 고른 사람에게 빈 고르기 칸을 보이지 않는다
@@ -524,7 +532,7 @@ function askBlock(g) {
     fresh = (l) => l.filter((b) => !up.includes(b.name)),
     first = fresh(g.brands.slice(0, g.nt)),
     rare = fresh(g.rare);
-  return `<section class="ask"><p class="small muted">AI 6곳에 물은 질문</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에서는 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번으로 1위예요. ${lowOf(g).clear}` : g.clear}</p>
+  return `<section class="ask"><p class="small muted">AI 6곳에 물은 질문(${measured(g.from, g.to)})</p><h3>“${esc(g.question)}”</h3><p class="cl">${lowOf(g) ? `내 예산에서는 ${esc(lowOf(g).picks[0])}, ${g.tries}번 중 ${lowOf(g).hits}번으로 1위예요. ${lowOf(g).clear}` : g.clear}</p>
     ${first.length ? list(g, first, 'first') : ''}
     ${g.nt > 1 ? `<p class="muted small">${g.nt}개가 ${g.brands[0].hits}번씩 나와 공동 1위예요.</p>` : ''}
     ${rare.length ? `<details class="fd"><summary>덜 흔한 이름 ${rare.length}개 보기</summary><p class="muted small">AI 두 곳 이상에서 나왔지만 ${g.tries}번 중 4~8번뿐인 이름이에요.</p>${list(g, rare, '')}</details>` : ''}
@@ -1071,7 +1079,7 @@ async function showMine() {
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
       <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div></div>
     <div id="detail" ${seen ? '' : 'hidden'}>
-    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
+    <div class="dtop">${g ? `<div class="buybox">${g.duel}${aloneText()}<p class="tip"><b>${g.picks.length > 1 ? '고를 때 볼 것' : '살 때 볼 것'}</b> ${esc(g.tip)}</p><p class="buy">${g.picks.length > 1 ? '' : priceLink(g.picks[0], g)}${boughtBtn}</p>${swapBox()}${soonText()}<p class="small">약 ${won(g.min)}~${won(g.max)}원${money(g) || '.'} 가격은 네이버 쇼핑에서 확인해요. AI 답은 ${measured(g.from, g.to)}, <a href="https://www.genrank.com/ko-kr/c/${g.cat}">GenRank.com</a>.</p>${/(위스키|와인)$/.test(g.shop) ? '<p class="small">술은 배송이 안 되는 것이 많아요. 가까운 매장에 있는지 먼저 확인하세요.</p>' : ''}${g.picks.length > 1 ? '' : nextBuy(g)}${rareTip(g)}${topFive(byKey[me.pick])}<details class="fd aiwhy"><summary>다른 이름과 AI별 답 보기</summary>${g.picks.length > 1 ? nextBuy(g) : ''}<p class="small">${g.split}</p>${askBlock(byKey[me.pick])}</details></div>` : ''}</div>
     ${g ? `<div class="whyq"><p id="votes"></p><p id="ctext">“${esc(g.text)}”</p><p id="why" class="muted">불러오는 중…</p>${timeText(me.pick) ? `<p>${timeText(me.pick)}</p>` : ''}${ageText()}</div>${pathBox(g)}` : ''}
     ${
       g

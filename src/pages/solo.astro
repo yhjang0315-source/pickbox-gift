@@ -12,12 +12,12 @@ import { SITE_NAME, SITE_URL } from '../site.config';
 const L = loadAll(), clues = buildClues(L), flat = (g: string) => ALL_GROUPS.indexOf(g as any);
 /** 큰 글꼴에 없는 글자(프릳츠의 릳)가 든 이름 표시 */
 const pf = (l: any[]) => l.map((b) => (rareGlyph(b.name) ? { ...b, pf: 1 } : b));
-const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, top: pf(ties(c)), picks: pickList(c).map((b) => b.name), five: pf(c.five), low1: Math.min(...pickList(c).map((b) => b.hits)), duel: rivalLine(c), next: pf(c.brands.filter((b: any) => !pickList(c).includes(b)).slice(0, 4)), pick: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, next: pf(l.next), rare: pf(l.rare) })) ?? null, pickRare: c.rare.length ? pickHtml(c, true) : '', rare: pf(c.rare), ai: clueScore(c), shop: c.shop ?? shopWord(c) });
+const slim = (c: any) => ({ key: c.key, g: flat(c.group) % 4, gt: flat(c.group), text: c.text, label: c.label, cat: c.cat, q: c.q, question: c.question, min: c.min, max: c.max, tries: c.tries, from: c.from, to: c.to, top: pf(ties(c)), picks: pickList(c).map((b) => b.name), five: pf(c.five), low1: Math.min(...pickList(c).map((b) => b.hits)), duel: rivalLine(c), next: pf(c.brands.filter((b: any) => !pickList(c).includes(b)).slice(0, 4)), pick: pickHtml(c), low: lowPick(c)?.map((l) => ({ ...l, next: pf(l.next), rare: pf(l.rare) })) ?? null, pickRare: c.rare.length ? pickHtml(c, true) : '', rare: pf(c.rare), ai: clueScore(c), shop: c.shop ?? shopWord(c) });
 const data = {
   clues: clues.map((c) => ({ ...slim(c), ...TOUCH[c.key], img: giftImg(c.key) })),
   variants: buildVariants(L).map((c) => ({ ...slim(c), ...TOUCH[`${c.key}:${c.tag}`], tag: c.tag, ...(c.tag === 'party' ? { img: giftImg('v-spark') } : {}) })),
   mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, occ: m.occ, why: m.why, whys: MIX_WHY[m.key], tip: MIX_TIP[m.key], ask: m.ask, add: m.add, card: m.card, img: giftImg(mixPic(m)) })),
-  SEASON: { ...SEASON, ...MIX_SEASON }, COMMON, OCC_FIT, AUDS, MADE_AI: buildMade(), from: clues[0].from, to: clues[0].to,
+  SEASON: { ...SEASON, ...MIX_SEASON }, COMMON, OCC_FIT, AUDS, MADE_AI: buildMade(),
 };
 const BUDGETS = [['안 정했어요', 0, 0, 5], ['3만원 이하', 0, 30000], ['3~5만원', 30000, 50000], ['5~10만원', 50000, 100000], ['10~20만원', 100000, 200000], ['20만원 이상', 200000, 0]] as [string, number, number, number?][];
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };

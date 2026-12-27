@@ -6,8 +6,9 @@ const MIN_GAP_MS = 2200;
 const MAX_RETRIES = 3;
 
 export class ApiError extends Error {
-  constructor(public status: number, public path: string) {
-    super(`GenRank API ${status} on ${path}`);
+  /** left: 하루 한도를 넘겨 거절됐을 때 오늘 남은 질문 수 */
+  constructor(public status: number, public path: string, public left?: number) {
+    super(`GenRank API ${status} on ${path}${left === undefined ? '' : ` (오늘 ${left}개 남음)`}`);
   }
 }
 
@@ -41,6 +42,9 @@ export function createClient(opts: ClientOptions = {}) {
       last = now();
       const res = await fetchImpl(url);
       if (res.ok) return res.json();
+      // 하루 한도를 다 썼으면 자정까지 기다리지 않고 바로 알린다(분당 한도는 기다렸다 다시 묻는다)
+      if (res.status === 429 && Number(res.headers.get('Retry-After')) > 120)
+        throw new ApiError(429, path, Number(res.headers.get('X-Quota-Remaining') ?? 0));
       if (res.status === 429 && attempt < MAX_RETRIES) {
         const reset = Number(res.headers.get('X-Ratelimit-Reset'));
         const ms = Number.isFinite(reset) && reset > 0 ? reset * 1000 - now() + 1000 : 60_000;

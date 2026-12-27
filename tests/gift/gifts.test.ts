@@ -28,7 +28,7 @@ describe('gifts', () => {
   });
 });
 
-import { buildClues, buildMixes, buildVariants, clueStrength, clueScore, lowPick, CLUES, MIXES, PARENT_CLUES, GROUPS, AUDS, audOf, gi, OCC_FIT, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
+import { buildClues, buildMixes, buildVariants, lowPick, CLUES, MIXES, PARENT_CLUES, GROUPS, AUDS, audOf, gi, OCC_FIT, OCCASIONS, SEASON } from '../../src/lib/gift/clues';
 import { readFileSync } from 'node:fs';
 import { TOUCH, mixWhy } from '../../src/lib/gift/touch';
 describe('clues', () => {
@@ -43,48 +43,29 @@ describe('clues', () => {
     for (const a of AUDS) for (const [lo, hi] of [[0, 30000], [30000, 50000], [50000, 100000], [100000, 200000], [200000, 500000], [500000, null]] as [number, number | null][]) if (a.key !== 'kid' || hi)
       expect(CLUES.filter((c) => audOf(c.key) === a.key && c.max >= lo && (hi === null || c.min <= hi)).length).toBeGreaterThanOrEqual(3);
   });
-  const later = readFileSync('supabase/migrations/0017_same_names.sql', 'utf8');
-  it('DB 단서표(0012, 0017)가 clues.ts와 같다', () => {
+  // AI 점수는 새 주마다 바뀌므로 scores.sql에 따로 두고 pickbox-sql.test.ts에서 본다. 여기서는 사람이 정한 값(예산, 순서, 철)만 맞춘다
+  it('DB 단서표(0012)가 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0012_clue_handover.sql', 'utf8');
-    const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),(\d+),true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
-    const fix = Object.fromEntries([...later.matchAll(/gifts set ai = (\d+) where key = '([a-z-]+)';/g)].map((m) => [m[2], Number(m[1])]));
-    for (const r of db) r[4] = fix[r[0] as string] ?? r[4];
-    expect(db).toEqual(clues.filter((c) => audOf(c.key) === 'parents').map((c, i) => [c.key, c.min, c.max, i + 1, clueStrength(c)]));
+    const db = [...sql.matchAll(/\('(c-[a-z]+)',(\d+),(\d+),(\d+),\d+,true\)/g)].map((m) => [m[1], ...m.slice(2).map(Number)]);
+    expect(db).toEqual(clues.filter((c) => audOf(c.key) === 'parents').map((c, i) => [c.key, c.min, c.max, i + 1]));
   });
-  const sql35 = readFileSync('supabase/migrations/0035_split.sql', 'utf8');
   const sql36 = readFileSync('supabase/migrations/0036_room_key.sql', 'utf8');
-  const redo: Record<string, { min?: string; max?: string; ai: string }> = Object.fromEntries([...sql36.matchAll(/gifts set (?:min = (\d+), max = (\d+), )?ai = (\d+) where key = '([a-z-]+)';/g)].map((m) => [m[4], { min: m[1], max: m[2], ai: m[3] }]));
-  const split = {
-    gifts: Object.fromEntries([...sql35.matchAll(/gifts set ai = (-?\d+) where key = '([a-z-]+)';/g)].map((m) => [m[2], Number(m[1])])),
-    variants: Object.fromEntries([...sql35.matchAll(/gift_variants set ai = (-?\d+) where key = '([a-z-]+)' and tag = '(\w+)';/g)].map((m) => [`${m[2]} ${m[3]}`, Number(m[1])])),
-    low: Object.fromEntries([...sql35.matchAll(/gift_low set ai = (-?\d+) where key = '([a-z-]+)' and under = (\d+);/g)].map((m) => [`${m[2]} ${m[3]}`, Number(m[1])])) as Record<string, number>,
-  };
-  it('답이 갈리는 선물을 미루는 점수(0035)가 clues.ts와 같다', () => {
-    const of = (cs: any[], id: (c: any) => string) => Object.fromEntries(cs.filter((c) => clueScore(c) !== clueStrength(c)).map((c) => [id(c), clueScore(c)]));
-    expect(Object.fromEntries(Object.entries(split.gifts).filter(([k]) => !redo[k]))).toEqual(of(clues, (c) => c.key));
-    expect(split.variants).toEqual(of(buildVariants(loadAll()), (c) => `${c.key} ${c.tag}`));
-  });
-  it('예산이 낮을 때의 AI 점수(0034)가 clues.ts와 같다', () => {
-    const sql = readFileSync('supabase/migrations/0034_low_ai.sql', 'utf8'), rows = [...sql.matchAll(/\('([a-z-]+)', (\d+), (\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
-    const cut = split.low;
-    rows.push(...[...sql36.matchAll(/\('([a-z-]+)', (\d+), (\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])] as [string, number, number]));
-    const order = clues.map((c) => c.key), by = (a: any[], b: any[]) => order.indexOf(a[0]) - order.indexOf(b[0]) || a[1] - b[1];
-    rows.sort(by);
-    expect(rows.map(([k, u, ai]) => [k, u, cut[`${k} ${u}`] ?? ai])).toEqual(buildClues(loadAll()).flatMap((c) => (lowPick(c) ?? []).map((l) => [c.key, l.under, l.ai])));
+  const redo = Object.fromEntries([...sql36.matchAll(/gifts set min = (\d+), max = (\d+), ai = \d+ where key = '([a-z-]+)';/g)].map((m) => [m[3], { min: m[1], max: m[2] }]));
+  it('시기별 질문에는 예산별 점수를 따로 두지 않는다', () => {
     expect(buildVariants(loadAll()).some((v) => lowPick(v))).toBe(false);
   });
   it('철과 때(0016)가 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0016_occasion.sql', 'utf8'), nums = (t: string) => (t ? t.split(',').map(Number) : []);
     expect(Object.fromEntries([...sql.matchAll(/\('(c-[a-z]+)','\{([\d,]*)\}'::int\[\],'\{([\d,]*)\}'::int\[\]\)/g)].map((m) => [m[1], { on: nums(m[2]), off: nums(m[3]) }]))).toEqual(Object.fromEntries(Object.entries(SEASON).filter(([k]) => audOf(k) === 'parents')));
-    expect([...sql.matchAll(/\('(c-[a-z]+)','(holiday|party)',(\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], Number(m[3]), Number(m[4]), Number(later.match(new RegExp(`ai = (\\d+) where key = '${m[1]}' and tag = '${m[2]}'`))?.[1] ?? m[5])]))
-      .toEqual(buildVariants(loadAll()).map((v) => [v.key, v.tag, v.min, v.max, clueStrength(v)]));
+    expect([...sql.matchAll(/\('(c-[a-z]+)','(holiday|party)',(\d+),(\d+),(\d+)\)/g)].map((m) => [m[1], m[2], Number(m[3]), Number(m[4])]))
+      .toEqual(buildVariants(loadAll()).map((v) => [v.key, v.tag, v.min, v.max]));
     for (const v of buildVariants(loadAll())) expect(v.brands.length).toBeGreaterThanOrEqual(2);
     for (const s of Object.values(SEASON)) expect(s.on.filter((m) => s.off.includes(m))).toEqual([]);
   });
   it('친구·아이 단서, 기념일(0018)이 clues.ts와 같다', () => {
     const sql = readFileSync('supabase/migrations/0018_more_people.sql', 'utf8'), arr = (a?: number[]) => (a ?? []).join(',');
-    expect([...sql.matchAll(/\('([fk]-[a-z]+)',(\d+),(\d+),(\d+),(\d+),'(friend|kid)',(\d),'\{([\d,]*)\}','\{([\d,]*)\}'\)/g)].map((m) => m.slice(1)).map((m) => (redo[m[0]] ? [m[0], redo[m[0]].min ?? m[1], redo[m[0]].max ?? m[2], m[3], redo[m[0]].ai, ...m.slice(5)] : m)))
-      .toEqual(clues.map((c, i) => [c.key, String(c.min), String(c.max), String(i + 1), String(clueStrength(c)), audOf(c.key), String(gi(c.group)), arr(SEASON[c.key]?.on), arr(SEASON[c.key]?.off)]).filter((r) => r[5] !== 'parents'));
+    expect([...sql.matchAll(/\('([fk]-[a-z]+)',(\d+),(\d+),(\d+),(\d+),'(friend|kid)',(\d),'\{([\d,]*)\}','\{([\d,]*)\}'\)/g)].map((m) => m.slice(1)).map((m) => [m[0], redo[m[0]]?.min ?? m[1], redo[m[0]]?.max ?? m[2], m[3], ...m.slice(5)]))
+      .toEqual(clues.map((c, i) => [c.key, String(c.min), String(c.max), String(i + 1), audOf(c.key), String(gi(c.group)), arr(SEASON[c.key]?.on), arr(SEASON[c.key]?.off)]).filter((r) => r[4] !== 'parents'));
     expect(sql.match(/occ in \(([^)]*)\)\);/)![1].replaceAll("'", '').split(',')).toEqual(OCCASIONS.map((o) => o.key));
     expect([...sql.matchAll(/\('([a-z0-9]+)','([fk]-[a-z]+)'\)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(Object.entries(OCC_FIT).flatMap(([o, ks]) => ks.map((k) => `${o} ${k}`)));
     for (const [o, ks] of Object.entries(OCC_FIT)) for (const k of ks) { expect(CLUES.some((c) => c.key === k), k).toBe(true); expect(OCCASIONS.find((x) => x.key === o)!.aud, `${o} ${k}`).toContain(audOf(k)); }

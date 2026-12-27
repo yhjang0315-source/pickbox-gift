@@ -253,7 +253,7 @@
      "given": null,
      "left": 1,
      "pick": "f-glass",
-     "plain": "f-decor",
+     "plain": "f-paper",
      "bought": false
     },
     "mates": {
@@ -332,7 +332,7 @@
      "status": "done",
      "given": null,
      "left": 1,
-     "pick": "f-plant",
+     "pick": "f-paper",
      "plain": null,
      "bought": false
     },

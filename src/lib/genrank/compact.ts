@@ -4,10 +4,12 @@ interface RawResult {
   models: { model_id: string; name: string }[];
   responses: { model_id: string; status: string; entities: { slug: string; name: string; rank: number }[] }[];
 }
-export function compactResults(r: { results: RawResult[] }) {
+/** week: 이 답을 받은 주(시작하는 일요일) */
+export function compactResults(r: { results: RawResult[] }, week?: string) {
   return {
     results: r.results.map((x) => ({
       question: { slug: x.question.slug },
+      ...(week && { week }),
       models: x.models.map(({ model_id, name }) => ({ model_id, name })),
       responses: x.responses.map(({ model_id, status, entities }) => ({
         model_id, status, entities: (entities ?? []).map(({ slug, name, rank }) => ({ slug, name, rank })),

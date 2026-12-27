@@ -1,0 +1,45 @@
+# GenRank.com은 일요일마다 새 주 측정을 끝낸다. 날마다 확인해 새 주가 나왔으면 하루 한도만큼 이어 받고, 시험을 통과하면 저장소에 올린다.
+# 필요한 것: 저장소 Settings → Secrets and variables → Actions 의 GENRANK_API_KEY
+# (선택) SUPABASE_DB_URL을 넣으면 나누는 식의 AI 점수도 데이터베이스에 함께 적용한다
+name: refresh
+on:
+  schedule:
+    - cron: '23 18 * * *' # 한국 시간 새벽 3시 23분(하루 한도는 자정에 새로 찬다)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  refresh:
+    if: github.repository == 'yhjang0315-source/pickbox-gift'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: 키가 있는지 보기
+        run: '[ -n "$GENRANK_API_KEY" ] || { echo "::error::Actions secrets에 GENRANK_API_KEY를 넣어 주세요"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run refresh
+      - id: diff
+        run: git diff --quiet -- data || echo "new=1" >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.new
+        run: npm run sql && npm run demo
+      - if: steps.diff.outputs.new
+        run: npm test
+      - if: steps.diff.outputs.new
+        name: 올리기
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data supabase src/lib/gift/demo.json
+          git commit -m "GenRank.com 새 주 자료를 받는다 ($(node -p "require('./data/refresh.json').week") 시작 주)"
+          git push
+      - if: steps.diff.outputs.new && env.SUPABASE_DB_URL != ''
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f supabase/scores.sql
