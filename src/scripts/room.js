@@ -820,7 +820,7 @@ function scene(mates, spare) {
     trio = byKey[me.pick]?.trio;
   return `<section class="scene" aria-label="이 방의 선물 나누기 결과">${spare ? `<div class="was"><div class="heap" aria-hidden="true">${wrap.repeat(heap)}</div><p>각자 처음 고른 대로 샀다면<br /><b>${mates.length > 3 ? `선물 ${spare}개가` : '선물이'} 겹쳤을 거예요</b></p></div>` : ''}
     <p class="now">나눈 뒤 겹친 선물 0개</p>
-    ${trio?.p >= 10 ? `<p class="small">세 사람이 서로 다른 AI에게 ${esc(josa(byKey[me.pick].label, '을', '를'))} 물으면 모두 ${esc(josa(trio.name, '이라는', '라는'))} 답을 볼 확률이 ${trio.p}%예요.</p>` : ''}
+    ${trio?.p >= 10 ? `<p class="small">세 사람이 서로 다른 AI에게 ${esc(josa(byKey[me.pick].label, '을', '를'))} 물으면 모두 ${esc(josa(trio.name, '이라는', '라는'))} 답을 볼 가능성은 ${trio.p}%로 어림돼요.</p>` : ''}
     <ul class="mates">${mates
       .map((m, i) => {
         const mine = m.nickname === me.nickname;
@@ -1135,7 +1135,7 @@ async function showMine() {
     const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>${ready ? '모두 골랐어요. 이제 나누면 돼요' : '다른 사람을 기다리는 중이에요'}</h2>
-      <p>${localStorage.getItem(ownKey) ? (ready ? '맨 위의 “지금 나누기”를 눌러 주세요.' : '모두 고르면 맨 위에 “지금 나누기”가 나와요.') : '방장이 나누면 이 화면에 결과가 나와요. 닫아도 괜찮아요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서도 보려면 방장 메뉴에서 “방장 링크 복사”를 눌러 저장해 두세요.' : '초대장은 한 번만 쓸 수 있어요. 다른 브라우저에서도 보려면 노란 상자의 “내 기록 링크 복사”를 눌러 두세요.'}</p>
+      <p>${localStorage.getItem(ownKey) ? (ready ? '맨 위의 “지금 나누기”를 눌러 주세요.' : '모두 고르면 맨 위에 “지금 나누기”가 나와요.') : '방장이 나누면 이 화면에 결과가 나와요. 닫아도 괜찮아요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서도 보려면 방장 메뉴에서 “방장 링크 복사”를 눌러 저장해 두세요.' : '초대장은 한 번만 쓸 수 있어요. 다른 브라우저에서도 보려면 위 상자의 “내 기록 링크 복사”를 눌러 두세요.'}</p>
       ${me.ranking.length ? `<p class="small muted">내가 고른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>` : '<p class="small muted">단서 없이 참여했어요. 나눌 때 AI 답이 많이 모인 선물로 골라 드려요. 떠오르는 단서가 있으면 “고치기”에서 넣을 수 있어요.</p>'}
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {
@@ -1181,7 +1181,7 @@ async function showMine() {
     <div class="gift ${gOf(me.pick)}${seen ? ' done' : ' wrapped'}" id="gift"><div class="cloth" aria-hidden="true"><canvas id="boj" class="boj"></canvas><div class="gicon">${g ? g.img : ''}</div></div>
       <div class="clq"><span class="${gOf(me.pick)}">${rank >= 0 && g ? esc(g.text) : 'AI 답으로 골랐어요'}</span></div>
       <button type="button" class="primary big" id="reveal" ${seen ? 'hidden' : ''}>내 담당 열어 보기</button>
-      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">${esc((byKey[me.pick]?.five?.[0] ?? g.brands[0]).name)}<br />${g.tries}번 중 ${(byKey[me.pick]?.five?.[0] ?? g.brands[0]).hits}번</p>` : ''}</div>
+      <div class="tag" id="tag" ${seen ? '' : 'hidden'}><span class="tag-v">${esc(labelOf(me.pick))}</span></div>${g ? `<p class="pfact">${esc((byKey[me.pick]?.five?.[0] ?? g.brands[0]).name)}<br />AI 답 ${g.tries}번 중 ${(byKey[me.pick]?.five?.[0] ?? g.brands[0]).hits}번</p>` : ''}</div>
     <div id="detail" ${seen ? '' : 'hidden'}>
     ${todoBox(g, g ? money(g) : '')}
     <div id="saved"></div>

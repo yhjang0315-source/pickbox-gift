@@ -26,15 +26,15 @@
   color: var(--knot);
 }
 .g3 .pick .now {
-  color: #a92c52;
+  color: #9a3a26;
 }
 #room .pick[aria-pressed='true'] .now {
   color: inherit;
 }
 #room .pick.over:not([aria-pressed='true']) {
   background: #fff;
-  color: #565d73;
-  box-shadow: inset 0 0 0 1px #c3cad6;
+  color: var(--slate);
+  box-shadow: inset 0 0 0 1px #cfcabf;
 }
 .ovk {
   display: inline-block;
@@ -85,7 +85,7 @@
   min-height: 48px;
   border-radius: 12px;
   border: 0;
-  background: #d9e3f3;
+  background: #e9eee9;
   color: var(--ink);
   cursor: pointer;
   text-decoration: none;
@@ -99,14 +99,14 @@
 }
 #room .big {
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
   padding: 14px 24px;
   flex: 1;
   max-width: 420px;
 }
 #room .ghost {
-  background: #e8edf5;
+  background: #f1ede5;
 }
 #room .danger {
   background: none;
@@ -115,7 +115,7 @@
   text-decoration: underline;
 }
 #room .primary:disabled {
-  background: #d5dde8;
+  background: #e5e1d9;
   color: var(--slate);
   cursor: not-allowed;
 }
@@ -127,7 +127,8 @@
   font-size: inherit;
 }
 .notice {
-  background: #fcefc9;
+  border-radius: 12px;
+  background: #f6ecd8;
   padding: 14px 16px;
   margin: 0 0 14px;
 }
@@ -150,8 +151,9 @@
   margin-bottom: 10px;
 }
 #ownernew button {
-  background: var(--ink);
-  color: #fff;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 #savemsg:empty,
 #notifymsg:empty {
@@ -174,7 +176,7 @@
   padding-right: 34px;
   color: var(--ink);
   background: #fff
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231b2048' stroke-width='2.5'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23222321' stroke-width='2.5'/%3E%3C/svg%3E")
     right 10px center no-repeat;
 }
 .small {
@@ -197,7 +199,7 @@ legend:focus {
   border-radius: 12px;
 }
 .keep {
-  background: #fcefc9;
+  background: #f6ecd8;
   padding: 16px 18px;
   margin: 0 0 22px;
 }
@@ -226,6 +228,7 @@ legend:focus {
 .prog {
   list-style: none;
   display: flex;
+  gap: 6px;
   padding: 0;
   margin: 0 0 26px;
 }
@@ -236,10 +239,10 @@ legend:focus {
   font-weight: 700;
   background: var(--mist);
   color: var(--slate);
-  box-shadow: inset -2px 0 0 #fff;
+  border-radius: 8px;
 }
 .prog li.did {
-  background: #d8ede7;
+  background: #e9f0eb;
   color: var(--knot);
 }
 .prog li.now {
@@ -254,7 +257,7 @@ legend:focus {
 }
 .q {
   display: block;
-  font-family: var(--display);
+  font-family: var(--display); font-weight: 700;
   font-size: clamp(28px, 7.4vw, 38px);
   line-height: 1.2;
   margin-bottom: 14px;
@@ -266,7 +269,7 @@ legend:focus {
   font-weight: 700;
   padding: 10px 0;
   border: 0;
-  border-bottom: 3px solid var(--ink);
+  border-bottom: 2px solid var(--accent);
   border-radius: 0;
   width: 100%;
   max-width: 420px;
@@ -278,7 +281,7 @@ legend:focus {
   border-color: var(--accent);
 }
 #nick::placeholder {
-  color: #7a819d;
+  color: #75756d;
   font-weight: 400;
 }
 .tabs {
@@ -286,7 +289,7 @@ legend:focus {
   top: 0;
   z-index: 4;
   display: flex;
-  background: #fff;
+  background: var(--bg);
   margin: 0 -20px 8px;
   padding: 6px 20px;
   overflow-x: auto;
@@ -360,6 +363,7 @@ legend:focus {
   }
 }
 #room .pick[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
   background: var(--c);
   color: var(--on);
   font-weight: 700;
@@ -368,8 +372,8 @@ legend:focus {
   content: '';
   position: absolute;
   inset: 6px;
-  border: 1.5px dashed currentColor;
-  opacity: 0.7;
+  border: 1.5px dashed var(--accent);
+  opacity: 0.6;
   pointer-events: none;
 }
 #room .pick:active {
@@ -389,7 +393,7 @@ legend:focus {
   right: 15px;
   bottom: 9px;
   font-family: var(--display);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 1;
 }
@@ -436,11 +440,11 @@ legend:focus {
 .bar {
   position: sticky;
   bottom: 0;
-  background: #fff;
+  background: var(--bg);
   margin: 0 -20px;
   padding: 10px 20px 14px;
   z-index: 5;
-  box-shadow: 0 -10px 14px -10px rgba(27, 32, 72, 0.22);
+  box-shadow: 0 -10px 14px -10px rgba(34, 35, 33, 0.22);
 }
 .bar .row {
   flex-wrap: nowrap;
@@ -450,19 +454,20 @@ legend:focus {
 }
 .tray {
   display: flex;
+  gap: 4px;
   margin-bottom: 6px;
 }
 .tray i {
   flex: 1;
   height: 26px;
   background: var(--mist);
-  font: 400 18px/26px var(--display);
+  font: 700 14px/26px var(--display);
   text-align: center;
-  box-shadow: inset 0 0 0 1px #fff;
+  border-radius: 6px;
 }
 .tray i.on {
-  background: var(--c);
-  color: var(--on);
+  background: var(--accent);
+  color: #fff;
 }
 .order {
   font-weight: 700;
@@ -484,14 +489,15 @@ legend:focus {
 }
 /* 내 담당: 보자기 */
 .kicker {
-  font-family: var(--display);
-  font-size: 22px;
+  font-family: var(--display); font-weight: 700;
+  font-size: 18px;
   margin: 0 0 8px;
 }
 .gift {
   background: var(--stage);
-  margin: 0 calc(50% - 50vw) 22px;
-  padding: 6px 20px 26px;
+  margin: 0 0 22px;
+  padding: 6px 16px 20px;
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -517,7 +523,7 @@ legend:focus {
   height: 236px;
   margin: -126px 0 0 -118px;
   pointer-events: none;
-  filter: drop-shadow(0 10px 8px rgba(27, 32, 72, 0.35));
+  filter: drop-shadow(0 10px 8px rgba(34, 35, 33, 0.35));
   transition:
     transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 1s,
     opacity 0.15s 1s;
@@ -557,9 +563,9 @@ legend:focus {
   }
 }
 .tag-v {
-  font-family: var(--display);
-  font-size: clamp(42px, 12vw, 64px);
-  line-height: 1.1;
+  font-family: var(--display); font-weight: 700;
+  font-size: clamp(28px, 8vw, 38px);
+  line-height: 1.25;
   text-align: center;
   display: block;
 }
@@ -605,7 +611,7 @@ legend:focus {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-  background: #d8ede7;
+  background: #e2e8ee;
   padding: 14px 16px;
   margin: 14px 0;
 }
@@ -618,13 +624,13 @@ legend:focus {
 }
 .plain strong {
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
 }
 .panel h3 {
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
   margin: 34px 0 10px;
 }
 .panel h3 span {
@@ -661,7 +667,7 @@ legend:focus {
   padding: 8px 6px;
   border: 0;
   border-radius: 12px;
-  background: #d9e3f3;
+  background: #e9eee9;
   color: var(--ink);
   font-weight: 700;
 }
@@ -690,7 +696,7 @@ legend:focus {
   padding: 6px 10px;
   border: 0;
   border-radius: 12px;
-  background-color: #d9e3f3;
+  background-color: #e9eee9;
   color: var(--ink);
 }
 .owner.quiet {
@@ -701,7 +707,7 @@ legend:focus {
   display: none;
 }
 .pickone {
-  background: #dde7f7;
+  background: #e2ebe5;
   padding: 18px 20px;
   margin: 14px 0;
 }
@@ -711,8 +717,8 @@ legend:focus {
 .pickone strong {
   display: block;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 28px;
+  font-weight: 700;
+  font-size: 24px;
   line-height: 1.25;
 }
 .pickone p {
@@ -766,7 +772,7 @@ legend:focus {
   margin: 6px 0 4px;
 }
 .pool {
-  background: #fcefc9;
+  background: #f6ecd8;
   padding: 6px 18px;
 }
 .pool .gi {
@@ -886,8 +892,8 @@ legend:focus {
   grid-column: 2 / -1;
   grid-row: 2;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
   line-height: 1.15;
 }
 .fam .fc {
@@ -943,11 +949,11 @@ legend:focus {
 .mates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 4px;
+  gap: 8px;
 }
 .mates li {
-  background: var(--c);
-  color: var(--on);
+  background: var(--mist);
+  border-radius: 12px;
   padding: 14px 16px 18px;
 }
 .mates img {
@@ -959,8 +965,8 @@ legend:focus {
 .mates strong {
   display: block;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -993,11 +999,9 @@ legend:focus {
   flex: 1 1 180px;
   min-width: 0;
   font: inherit;
-  font-size: 22px;
   padding: 12px 14px;
-  border: 0;
-  border-bottom: 3px solid var(--ink);
-  border-radius: 0;
+  border: 1.5px solid #8a877c;
+  border-radius: 12px;
   background: #fff;
   color: var(--ink);
 }
@@ -1011,7 +1015,7 @@ legend:focus {
   align-items: center;
   margin: 22px 0;
   padding: 16px 18px;
-  background: #fcefc9;
+  background: #f6ecd8;
 }
 .pool .gi {
   width: 84px;
@@ -1054,8 +1058,8 @@ legend:focus {
   margin: 0 0 20px;
 }
 .whyq #ctext {
-  font-family: var(--display);
-  font-size: 22px;
+  font-family: var(--display); font-weight: 700;
+  font-size: 18px;
   line-height: 1.3;
   margin: 0 0 6px;
 }
@@ -1239,10 +1243,10 @@ legend:focus {
   transform: rotate(9deg);
 }
 .scene .now {
-  font-family: var(--display);
-  font-size: clamp(34px, 9vw, 54px);
-  line-height: 1.15;
-  margin: 18px 0 12px;
+  font-family: var(--display); font-weight: 700;
+  font-size: 22px;
+  line-height: 1.3;
+  margin: 14px 0 8px;
 }
 .scene .small {
   margin: 0;
@@ -1329,7 +1333,7 @@ legend:focus {
   font-size: 15px;
 }
 .mr + .mr {
-  border-top: 1px solid #dfe5ea;
+  border-top: 1px solid #e5e1d9;
 }
 
 .mr span b {
@@ -1338,7 +1342,7 @@ legend:focus {
 .mr i {
   display: block;
   height: 10px;
-  background: #e8eef0;
+  background: #f1ede5;
 }
 .mr i b {
   display: block;
@@ -1352,7 +1356,7 @@ legend:focus {
   font-weight: 700;
 }
 .mr.mine i b {
-  background: #f2b233;
+  background: #ecd3a4;
 }
 #agetip span {
   display: block;
@@ -1399,7 +1403,7 @@ legend:focus {
   align-items: center;
   column-gap: 14px;
   padding: 12px 0;
-  border-top: 1px solid #b9c7e4;
+  border-top: 1px solid #c5d2ca;
 }
 .many li small,
 .many li strong {
@@ -1458,8 +1462,8 @@ legend:focus {
 .mades h3 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
   line-height: 1.25;
 }
 .mades p {
@@ -1494,7 +1498,7 @@ legend:focus {
 .mades .ml a {
   padding: 11px 14px;
   border-radius: 12px;
-  background: #d9e3f3;
+  background: #e9eee9;
   font-weight: 700;
   font-size: 17px;
 }
@@ -1535,8 +1539,8 @@ legend:focus {
 #room .catm h3 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 28px;
+  font-weight: 700;
+  font-size: 24px;
   line-height: 1.2;
 }
 .catb,
@@ -1552,7 +1556,7 @@ legend:focus {
 .catb .pl {
   padding: 12px 16px;
   border-radius: 12px;
-  background: #d9e3f3;
+  background: #e9eee9;
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
@@ -1562,7 +1566,7 @@ legend:focus {
   padding: 11px 14px;
   border: 0;
   border-radius: 12px;
-  background: #d9e3f3;
+  background: #e9eee9;
   color: var(--ink);
   font-size: 17px;
 }
@@ -1631,9 +1635,9 @@ legend:focus {
 }
 #room .todo h3 {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 700;
   margin: 0 0 10px;
-  font-size: 22px;
+  font-size: 18px;
 }
 .todo p {
   margin: 6px 0 0;
@@ -1674,12 +1678,18 @@ legend:focus {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.cmp a + a,
 .got .cmp a {
-  background: #d9e3f3;
+  background: #fff;
   color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.cmp a + a em,
+.got .cmp a em {
+  color: var(--accent);
 }
 #room .got #bought {
-  background: #d8ede7;
+  background: #e2e8ee;
 }
 #room .got #notify {
   background: var(--accent);
@@ -1699,103 +1709,80 @@ legend:focus {
     grid-template-columns: repeat(3, 1fr);
   }
 }
-/* 결과의 조각보: 보자기를 다 펼치면 그림, 단서, 이름이 이어 붙인 천 한 장이 된다 */
-.clq {
-  display: none;
-}
-.gift.done {
-  --s1: #f2b632;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  align-items: stretch;
-  padding: 0;
-  background: none;
-}
-.gift.done.g1 {
-  --s1: #26796a;
-  --son: #fff;
-}
-.gift.done.g2 {
-  --s1: #c22f5c;
-  --son: #fff;
-}
+/* 결과: 보자기를 다 펼치면 그림, 단서, 선물 이름이 바느질한 천 한 장에 모인다 */
+.clq,
 .pfact {
   display: none;
 }
-.gift.done .pfact {
-  order: 3;
-  grid-column: span 2;
+.gift.done {
   display: grid;
-  align-content: center;
-  margin: 0;
-  padding: 10px 14px;
-  background: var(--s1);
-  color: var(--son, var(--ink));
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.4;
+  grid-template-columns: 136px minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  gap: 0 16px;
+  align-items: start;
+  margin-inline: 0;
+  padding: 18px 20px 18px 14px;
+  background: var(--t);
+  border-radius: 16px;
+  outline: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+  outline-offset: -7px;
 }
 .gift.done .cloth {
-  order: 0;
-  grid-column: span 4;
+  grid-row: 1 / -1;
+  min-height: 136px;
+  align-self: center;
   width: auto;
   height: auto;
-  padding: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--stage);
 }
 .gift.done .boj {
   display: none;
 }
 .gift.done .gicon {
   position: static;
-  width: 156px;
-  height: 156px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   margin: 0;
 }
-.gift.done .clq {
-  order: 1;
-  grid-column: span 2;
-  display: grid;
-  min-width: 0;
+.gift.done .clq,
+.gift.done .pfact {
+  display: block;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
 }
-.clq span {
-  display: grid;
-  align-content: center;
-  min-width: 0;
-  padding: 14px;
-  background: var(--c);
-  color: var(--on);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
-  outline: 1.5px dashed currentColor;
-  outline-offset: -6px;
+.gift.done .clq {
+  align-self: end;
 }
 .gift.done .tag {
-  order: 2;
-  grid-column: span 4;
   min-width: 0;
-  padding: 14px 20px 16px;
-  background: var(--ink);
-  color: #fff;
+  margin: 2px 0 6px;
 }
 .gift.done .tag-v {
-  font-size: 36px;
+  font-size: 26px;
+  line-height: 1.25;
   text-align: left;
   text-wrap: balance;
 }
 @media (min-width: 721px) {
   .gift.done {
-    margin-inline: 0;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 0 28px;
+    padding: 24px;
   }
-  .gift.done .gicon {
-    width: 220px;
-    height: 220px;
+  .gift.done .clq,
+  .gift.done .pfact {
+    font-size: 16px;
   }
-  .clq span {
-    padding: 20px;
+  .gift.done .tag-v {
+    font-size: 34px;
+  }
+}
+@media (max-width: 350px) {
+  .gift.done {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  .gift.done .tag-v {
     font-size: 22px;
   }
 }
@@ -1858,7 +1845,7 @@ legend:focus {
   }
 }
 #room #go.soft {
-  background: #d9e3f3;
+  background: #e9eee9;
   color: var(--ink);
 }
 @media (max-width: 720px) {
@@ -1931,13 +1918,13 @@ legend:focus {
 .budm select {
   appearance: none;
   padding-right: 36px !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222321' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
 .todo h3 small {
   margin-left: 4px;
-  font-family: Pretendard, sans-serif;
+  font-family: inherit;
   font-size: 15px;
   white-space: nowrap;
 }
@@ -1984,4 +1971,10 @@ legend:focus {
 }
 .scene .now + .small {
   margin: 0 0 16px;
+}
+/* 선물을 여는 화면에서는 '열어 보기'만 주 버튼이다 */
+#room #donewrap #notify {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }

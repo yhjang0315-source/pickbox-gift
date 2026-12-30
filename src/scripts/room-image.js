@@ -1,13 +1,13 @@
 // 다 나눴다고 알리는 그림(PNG). 브라우저 안에서만 그리고, 선물 이름은 받지도 그리지도 않는다.
 /** 조각 색 [바탕, 글자]. 몇 번째 사람이든 색이 있다 */
 export const TONES = [
-  ['#2f4da0', '#ffffff'],
-  ['#f2b632', '#1b2048'],
-  ['#26796a', '#ffffff'],
-  ['#c93a66', '#ffffff'],
+  ['#d3e3da', '#222321'],
+  ['#f2e0bd', '#222321'],
+  ['#d6e0ea', '#222321'],
+  ['#f1d7cd', '#222321'],
 ];
 export const toneOf = (i) => TONES[i % TONES.length];
-const INK = '#1b2048',
+const INK = '#222321',
   W = 1080,
   ROW = 190;
 
@@ -18,7 +18,7 @@ export async function drawResult(m) {
     chars = [m.head, m.sub, m.note, m.site, tail, ...m.rows.flatMap((r) => [r.name, r.state])].join('');
   try {
     await Promise.all(
-      [400, 700].map((w) => document.fonts.load(`${w} 40px "Pretendard Variable"`, chars)).concat(document.fonts.load('400 40px "Do Hyeon"', chars)),
+      [400, 700].map((w) => document.fonts.load(`${w} 40px "Pretendard Variable"`, chars)),
     );
   } catch {
     /* 글꼴이 없으면 기본 글꼴로 그린다 */
@@ -32,7 +32,7 @@ export async function drawResult(m) {
   const cv = document.createElement('canvas'),
     x = cv.getContext('2d');
   const body = (w, px) => `${w} ${px}px "Pretendard Variable", sans-serif`,
-    show = (px) => `400 ${px}px "Do Hyeon", "Pretendard Variable", sans-serif`;
+    show = (px) => `700 ${px}px "Pretendard Variable", sans-serif`;
   /** 폭에 맞을 때까지 글자를 줄여 쓴다 */
   const put = (t, font, px, max, X, Y) => {
     do {
@@ -46,7 +46,7 @@ export async function drawResult(m) {
     top = m.note ? 336 : 286;
   cv.width = W;
   cv.height = top + m.rows.length * ROW + 130;
-  x.fillStyle = '#cfe5e4';
+  x.fillStyle = '#f1ece2';
   x.fillRect(0, 0, W, cv.height);
   x.fillStyle = INK;
   put(m.head, show, 92, W - 144, 72, 164);

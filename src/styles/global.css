@@ -1,45 +1,43 @@
 @import url('/fonts/pretendard.css');
 @import url('/fonts/pickbox-sans.css');
-@import '@fontsource/do-hyeon/korean-400.css';
-@import '@fontsource/do-hyeon/latin-400.css';
 :root {
-  /* 조각보: 흰 모시 바탕에 쪽(파랑), 치자(노랑), 옥(초록), 홍화(분홍). 네 색은 단서 묶음을 뜻한다 */
+  /* 조각보: 종이빛 바탕에 솔잎(초록), 모래(베이지), 먹청(남색), 벽돌(주황빛 빨강). 네 색은 단서 묶음을 뜻하고 넓게 칠하지 않는다 */
   --paper: #fff;
-  --bg: #fff;
-  --mist: #e8f1f1;
-  --stage: #cfe5e4;
-  --ink: #1b2048;
-  --slate: #535a7b;
-  --accent: #2f4da0;
+  --bg: #faf8f4;
+  --mist: #f1ede5;
+  --stage: #f1ece2;
+  --ink: #222321;
+  --slate: #5f5f58;
+  --accent: #205a4b;
   --cobalt: var(--accent);
-  --rule: #d5dde8;
-  --hollow: #aeb8cc;
-  --knot: #1b6d5f;
-  --hong: #c22f5c;
-  --display: 'Do Hyeon', 'Pretendard Variable', sans-serif;
+  --rule: #e5e1d9;
+  --hollow: #b9b4a8;
+  --knot: #205a4b;
+  --hong: #c95342;
+  --display: 'pickbox Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --measure: 960px;
   --mt: 40px;
 }
-/* 묶음 색: c 진한 조각, on 그 위 글자, t 옅은 조각 */
+/* 묶음 색: c 조각, on 그 위 글자, t 더 옅은 조각. 넓은 면이라 모두 옅게 둔다 */
 .g0 {
-  --c: #2f4da0;
-  --on: #fff;
-  --t: #dde7f7;
+  --c: #d3e3da;
+  --on: #222321;
+  --t: #e9f0eb;
 }
 .g1 {
-  --c: #f2b632;
-  --on: #1b2048;
-  --t: #fcefc9;
+  --c: #f2e0bd;
+  --on: #222321;
+  --t: #f8f1e2;
 }
 .g2 {
-  --c: #26796a;
-  --on: #fff;
-  --t: #d8ede7;
+  --c: #d6e0ea;
+  --on: #222321;
+  --t: #ebf0f4;
 }
 .g3 {
-  --c: #c93a66;
-  --on: #fff;
-  --t: #fbe0e7;
+  --c: #f1d7cd;
+  --on: #222321;
+  --t: #f8ebe6;
 }
 * {
   box-sizing: border-box;
@@ -52,7 +50,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: 'pickbox Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
   font-feature-settings: 'tnum';
   word-break: keep-all;
@@ -96,7 +94,7 @@ summary::after {
   content: '+';
   margin-left: auto;
   padding-left: 12px;
-  font: 400 26px/1 var(--display);
+  font: 500 24px/1 var(--display);
   color: var(--accent);
 }
 details[open] > summary::after {
@@ -107,7 +105,7 @@ details[open] > summary::after {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 3px 2px rgba(27, 32, 72, 0.28));
+  filter: drop-shadow(0 3px 2px rgba(34, 35, 33, 0.28));
 }
 header.site a {
   color: var(--ink);
@@ -125,11 +123,11 @@ main {
 }
 h1 {
   font-family: var(--display);
-  font-size: clamp(34px, 6vw, 56px);
-  line-height: 1.16;
-  letter-spacing: -0.01em;
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.28;
+  letter-spacing: -0.03em;
   margin: 0 0 16px;
-  font-weight: 400;
+  font-weight: 700;
 }
 h1,
 h2 {
@@ -159,10 +157,10 @@ td:first-child {
 }
 h2 {
   font-family: var(--display);
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.25;
   margin: 48px 0 12px;
-  font-weight: 400;
+  font-weight: 700;
 }
 h3 {
   font-size: 17px;
@@ -375,11 +373,11 @@ td.brand a.gr {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--display);
-  font-size: 22px;
+  font-family: var(--display); font-weight: 700;
+  font-size: 18px;
 }
 header.site .logo {
-  font-weight: 400;
+  font-weight: 700;
 }
 .logo svg {
   width: 26px;
@@ -430,7 +428,7 @@ header.site .logo {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 3px;
-  background: #fcefc9;
+  background: #f6ecd8;
   color: #6b4100;
   font-size: 15px;
   font-weight: 600;
@@ -554,8 +552,8 @@ details.src li {
 .cpatch strong {
   display: block;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 28px;
+  font-weight: 700;
+  font-size: 24px;
   line-height: 1.2;
   margin: 2px 0;
 }
@@ -603,7 +601,7 @@ details.src li {
 }
 .duel.one p {
   padding: 14px 18px;
-  background: #fcefc9;
+  background: #f6ecd8;
   color: var(--ink);
 }
 .duel.one a {
@@ -611,14 +609,14 @@ details.src li {
 }
 .duel li {
   padding: 16px 18px;
-  background: #fcefc9;
+  background: #f6ecd8;
   color: var(--ink);
   outline: 1.5px dashed currentColor;
   outline-offset: -6px;
   min-width: 0;
 }
 .duel li + li {
-  background: #dde7f7;
+  background: #e2ebe5;
 }
 .duel strong {
   display: block;
@@ -700,7 +698,7 @@ td a,
   max-width: 100%;
 } /* 손가락으로 누를 수 있는 높이 */
 .endednote {
-  background: #fcefc9;
+  background: #f6ecd8;
   padding: 14px 18px;
   margin: 16px 0 0;
   font-weight: 600;
@@ -737,8 +735,8 @@ td a,
 }
 .sum-n dd {
   margin: 2px 0 0;
-  font-family: var(--display);
-  font-size: 28px;
+  font-family: var(--display); font-weight: 700;
+  font-size: 24px;
   line-height: 1.2;
 }
 .sum-l {
@@ -755,7 +753,7 @@ td a,
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #c9d6d8;
+  border-bottom: 1px solid #e5e1d9;
 }
 .sum-l img {
   display: block;

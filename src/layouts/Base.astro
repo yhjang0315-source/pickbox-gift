@@ -14,7 +14,7 @@ const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
-  <meta name="theme-color" content="#cfe5e4" />
+  <meta name="theme-color" content="#f1ece2" />
   <link rel="canonical" href={canonical} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -29,7 +29,7 @@ const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 </head>
 <body>
-  {!SUPABASE_URL && <p style="margin:0;padding:12px 20px;background:#c93a66;color:#fff;font-weight:700">개발 모드: .env가 비어 있어 선물방은 만들 수 없어요(운영 데이터베이스를 지키려고 막았어요). 예시 방과 혼자 고르기는 그대로 돼요. 방까지 시험하려면 README의 "내 Supabase로 선물방 돌리기"를 해 주세요.</p>}
+  {!SUPABASE_URL && <p style="margin:0;padding:12px 20px;background:#a8432f;color:#fff;font-weight:700">개발 모드: .env가 비어 있어 선물방은 만들 수 없어요(운영 데이터베이스를 지키려고 막았어요). 예시 방과 혼자 고르기는 그대로 돼요. 방까지 시험하려면 README의 "내 Supabase로 선물방 돌리기"를 해 주세요.</p>}
   <header class="site"><div class="wrap"><a href="/" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14h13v14H9a5 5 0 0 1-5-5z" fill="#2f4da0"/><path d="M17 14h11v7H17z" fill="#f2b632"/><path d="M17 21h11v2a5 5 0 0 1-5 5h-6z" fill="#26796a"/><path d="M16 14C6 12 5 3 9 3c4 0 6 6 7 11zM16 14c10-2 11-11 7-11-4 0-6 6-7 11z" fill="#c93a66"/></svg>{SITE_NAME}</a><nav aria-label="사이트"><a href="/solo">혼자 고르기</a><a href="/overlap">겹침 순위</a><a href="/book">수첩</a></nav></div></header>
   <main><div class="wrap"><slot /></div></main>
   <Footer period={period} />

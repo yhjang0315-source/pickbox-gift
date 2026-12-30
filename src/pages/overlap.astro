@@ -4,9 +4,9 @@ import { loadAll } from '../lib/genrank/load';
 import { measured, weekRange } from '../lib/genrank/period';
 import { buildClues, AUDS, audOf, gi } from '../lib/gift/clues';
 import { familyGifts, overlaps } from '../lib/gift/overlap';
-import { AIS, family } from '../lib/gift/family';
+import { AIS, TRIES, family } from '../lib/gift/family';
 import { giftImg } from '../lib/gift/icons';
-import { genrankEntityUrl } from '../lib/genrank/links';
+import { genrankEntityUrl, genrankQuestionUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_URL } from '../site.config';
 const clues = buildClues(loadAll()), list = overlaps(clues), pc = (p: number) => Math.round(p * 100);
 const half = list.filter((x) => x.p >= 0.5).length, none = list.filter((x) => pc(x.p) <= 5).length, top = list[0];
@@ -14,25 +14,28 @@ const rank = (x: (typeof list)[number]) => { const n = pc(x.p); return `${list.f
 const usual = measured(clues[0].from, clues[0].to), odd = list.filter((x) => measured(x.c.from, x.c.to) !== usual).length;
 const gifts = familyGifts(clues), START = [0, 1, 3], WHO = ['나', '둘째 사람', '셋째 사람', '넷째 사람', '다섯째 사람'];
 const fam = family(gifts, 'parents', START), samest = AIS.map((a, i) => ({ name: a.name, avg: family(gifts, 'parents', [i, i, i]).avg })).sort((x, y) => y.avg - x.avg)[0], parentN = fam.list.length;
+/** 세 사람 모형: 부모님 단서가 모두 같은 주에 측정됐을 때만 보여 준다 */
+const par = clues.filter((c) => audOf(c.key) === 'parents'), P0 = par[0], same = par.every((c) => c.from === P0.from && c.to === P0.to), kd = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
+const span = `${P0.from.slice(0, 4)}년 ${kd(P0.from)}~${P0.from.slice(0, 7) === P0.to.slice(0, 7) ? `${Number(P0.to.slice(8))}일` : kd(P0.to)}`;
 const tileOf = Object.fromEntries(clues.map((c) => [c.key, giftImg(c.key)]));
 const title = `AI에게 물으면 겹치기 쉬운 선물 ${list.length}가지`;
-const description = `세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률이에요. 물은 말은 “${list[0].c.question}”처럼 선물마다 하나예요. ${list.slice(0, 3).map((x) => `${x.c.label} ${pc(x.p)}%`).join(', ')} 순이에요.`;
+const description = `세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 가능성이에요. 물은 말은 “${list[0].c.question}”처럼 선물마다 하나예요. ${list.slice(0, 3).map((x) => `${x.c.label} ${pc(x.p)}%`).join(', ')} 순이에요.`;
 const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: title, url: new URL('/overlap', SITE_URL).href, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
   itemListElement: list.slice(0, 10).map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: `${x.c.label} ${pc(x.p)}%` })) };
 ---
 <Base title={title} description={description} period={weekRange(clues[0].from, clues[0].to)} jsonLd={jsonLd} ogImage="/og/overlap.png">
   <h1>AI에게 물으면<br />겹치기 쉬운 선물</h1>
-  <p class="lead"><b>셋 다 {samest.name}에게 물으면 부모님 선물은 평균 <span style="white-space:nowrap">{pc(samest.avg)}%가</span> 이름까지 같아요.</b> ChatGPT, Gemini, 네이버 AI탭으로 나뉘면 {pc(fam.avg)}%로 내려가요.</p>
+  <p class="lead">같은 질문을 해도 AI마다 답이 달라요. 어떤 선물에서 같은 이름이 자주 나오는지 모았어요.</p>
   <section class="fam" id="fam" aria-labelledby="famh">
     <h2 id="famh">우리 식구는 얼마나 겹칠까요?</h2>
-    <p>각자 쓰는 AI를 골라 보세요. 같은 선물을 물었을 때 같은 이름을 볼 확률이 나와요.</p>
+    <p>각자 쓰는 AI를 골라 보세요. 같은 선물을 물었을 때 같은 이름을 볼 가능성이 나와요.</p>
     <form id="famf">
       <p class="frow"><label for="fa">누구 선물</label> <select id="fa">{AUDS.map((a) => <option value={a.key}>{a.name}</option>)}</select></p>
       {WHO.map((w, i) => <p class="frow" data-row={i} hidden={i > 2}><label for={`f${i}`}>{w}</label> <select id={`f${i}`}>{AIS.map((a, n) => <option value={n} selected={n === (START[i] ?? 0)}>{a.name}</option>)}</select></p>)}
       <p class="fbtn"><button type="button" id="fadd">한 명 더</button> <button type="button" id="fdel">한 명 빼기</button></p>
     </form>
     <div class="fres" aria-live="polite">
-      <p class="fbig"><b id="fpc">{pc(fam.avg)}%</b><span id="fsay">셋이 같은 이름을 볼 확률이에요. 부모님 선물 {parentN}가지의 평균이에요.</span></p>
+      <p class="fbig"><b id="fpc">{pc(fam.avg)}%</b><span id="fsay">셋이 같은 이름을 볼 가능성이에요. 부모님 선물 {parentN}가지의 평균이에요.</span></p>
       <ul class="ftop" id="ftop">{fam.list.slice(0, 3).map((x) => <li><i set:html={tileOf[x.key]} /><b>{x.label}</b><span>{pc(x.p)}%</span><small>{x.name}</small></li>)}</ul>
       <p id="fnone">{fam.none.length}가지는 셋이 함께 본 이름이 없어요.</p>
     </div>
@@ -40,8 +43,21 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
     <p class="small" id="fmsg" role="status"></p>
     <p class="fnote">여기는 위에서 고른 AI로 계산해요. 아래 순위는 AI 셋을 고르는 20가지의 평균이라, 같은 선물도 숫자가 달라요.</p>
   </section>
-  <h2 class="oh">선물마다 겹칠 확률, AI 셋 평균</h2>
-  <p class="lead">세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 확률이에요. AI 셋을 고르는 20가지를 평균 냈고, 물은 말은 “{list[0].c.question}”처럼 선물마다 하나예요. {list.length}가지 가운데 {half}가지는 절반이 넘고, {none}가지는 5% 이하예요. 확률이 높은 선물은 나눠 맡고, 낮은 선물은 이름을 여러 개 견줘 보세요.</p>
+  {same && <section class="model" aria-labelledby="mdh">
+    <h2 id="mdh">세 사람이 같은 추천 이름을 볼 가능성</h2>
+    <p>같은 질문을 반복했을 때, 한 가지 공통 추천 이름이 세 답에 모두 등장할 모형 추정치예요.</p>
+    <dl><div><dt>세 사람이 모두 {samest.name} 사용</dt><dd>{pc(samest.avg)}%</dd></div><div><dt>{START.map((n) => AIS[n].name).join('·')} 각각 사용</dt><dd>{pc(fam.avg)}%</dd></div></dl>
+    <p class="small">부모님 선물 질문 {parentN}개 평균 · {span}, AI마다 {TRIES}회 측정 · 서로 독립적으로 질문한다고 가정</p>
+    <p class="small">실제 구매 중복률이나 {SITE_NAME}로 줄인 비율이 아니에요. 답에서 여러 이름이 나올 수 있어 가장 잘 겹치는 한 이름만 계산했어요.</p>
+    <details class="mdd"><summary>어떻게 계산했나요?</summary>
+      <ol><li>질문마다, 이름마다 AI별로 {TRIES}번 가운데 몇 번 나왔는지 셉니다.</li><li>세 사람이 쓰는 AI의 비율을 곱합니다. 네 번 중 네 번, 세 번, 두 번이면 4/4 × 3/4 × 2/4 = 38%예요.</li><li>질문마다 가장 큰 이름 하나만 남기고, 질문 {parentN}개를 똑같은 무게로 평균 냅니다.</li></ol>
+      <p>분모: 질문 하나에 AI {AIS.length}곳 × {TRIES}주 = {AIS.length * TRIES}개의 답. 횟수는 GenRank.com 기록이고, 곱셈과 평균은 {SITE_NAME}가 계산했어요.</p>
+      <p>한계: 네 번씩만 물어서 100%도 “네 번 모두 나왔다”는 뜻이에요. 같은 AI의 답끼리 얼마나 닮는지는 재지 않았고, 브랜드 이름과 제품 이름이 섞여 있어요.</p>
+      <p>질문 원문 {parentN}개</p>
+      <ul class="mdq">{par.map((c) => <li><a href={genrankQuestionUrl(c.q)}>{c.question}</a></li>)}</ul></details>
+  </section>}
+  <h2 class="oh">선물마다 같은 이름이 나올 가능성</h2>
+  <p class="lead">세 사람이 서로 다른 AI에게 물었을 때, 셋 다 같은 이름을 볼 가능성이에요. AI 셋을 고르는 20가지를 평균 냈고, 물은 말은 “{list[0].c.question}”처럼 선물마다 하나예요. {list.length}가지 가운데 {half}가지는 절반이 넘고, {none}가지는 5% 이하예요. 가능성이 높은 선물은 나눠 맡고, 낮은 선물은 이름을 여러 개 견줘 보세요.</p>
   <div class="ofil" role="group" aria-label="받는 분"><button type="button" data-a="" aria-pressed="true">모두</button>{AUDS.map((a) => <button type="button" data-a={a.key} aria-pressed="false">{a.name}</button>)}</div>
   <p class="onote">이름은 가장 잘 겹치는 답이에요. {odd ? `날짜가 없는 선물은 ${usual}이에요.` : `모두 ${usual}이에요.`}</p>
   <noscript><style>.olist li.rest { display: grid !important; } .omore { display: none !important; }</style></noscript>
@@ -56,7 +72,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
   <p class="ogo"><a href="/#create">안 겹치게 나누는 방 만들기</a></p>
   <section class="how"><h2>이렇게 계산했어요</h2>
     <p>GenRank.com은 같은 질문을 AI 6곳에 매주 한 번씩 물어요. 선물마다 최근 4주의 답 24개를 썼어요.</p>
-    <p>AI 6곳에서 3곳을 고르는 방법은 20가지예요. 방법마다 세 답에 같은 이름이 모두 들 확률을 곱해서 구하고, 20개를 평균 냈어요. 예를 들어 {top.c.label}는 AI마다 네 번 가운데 {top.name}가 나온 비율을 곱해요.</p>
+    <p>AI 6곳에서 3곳을 고르는 방법은 20가지예요. 방법마다 세 답에 같은 이름이 모두 들 가능성을 곱해서 구하고, 20개를 평균 냈어요. 예를 들어 {top.c.label}는 AI마다 네 번 가운데 {top.name}가 나온 비율을 곱해요.</p>
     <p>우리 식구 계산은 고른 AI마다 그 이름이 나온 비율을 곱해요. 둘이 같은 AI를 쓰면 서로 따로 물은 것으로 보고 두 번 곱해요. 네 번씩 물은 기록으로 어림한 값이라, 실제로 물으면 다를 수 있어요.</p>
     <p>선물마다 가장 잘 겹치는 이름 하나만 셌어요. 이름이 답의 몇 번째에 있었는지는 따지지 않아요. 같은 회사라도 제품 이름이 다르면 다른 이름으로 셌어요.</p>
   </section>
@@ -75,7 +91,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
       $<HTMLButtonElement>('fadd').disabled = n === rows.length;
       $<HTMLButtonElement>('fdel').disabled = n === 2;
       $('fpc').textContent = `${pc(r.avg)}%`;
-      $('fsay').textContent = `${COUNT[n]}이 같은 이름을 볼 확률이에요. ${who} 선물 ${r.list.length}가지의 평균이에요.`;
+      $('fsay').textContent = `${COUNT[n]}이 같은 이름을 볼 가능성이에요. ${who} 선물 ${r.list.length}가지의 평균이에요.`;
       $('ftop').replaceChildren(...r.list.slice(0, 3).filter((x) => x.p > 0).map((x) => {
         const li = document.createElement('li'), i = document.createElement('i');
         i.innerHTML = img[x.key];
@@ -83,7 +99,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
         return li;
       }));
       $('fnone').textContent = r.none.length ? `${r.none.length}가지는 ${COUNT[n]}이 함께 본 이름이 없어요.` : `선물 ${r.list.length}가지 모두 함께 본 이름이 있어요.`;
-      say = `우리 ${COUNT[n]}이 각자 AI에게 물으면 ${who} 선물이 겹칠 확률은 평균 ${pc(r.avg)}%래요.${r.list[0].p > 0 ? ` 가장 잘 겹치는 건 ${r.list[0].label}(${pc(r.list[0].p)}%).` : ''}`;
+      say = `우리 ${COUNT[n]}이 각자 AI에게 물으면 ${who} 선물에서 같은 이름을 볼 가능성은 평균 ${pc(r.avg)}%래요.${r.list[0].p > 0 ? ` 가장 잘 겹치는 건 ${r.list[0].label}(${pc(r.list[0].p)}%).` : ''}`;
       $('fmsg').textContent = '';
       if (keep) history.replaceState(null, '', `#p=${picks.map((m) => AIS[m].id).join(',')}&a=${aud.value}`);
     };
@@ -132,23 +148,24 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'ItemList', name: ti
   .wk { white-space: nowrap; color: var(--slate); font-size: 15px; }
   .ofil { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 8px; } .ofil button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: var(--mist); color: var(--ink); cursor: pointer; } .ofil button[aria-pressed='true'] { background: var(--ink); color: #fff; }
   .olist p a { padding-block: 11px; } .olist { list-style: none; margin: 0; padding: 0; } .olist li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 72px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); } .olist li[hidden] { display: none; }
-  .olist i { width: 76px; height: 76px; } .olist h2 { margin: 0; font-size: 22px; } .olist h2 a { color: var(--ink); } .olist p { margin: 2px 0 8px; font-size: 17px; } .olist li > b { font-family: var(--display); font-weight: 400; font-size: 28px; text-align: right; line-height: 1.1; word-break: keep-all; }
-  .obar { display: block; height: 10px; border-radius: 5px; background: var(--mist); overflow: hidden; } .obar span { display: block; height: 100%; border-radius: 5px; background: var(--hong); }
-  .ogo a { display: inline-block; margin-top: 28px; padding: 16px 24px; border-radius: 12px; background: var(--accent); color: #fff; font-family: var(--display); font-size: 22px; text-decoration: none; } .how { max-width: 38em; }
+  .olist i { width: 76px; height: 76px; } .olist h2 { margin: 0; font-size: 18px; } .olist h2 a { color: var(--ink); } .olist p { margin: 2px 0 8px; font-size: 17px; } .olist li > b { font-family: var(--display); font-weight: 700; font-size: 24px; text-align: right; line-height: 1.1; word-break: keep-all; }
+  .obar { display: block; height: 10px; border-radius: 5px; background: var(--mist); overflow: hidden; } .obar span { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+  .ogo a { display: inline-block; margin-top: 28px; padding: 16px 24px; border-radius: 12px; background: var(--accent); color: #fff; font-family: var(--display); font-weight: 700; font-size: 18px; text-decoration: none; } .how { max-width: 38em; }
   @media (max-width: 480px) { .olist li { grid-template-columns: 60px minmax(0, 1fr) 58px; gap: 12px; } .olist i { width: 60px; height: 60px; } .olist li > b { font-size: 22px; } .ogo a { display: block; text-align: center; } }
   .onote { margin: 16px 0 12px; font-size: 15px; color: var(--slate); } .olist li.rest { display: none; }
   .olist li { padding: 10px 0; } .olist h2 { line-height: 1.2; } .olist p { margin: 0 0 6px; font-size: 15px; } .obar { height: 6px; }
-  .olist li.big { grid-template-columns: 104px minmax(0, 1fr) 92px; padding: 14px 16px; border: 0; background: var(--c); color: var(--on); outline: 1.5px dashed currentColor; outline-offset: -6px; } .olist li.big[hidden] { display: none; } .olist li.big + li.big { border-top: 2px solid #fff; }
-  .olist li.big i { width: 104px; height: 104px; } .olist li.big a, .olist li.big .wk { color: inherit; } .olist li.big h2 { font-size: 28px; } .olist li.big > b { font-size: 36px; } .olist li.big .obar { background: color-mix(in srgb, currentColor 25%, transparent); } .olist li.big .obar span { background: currentColor; } .ork { margin-right: 4px; }
-  .omore { font: inherit; font-weight: 700; display: block; width: 100%; min-height: 52px; margin: 16px 0 0; border: 0; border-radius: 12px; background: #d9e3f3; color: var(--ink); cursor: pointer; } .omore[hidden] { display: none; } .omore:focus-visible, .ofil button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  @media (max-width: 480px) { .ofil { flex-wrap: nowrap; overflow-x: auto; margin: 16px -20px 0; padding: 3px 20px; scrollbar-width: none; } .ofil button { flex: none; padding: 8px 14px; } .olist li:not(.big) { grid-template-columns: 48px minmax(0, 1fr) 58px; } .olist li:not(.big) i { width: 48px; height: 48px; } .olist li.big { grid-template-columns: 84px minmax(0, 1fr) 68px; gap: 10px; margin: 0 -20px; padding: 10px 20px; } .olist li.big i { width: 84px; height: 84px; } .olist li.big h2 { font-size: 22px; } .olist li.big > b { font-size: 28px; } .ogo a { margin-top: 12px; } }
+  .olist li.big { grid-template-columns: 104px minmax(0, 1fr) 84px; } .olist li.big[hidden] { display: none; }
+  .olist li.big i { width: 104px; height: 104px; } .olist li.big h2 { font-size: 20px; } .olist li.big > b { font-size: 26px; } .olist li > b { white-space: nowrap; } .ork { margin-right: 4px; }
+  .omore { font: inherit; font-weight: 700; display: block; width: 100%; min-height: 52px; margin: 16px 0 0; border: 0; border-radius: 12px; background: #e9eee9; color: var(--ink); cursor: pointer; } .omore[hidden] { display: none; } .omore:focus-visible, .ofil button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  @media (max-width: 480px) { .ofil { flex-wrap: nowrap; overflow-x: auto; margin: 16px -20px 0; padding: 3px 20px; scrollbar-width: none; } .ofil button { flex: none; padding: 8px 14px; } .olist li:not(.big) { grid-template-columns: 48px minmax(0, 1fr) 58px; } .olist li:not(.big) i { width: 48px; height: 48px; } .olist li.big { grid-template-columns: 76px minmax(0, 1fr) 62px; gap: 12px; } .olist li.big i { width: 76px; height: 76px; } .olist li.big h2 { font-size: 18px; } .olist li.big > b { font-size: 22px; } .olist li:not(.big) > b { font-size: 18px; } .ogo a { margin-top: 12px; } }
   @media (max-width: 360px) { .ork { display: block; } }
+  .model { margin: 48px 0 0; padding: 24px 0 0; border-top: 1px solid var(--rule); } .model h2 { margin: 0 0 8px; } .model p { margin: 0 0 10px; } .model .small { font-size: 14px; color: var(--slate); } .model dl { margin: 0 0 14px; } .model dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); } .model dd { margin: 0; font-weight: 700; } .mdd summary { min-height: 48px; font-weight: 700; color: var(--accent); cursor: pointer; } .mdd ol { padding-left: 1.3em; } .mdq { padding-left: 1.1em; columns: 2 280px; font-size: 14px; } .mdq a { display: inline-block; padding: 4px 0; }
   .fam { margin: 20px 0 0; scroll-margin-top: 12px; } .fam h2 { margin: 0 0 6px; } .fam > p { margin: 0 0 14px; } .oh { margin-top: 56px; }
-  .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 6px; padding: 0 0 0 16px; border-radius: 12px; background: var(--mist); } .frow[hidden] { display: none; } .frow label { font-weight: 700; white-space: nowrap; } @media (max-width: 360px) { .fam .frow { padding-left: 12px; } .fam .frow select { width: 170px; padding: 8px 26px 8px 10px; background-position: right 8px center; } .fam .fbig b { font-size: 48px; } }
-  .frow select { font: inherit; font-weight: 700; width: 190px; min-height: 48px; padding: 8px 34px 8px 14px; border: 0; border-radius: 12px; appearance: none; color: var(--ink); background: #d9e3f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b2048' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 6px; padding: 0 0 0 16px; border-radius: 12px; background: var(--mist); } .frow[hidden] { display: none; } .frow label { font-weight: 700; white-space: nowrap; } @media (max-width: 360px) { .fam .frow { padding-left: 12px; } .fam .frow select { width: 170px; padding: 8px 26px 8px 10px; background-position: right 8px center; } .fam .fbig b { font-size: 28px; } }
+  .frow select { font: inherit; font-weight: 700; width: 190px; min-height: 48px; padding: 8px 34px 8px 14px; border: 0; border-radius: 12px; appearance: none; color: var(--ink); background: #e9eee9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222321' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
   .fbtn { display: flex; gap: 8px; margin: 8px 0 14px; } .fbtn button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 16px; border: 0; border-radius: 12px; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .fbtn button:disabled { color: var(--slate); text-decoration: none; cursor: default; }
-  .fres { background: var(--ink); color: #fff; } .fbig { display: flex; align-items: center; gap: 16px; margin: 0; padding: 16px 20px; } .fbig b { font-family: var(--display); font-weight: 400; font-size: 56px; line-height: 1; white-space: nowrap; } .fbig span { font-size: 15px; line-height: 1.45; }
-  .ftop { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; } .ftop li { display: flex; flex-direction: column; min-width: 0; padding: 14px; background: #2f4da0; outline: 1.5px dashed currentColor; outline-offset: -6px; } .ftop li:nth-child(2) { background: #26796a; } .ftop li:nth-child(3) { background: #f2b632; color: var(--ink); } .ftop i { width: 72px; height: 72px; margin: 0 auto 6px; } .ftop b { line-height: 1.3; } .ftop span { font-family: var(--display); font-size: 22px; } .ftop small { font-size: 15px; line-height: 1.35; } #fnone { margin: 0; padding: 12px 20px; font-size: 15px; }
-  .fgo { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 !important; } .fgo > * { flex: 1 1 150px; font: inherit; font-weight: 700; min-height: 54px; padding: 14px; border: 0; border-radius: 12px; text-align: center; text-decoration: none; cursor: pointer; } .fgo a { background: var(--accent); color: #fff; } .fgo button { background: #d9e3f3; color: var(--ink); } .fnote { font-size: 15px; } .fam :is(select, button, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  @media (max-width: 720px) { .fres { margin: 0 -20px; } } @media (min-width: 721px) { #famf { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .fbtn { grid-column: 1 / -1; } .ftop i { width: 96px; height: 96px; } }
+  .fres { background: #fff; border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; } .fbig { display: flex; align-items: center; gap: 16px; margin: 0; padding: 16px 20px; } .fbig b { font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 1; white-space: nowrap; } .fbig span { font-size: 15px; line-height: 1.45; }
+  .ftop { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; } .ftop li { display: flex; flex-direction: column; min-width: 0; padding: 14px; background: #e9f0eb; } .ftop li:nth-child(2) { background: #f8f1e2; } .ftop li:nth-child(3) { background: #ebf0f4; } .ftop i { width: 72px; height: 72px; margin: 0 auto 6px; } .ftop b { line-height: 1.3; } .ftop span { font-family: var(--display); font-weight: 700; font-size: 18px; } .ftop small { font-size: 15px; line-height: 1.35; } #fnone { margin: 0; padding: 12px 20px; font-size: 15px; }
+  .fgo { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 !important; } .fgo > * { flex: 1 1 150px; font: inherit; font-weight: 700; min-height: 54px; padding: 14px; border: 0; border-radius: 12px; text-align: center; text-decoration: none; cursor: pointer; } .fgo a { background: var(--accent); color: #fff; } .fgo button { background: #e9eee9; color: var(--ink); } .fnote { font-size: 15px; } .fam :is(select, button, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (min-width: 721px) { #famf { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .fbtn { grid-column: 1 / -1; } .ftop i { width: 96px; height: 96px; } }
 </style>

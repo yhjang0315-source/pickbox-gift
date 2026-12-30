@@ -8,11 +8,8 @@ import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS,
 import DEMOS from '../lib/gift/demo.json';
 import { sumHtml } from '../lib/gift/summary.js';
 import { giftImg, mixPic } from '../lib/gift/icons';
-import { overlaps, familyGifts } from '../lib/gift/overlap';
-import { shopUrl } from '../lib/gift/shop';
-import { OTHERS, START, before, share } from '../lib/gift/tryout';
-import { AIS, family } from '../lib/gift/family';
-import { genrankEntityUrl } from '../lib/genrank/links';
+import { DUO, DUO_WHO, shared } from '../lib/gift/duo';
+import { genrankEntityUrl, genrankQuestionUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const loaded = loadAll();
 const all = loaded.map((x) => x.consensus);
@@ -30,18 +27,11 @@ const FACE = [
     keys: ['k-magnet', 'k-sound', 'k-all', 'k-wear', 'k-board'] },
 ] as const;
 const gi = (c: { group: string }) => gn(c.group);
-/** 부모님 선물에서 제품 이름까지 겹칠 확률의 평균: 셋이 한 AI에게 물을 때와 많이 쓰는 셋으로 나뉠 때 */
-const gifts = familyGifts(every), parents = (p: number[]) => Math.round(family(gifts, 'parents', p).avg * 100);
-const worst = AIS.map((a, i) => ({ name: a.name, p: parents([i, i, i]) })).sort((a, b) => b.p - a.p)[0], SPLIT = [0, 1, 3], mixed = parents(SPLIT);
-/** 첫 화면에서 골라 볼 단서 */
-const TRY = ['c-warm', 'c-coffee', 'c-neck', 'c-damp', 'c-hike', 'c-tea'].map((k) => { const c = by(k); return { key: k, text: c.text, label: c.label, g: gi(c), img: giftImg(k, true), name: c.brands[0].name, url: genrankEntityUrl(c.brands[0].slug), shop: shopUrl(c, c.brands[0].name), hits: c.brands[0].hits, tries: c.tries, when: measured(c.from, c.to) }; });
-/** 자바스크립트가 없어도 보이는 처음 모습 */
-const T0 = (k: string) => TRY.find((t) => t.key === k)!, PICKS = [START, ...OTHERS.map((o) => o.picks)], WHO = ['큰딸(나)', ...OTHERS.map((o) => o.who)];
-const R0 = share(PICKS, Object.fromEntries(TRY.map((t) => [t.key, t.hits])), TRY[0].tries), ME = T0(R0.got[0]);
+/** 첫 화면 예시: 단서마다 AI 답에 나온 이름과 횟수. 숫자는 모두 빌드할 때 기록에서 읽는다 */
+const TRY = DUO.map(by).map((c) => ({ key: c.key, text: c.text, label: c.label, img: giftImg(c.key, true), q: genrankQuestionUrl(c.q), tries: c.tries, brands: c.brands.map(({ slug, name, hits, n }) => ({ slug, name, hits, n })) }));
+const S0 = shared(TRY[0].brands, TRY[1].brands), when = `${every[0].from.replace(/-/g, '.')}~${every[0].to.slice(5).replace('-', '.')}`;
 const seollal = OCCASIONS.find((o) => o.key === 'seollal')!.dates!, chuseok = OCCASIONS.find((o) => o.key === 'chuseok')!.dates!;
 const DAYS = [...seollal.map((day) => ({ day, name: '설날' })), ...chuseok.map((day) => ({ day, name: '추석' }))].sort((a, b) => a.day.localeCompare(b.day)), D0 = DAYS.find((d) => d.day >= new Date().toISOString().slice(0, 10)) ?? DAYS.at(-1)!;
-const parentN = gifts.filter((g) => g.aud === 'parents').length;
-const over = overlaps(every), pc = (p: number) => Math.round(p * 100), least = over.filter((x) => x.p === 0);
 // 예시 방과 같은 결과를 쓴다(실제 나누기 함수의 결과, demo.json)
 const SWAP = DEMOS.map((r) => { const m = r.people[0].me; return { aud: r.aud, title: r.title, a: every.find((c) => c.key === m.plain)!, b: every.find((c) => c.key === m.pick)!, hi: m.hi,
   who: josa(m.nickname, '이', '가') }; });
@@ -53,39 +43,28 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 <Base title="부모님·친구·아이 선물, 여럿이 안 겹치게 나누기" description={SITE_TAGLINE} period={period} jsonLd={jsonLd} ogImage="/og/pickbox.png">
   <p id="endednote" class="endednote" role="status" hidden>방을 파했어요. 고른 내용과 결과를 모두 지웠어요.</p>
   <script is:inline>if (new URLSearchParams(location.search).get("ended")) { document.getElementById("endednote").hidden = false; history.replaceState(null, "", "/"); }</script>
-  <section class="hero" id="hero" aria-label="선물 나눠 보기">
-    <div class="hin">
-      <div class="say">
-        <h1>선물, 몰래 고르면<br />안 겹치게 나눠 줘요</h1>
-      </div>
-      <div class="res">
-        <p class="ba"><b>그냥 샀다면</b> <span id="bn" class="bad" role="status">{before(R0.same, T0(R0.dup).label)}</span></p>
-        <ul class="bf" id="bf">{WHO.map((w, i) => { const t = T0(PICKS[i][0]); return <li class={R0.same.includes(i) ? 'dup' : ''}><i set:html={t.img} /><span>{w}</span><b>{t.label}</b></li>; })}</ul>
-        <p class="ba"><b>나눠 맡으면</b> <span class="good">셋 다 다른 선물</span></p>
-        <ul class="trio" id="got">{WHO.map((w, i) => { const t = T0(R0.got[i]); return <li class={`t${i}`}><span class="tw">{w}</span><i set:html={t.img} /><b>{t.label}</b><small>{t.name}</small></li>; })}</ul>
-        <div class="ctas"><a class="cta" id="mk" href="#create">우리 선물방 만들기</a><a class="cta2" id="solo" href="/solo">혼자 고르기</a></div>
-      </div>
-      <div class="pick">
-        <p class="lead" id="hl">큰딸이 되어 엄마 단서를 두 개까지 바꿔 보세요.</p>
-        <div class="tryc" role="group" aria-label="엄마에게 맞는 단서">{TRY.map((t) => { const n = START.indexOf(t.key); return <button type="button" class={`g${t.g}`} data-k={t.key} data-n={n < 0 ? '' : n + 1} aria-pressed={n < 0 ? 'false' : 'true'}>{t.text}</button>; })}</div>
-        <p class="hs" id="hs">{josa(ME.label, '은', '는')} AI 답 1위가 <a href={ME.url} target="_blank" rel="noopener">{ME.name}</a>, {ME.tries}번 중 {ME.hits}번이에요({ME.when}). <a href={ME.shop} target="_blank" rel="noopener">가격 보기</a></p>
-        <p class="hf">실제 방에서는 내 선물만 보여요. <a href="/example">큰딸이 받는 결과 보기</a></p>
-      </div>
+  <section class="hero" id="hero" aria-labelledby="h1">
+    <div class="say">
+      <h1 id="h1">여럿이 고르는 선물,<br />겹치지 않게.</h1>
+      <p class="lead">서로의 선물은 비밀로, <span class="nw">각자 하나씩 맡아요.</span></p>
     </div>
+    <div class="demo" id="demo" data-s={S0 ? 'same' : 'none'}>
+      <p class="tag">조카 선물 예시 · 가상 인물</p>
+      <div class="cloth">
+        <div class="cl" role="group" aria-label="두 사람이 고른 단서">{DUO_WHO.map((w, i) => <button type="button" data-i={i}><span class="cw">{w} <u>바꾸기</u></span><b>{TRY[i].text}</b></button>)}</div>
+        <div class="stage" aria-hidden="true">{[0, 1].map((i) => <i class={`p p${i}`}><span class="own" set:html={TRY[i].img} /><span class="sam" set:html={TRY[0].img} /></i>)}</div>
+        <div class="says" role="status">
+          <div class="one"><b>{S0?.name}</b><span>단서는 다른데 같은 추천 이름이 나왔어요</span><span class="ns"><em>AI 답 {TRY[0].tries}번 중 {S0?.hits[0]}번</em><em>AI 답 {TRY[1].tries}번 중 {S0?.hits[1]}번</em></span></div>
+          <div class="two"><p id="dm">이렇게 각자 다른 선물을 맡아요.</p><ul>{[0, 1].map((i) => <li><b>{TRY[i].brands[0].name}</b><span>AI 답 {TRY[i].tries}번 중 {TRY[i].brands[0].hits}번</span></li>)}</ul></div>
+        </div>
+        <button type="button" class="split" id="split" aria-describedby="dm">겹치지 않게 나눠 보기</button>
+      </div>
+      <p class="srcl">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · {when} 측정 · 질문 보기 {[0, 1].map((i) => <>{i > 0 && ', '}<a class="dq" href={TRY[i].q}>{TRY[i].label}</a></>)}</p>
+    </div>
+    <div class="ctas"><a class="cta" id="mk" href="#create">우리 선물방 만들기</a><a class="cta2" id="solo" href="/solo">혼자 고르기</a><p class="priv">서로 무엇을 골랐는지 못 봐요.</p></div>
   </section>
 
   <section class="again" id="again" hidden aria-labelledby="agh"><h2 id="agh"></h2><p id="agp"></p><p class="ab"><a id="ago" href="/solo">이번 선물 고르기</a> <a href="/book">수첩 보기</a></p></section>
-
-  <section class="facts" aria-labelledby="fh">
-    <h2 id="fh">AI에게 물어보고 사도 겹쳐요</h2>
-    <ul class="two"><li class="hot"><strong>{worst.p}%</strong><b>셋 다 {worst.name}에게 물으면</b></li><li><strong>{mixed}%</strong><b>{SPLIT.map((n) => AIS[n].name).join(', ')}에게 따로 물으면</b></li></ul>
-    <p>같은 선물을 물었을 때 제품 이름까지 똑같을 확률이에요. 부모님 선물 {parentN}가지의 평균이에요({measured(every[0].from, every[0].to)}).</p>
-    <ul class="todo2"><li><b>한 사람만 맡으세요</b> {over.slice(0, 3).map((x, i) => <>{i > 0 && ', '}<a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a> {pc(x.p)}%</>)}</li>{least.length > 0 && <li><b>여럿이 사도 이름은 갈려요</b> {least.slice(0, 3).map((x, i) => <>{i > 0 && ', '}<a href={`/c/${x.c.cat}/q/${x.c.q}`}>{x.c.label}</a></>)} 0%</li>}</ul>
-    <p class="exgo"><a href="/overlap#fam">우리 식구로 계산하기</a> <a href="/overlap">선물 {over.length}가지 모두 보기</a></p>
-  </section>
-
-  <section class="nextday" aria-labelledby="ndh"><h2 id="ndh"><span id="ndn">{D0.name}</span>까지 <span id="ndl">{Number(D0.day.slice(5, 7))}월 {Number(D0.day.slice(8))}일</span></h2>
-    <p>2주 전에 알려 드릴까요? 달력 파일로 저장해요.</p><p class="exgo"><button type="button" id="ndb">달력에 알림 넣기</button> <a href="/book">다른 날은 수첩에 적기</a></p><p class="small" id="ndm" role="status"></p></section>
 
   <form id="create" class="create">
     <h2>선물방 만들기</h2>
@@ -132,6 +111,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   </section>
 
 
+  <section class="nextday" aria-labelledby="ndh"><h2 id="ndh"><span id="ndn">{D0.name}</span>까지 <span id="ndl">{Number(D0.day.slice(5, 7))}월 {Number(D0.day.slice(8))}일</span></h2>
+    <p>2주 전에 알려 드릴까요? 달력 파일로 저장해요.</p><p class="exgo"><button type="button" id="ndb">달력에 알림 넣기</button> <a href="/book">다른 날은 수첩에 적기</a></p><p class="small" id="ndm" role="status"></p></section>
+
   <section class="bk"><h2>드린 선물은 수첩에 남아요</h2>
     <p>적어 두면 다음 명절에는 그 선물을 빼고 골라 줘요. 다가오는 날은 달력으로 알려 줘요.</p>
     <p class="exgo"><a href="/book">선물 수첩 열기</a></p></section>
@@ -159,36 +141,45 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <li><a href={`/solo#k=${m.pairs[0].join(',')}&b=${m.min >= 100000 ? 3 : 2}&r=1&s=${m.key}`}><span class={`g${gi(m.a)}`}>{m.a.text}</span><span class={`g${gi(m.b)}`}>{m.b.text}</span><i class="mi" set:html={giftImg(mixPic(m))} /><strong>{m.label}</strong></a><small>덜 흔한 이름 {m.rare.map((r, i) => <>{i > 0 && ', '}<a href={genrankEntityUrl(r.slug)}>{r.name}</a></>)}</small></li>))}
   </ul>)}
   </details>
-  <p><a href="/c">품목별 AI 추천 브랜드 보기</a></p>
+  <p class="exgo"><a href="/overlap">어떤 선물이 자주 겹치나요?</a> <a href="/c">품목별 AI 추천 브랜드 보기</a></p>
 
   <script type="application/json" id="herodata" set:html={JSON.stringify({ tryout: TRY, days: DAYS }).replace(/</g, '\\u003c')} />
   <script>
-    import { OTHERS, START, before, josa, share } from '../lib/gift/tryout';
+    import { shared, type DuoBrand } from '../lib/gift/duo';
     import { addDays, leadDays, saveIcs } from '../lib/gift/ics.js';
-    interface Try { url: string; shop: string; key: string; label: string; img: string; name: string; hits: number; tries: number; when: string }
+    interface Try { key: string; text: string; label: string; img: string; q: string; tries: number; brands: DuoBrand[] }
     const $ = (id: string) => document.getElementById(id)!;
     const { tryout, days } = JSON.parse($('herodata').textContent!) as { tryout: Try[]; days: { day: string; name: string }[] };
-    const of = (k: string) => tryout.find((x) => x.key === k)!, hits = Object.fromEntries(tryout.map((t) => [t.key, t.hits]));
 
-    // 첫 화면: 큰딸의 단서를 바꾸면 그냥 샀을 때와 나눠 맡을 때가 그 자리에서 바뀐다
-    const cards = [...document.querySelectorAll<HTMLElement>('.tryc button')];
-    let mine = [...START];
-    const drawTry = () => {
-      const picks = [mine, ...OTHERS.map((o) => o.picks)], r = share(picks, hits, tryout[0].tries), me = of(r.got[0]);
-      cards.forEach((b) => { const n = mine.indexOf(b.dataset.k!); b.setAttribute('aria-pressed', String(n >= 0)); b.dataset.n = n < 0 ? '' : String(n + 1); });
-      $('bn').textContent = before(r.same, of(r.dup).label);
-      const fill = (li: Element, t: Try) => { li.querySelector('i')!.innerHTML = t.img; li.querySelector('b')!.textContent = t.label; };
-      [...$('bf').children].forEach((li, i) => { fill(li, of(picks[i][0])); li.className = r.same.includes(i) ? 'dup' : ''; });
-      [...$('got').children].forEach((li, i) => { fill(li, of(r.got[i])); li.querySelector('small')!.textContent = of(r.got[i]).name; });
-      const link = (text: string, href: string) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
-      $('hs').replaceChildren(`${josa(me.label, '은', '는')} AI 답 1위가 `, link(me.name, me.url), `, ${me.tries}번 중 ${me.hits}번이에요(${me.when}). `, link('가격 보기', me.shop));
+    // 첫 화면: 두 사람의 단서를 바꾸면 같은 추천 이름이 있는지 찾고, 누르면 하나씩 나눠 맡는다
+    const demo = $('demo'), all = (q: string) => [...demo.querySelectorAll<HTMLElement>(q)];
+    const cards = all('.cl button'), now = [0, 1];
+    let split = false;
+    const draw = () => {
+      const two = now.map((n) => tryout[n]), same = shared(two[0].brands, two[1].brands);
+      demo.dataset.s = !same ? 'none' : split ? 'split' : 'same';
+      cards.forEach((b, i) => { b.querySelector('b')!.textContent = two[i].text; });
+      all('.own').forEach((e, i) => { e.innerHTML = two[i].img; });
+      if (same) {
+        const pic = two[same.hits[0] >= same.hits[1] ? 0 : 1].img;
+        all('.sam').forEach((e) => { e.innerHTML = pic; });
+        all('.one b')[0].textContent = same.name;
+        all('.one em').forEach((e, i) => { e.textContent = `AI 답 ${two[i].tries}번 중 ${same.hits[i]}번`; });
+      }
+      all('.two li').forEach((li, i) => { li.children[0].textContent = two[i].brands[0].name; li.children[1].textContent = `AI 답 ${two[i].tries}번 중 ${two[i].brands[0].hits}번`; });
+      $('dm').textContent = same ? '이렇게 각자 다른 선물을 맡아요.' : '같은 후보가 없어요. 고른 대로 맡아요.';
+      $('split').textContent = !same ? '겹친 예시로 돌아가기' : split ? '나누기 전으로' : '겹치지 않게 나눠 보기';
+      all('.dq').forEach((a, i) => { a.textContent = two[i].label; (a as HTMLAnchorElement).href = two[i].q; });
     };
-    cards.forEach((b) => b.addEventListener('click', () => {
-      const k = b.dataset.k!;
-      // 하나는 늘 남긴다. 셋째를 누르면 먼저 고른 것이 빠진다
-      if (mine.includes(k)) { if (mine.length > 1) mine = mine.filter((x) => x !== k); } else mine = [...mine, k].slice(-2);
-      drawTry();
+    cards.forEach((b, i) => b.addEventListener('click', () => {
+      do now[i] = (now[i] + 1) % tryout.length; while (now[i] === now[1 - i]);
+      split = false;
+      draw();
     }));
+    $('split').addEventListener('click', () => {
+      if (demo.dataset.s === 'none') { now[0] = 0; now[1] = 1; split = false; } else split = !split;
+      draw();
+    });
 
     // 다가오는 명절
     const today = new Date().toLocaleDateString('sv'), next = days.find((d) => d.day >= today);
@@ -269,81 +260,205 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 </Base>
 
 <style is:global>
+  /* 첫 화면: 단서 둘이 같은 이름으로 모였다가 갈라진다 */
+  .hero { display: grid; grid-template-columns: 1fr minmax(0, 480px); grid-template-areas: 'say demo' 'cta demo'; grid-template-rows: 1fr auto; column-gap: 64px; align-items: center; padding: 8px 0 32px; }
+  .say { grid-area: say; align-self: end; } .say h1 { margin: 0 0 12px; } .say .lead { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); }
+  .ctas { grid-area: cta; align-self: start; display: grid; gap: 4px; max-width: 360px; margin-top: 28px; text-align: center; }
+  .cta { display: grid; place-items: center; min-height: 54px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; } .cta:active { transform: scale(.985); }
+  .cta2 { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: var(--accent); font-weight: 600; }
+  .priv { margin: 0; font-size: 14px; color: var(--slate); }
+  .demo { grid-area: demo; min-width: 0; } .tag { margin: 0 0 8px; font-size: 14px; color: var(--slate); }
+  .cloth { background: #fff; border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; }
+  .cl { display: grid; grid-template-columns: 1fr 1fr; } .cl button { font: inherit; font-size: 15px; line-height: 1.4; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 56px; padding: 10px 14px; border: 0; border-bottom: 1.5px dashed #cfcabf; background: #f6ecd8; color: var(--ink); cursor: pointer; } .cl button + button { background: #e2ebe5; border-left: 1.5px dashed #cfcabf; }
+  .cl b { font-weight: 600; } .cw { display: flex; justify-content: space-between; font-size: 13px; color: #55554e; } .cw u { text-underline-offset: 3px; } .cl button:focus-visible { outline-offset: -4px; }
+  .stage { position: relative; height: 150px; margin-top: 12px; overflow: hidden; }
+  .p { position: absolute; top: 0; left: 25%; width: 150px; height: 150px; margin-left: -75px; transition: transform .3s cubic-bezier(.2, .8, .3, 1); } .p1 { left: 75%; }
+  .p span { position: absolute; inset: 0; transition: opacity .22s; } .sam { opacity: 0; }
+  .demo[data-s='same'] .sam { opacity: 1; } .demo[data-s='same'] .own { opacity: 0; }
+  .demo[data-s='same'] .p0 { transform: translateX(var(--in)) rotate(-5deg); } .demo[data-s='same'] .p1 { transform: translateX(calc(var(--in) * -1)) rotate(5deg); }
+  .stage { --in: 82px; }
+  .says { display: grid; padding: 6px 14px 0; text-align: center; font-size: 14px; line-height: 1.45; } .says > * { grid-area: 1 / 1; min-width: 0; transition: opacity .2s; }
+  .says b { display: block; font-size: 16px; line-height: 1.4; } .says p { margin: 0 0 4px; } .says ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .says li span, .one > span { color: var(--slate); }
+  .ns { display: grid; grid-template-columns: 1fr 1fr; margin-top: 4px; } .ns em { font-style: normal; font-weight: 600; color: var(--ink); }
+  .demo[data-s='same'] .two, .demo:not([data-s='same']) .one { opacity: 0; visibility: hidden; }
+  .split { font: inherit; font-size: 16px; font-weight: 700; display: block; width: calc(100% - 28px); min-height: 48px; margin: 10px 14px 14px; border: 1.5px solid var(--accent); border-radius: 12px; background: #fff; color: var(--accent); cursor: pointer; } .split:active { background: #e2ebe5; }
+  .srcl { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--slate); } .srcl a { color: inherit; }
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'say' 'demo' 'cta'; grid-template-rows: none; margin-top: -14px; padding: 0 0 8px; }
+    .say h1 { margin-bottom: 6px; font-size: 30px; } .say .lead { font-size: 16px; line-height: 1.5; } .demo { margin-top: 12px; } .tag { margin-bottom: 6px; }
+    .stage { height: 112px; margin-top: 8px; --in: 62px; } .p { width: 112px; height: 112px; margin-left: -56px; }
+    .ctas { max-width: none; margin-top: 14px; gap: 0; }
+  }
   .wk { white-space: nowrap; font-size: .88em; opacity: .85; }
   .endednote:not([hidden]) ~ .hero { margin-top: 16px; }
-  .hero { background: var(--stage); margin: calc(var(--mt) * -1) calc(50% - 50vw) 0; }
-  .hin { max-width: var(--measure); margin: 0 auto; padding: 48px 20px 56px; display: grid; grid-template-columns: 5fr 6fr; gap: 0 48px; align-items: center; min-height: min(600px, calc(100svh - 72px)); }
-  .say h1 { margin: 0 0 14px; font-size: 50px; line-height: 1.16; } .say .lead { color: var(--ink); font-size: 17px; line-height: 1.6; margin: 0 0 18px; }
   /* 세 사람의 답을 이어 붙인 천. 이름이 같으면 색도 같아 한 장처럼 보인다 */
-  .trio { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
-  .trio li { display: flex; flex-direction: column; min-width: 0; padding: 16px 14px 18px; outline: 1.5px dashed currentColor; outline-offset: -7px; transition: background-color .35s; }
-  .trio .t0 { background: #2f4da0; color: #fff; } .trio .t1 { background: #f2b632; color: var(--ink); } .trio .t2 { background: #26796a; color: #fff; }
-  .trio i { width: min(100%, 132px); aspect-ratio: 1; margin: 6px auto 10px; } .tw { font-size: 17px; font-weight: 700; } .trio b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.2; } .trio small { margin-top: 4px; font-size: 15px; line-height: 1.35; }
-  .hs { margin: 10px 0 0; font-size: 15px; }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .ctas > * { flex: 1 1 200px; font-family: var(--display); font-size: 22px; line-height: 1.2; padding: 17px 20px; border: 0; border-radius: 12px; text-decoration: none; text-align: center; cursor: pointer; } .ctas > [hidden] { display: none; } .cta { background: var(--ink); color: #fff; } .cta2 { background: #fff; color: var(--ink); } .ctas > *:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .again { margin: 28px 0 0; padding: 22px 24px; border-radius: 12px; background: #fcefc9; } .again h2 { margin: 0 0 4px; } .again p { margin: 0; } .ab { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 14px !important; } #ago { padding: 13px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; } .facts .exgo { margin: 14px 0 0; }
+  .again { margin: 28px 0 0; padding: 22px 24px; border-radius: 12px; background: #f6ecd8; }
+  .again h2 { margin: 0 0 4px; }
+  .again p { margin: 0; }
+  .ab { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 14px !important; }
+  #ago { padding: 13px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
   /* 예시 칸: 내 답과 헷갈리지 않게 바탕을 바꾸고 바느질 선으로 두른 뒤 '예시' 표를 단다 */
-  .ex { position: relative; margin: 72px 0 0; padding: 40px 32px 32px; background: #fdf6df; border-radius: 12px; } .ex h2 { margin: 0 0 16px; }
-  .stamp { position: absolute; left: 32px; top: -20px; margin: 0; padding: 7px 20px 8px; background: #f2b632; color: var(--ink); font-family: var(--display); font-size: 22px; line-height: 1.2; border-radius: 10px; }
-  .faces { display: flex; flex-wrap: wrap; gap: 8px; } .face { font: inherit; font-weight: 700; font-size: 17px; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; } .face[aria-pressed='true'] { background: var(--ink); color: #fff; } .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .exb[hidden] { display: none; } .exl { margin: 16px 0 0; } .flow { list-style: none; counter-reset: s; margin: 0; padding: 0; } .flow > li { margin-top: 8px; } .flow > li:first-child { margin-top: 24px; } .flow h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1.25; } .flow > li > p { margin: 6px 0 14px; }
-  .tchips { display: flex; flex-wrap: wrap; gap: 8px; } .tc { font: inherit; font-size: 17px; padding: 10px 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--t); color: var(--ink); cursor: pointer; text-align: left; } .tc[aria-pressed='true'] { background: var(--c); color: var(--on); font-weight: 700; } .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .ex .sum { margin: 0; background: #fff; border-radius: 12px; } .ex .fd { margin-top: 14px; } .exgo { margin: 28px 0 8px; font-weight: 700; }
+  .ex { position: relative; margin: 72px 0 0; padding: 36px 28px 24px; background: #fff; border: 1px solid var(--rule); border-radius: 16px; }
+  .ex h2 { margin: 0 0 16px; }
+  .stamp { position: absolute; left: 32px; top: -17px; margin: 0; padding: 4px 16px 5px; background: #ecd3a4; color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.2; border-radius: 10px; }
+  .faces { display: flex; flex-wrap: wrap; gap: 8px; }
+  .face { font: inherit; font-weight: 700; font-size: 17px; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
+  .face[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .exb[hidden] { display: none; }
+  .exl { margin: 16px 0 0; }
+  .flow { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+  .flow > li { margin-top: 8px; }
+  .flow > li:first-child { margin-top: 24px; }
+  .flow h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.25; }
+  .flow > li > p { margin: 6px 0 14px; }
+  .tchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tc { font: inherit; font-size: 17px; padding: 10px 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--t); color: var(--ink); cursor: pointer; text-align: left; }
+  .tc[aria-pressed='true'] { background: var(--c); color: var(--on); font-weight: 700; }
+  .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .ex .sum { margin: 0; background: #fff; border-radius: 12px; }
+  .ex .fd { margin-top: 14px; }
+  .ex .fd > summary { min-height: 48px; font-weight: 600; cursor: pointer; }
+  .exgo { margin: 20px 0 8px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 20px; } .exgo a { display: inline-flex; align-items: center; min-height: 44px; }
   .vs { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .vs li { display: grid; grid-template-columns: 96px 1fr; gap: 0 16px; align-content: start; padding: 18px 20px 20px; background: #fff; border-radius: 12px; }
   .vs .vt { grid-column: 1 / -1; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
-  .vs i { grid-row: span 2; width: 96px; height: 96px; } .vs i :global(img) { width: 100%; height: 100%; }
-  .vs b { align-self: end; font-family: var(--display); font-weight: 400; font-size: 22px; } .vs small { align-self: start; font-size: 0.95rem; }
-  .vs .vb { grid-column: 1 / -1; height: 14px; margin-top: 14px; border-radius: 7px; background: #dfe3ee; overflow: hidden; } .vs .vb span { display: block; height: 100%; border-radius: 7px; background: #5b6385; }
+  .vs i { grid-row: span 2; width: 96px; height: 96px; }
+  .vs i :global(img) { width: 100%; height: 100%; }
+  .vs b { align-self: end; font-family: var(--display); font-weight: 700; font-size: 18px; }
+  .vs small { align-self: start; font-size: 0.95rem; }
+  .vs .vb { grid-column: 1 / -1; height: 14px; margin-top: 14px; border-radius: 7px; background: #e5e1d9; overflow: hidden; }
+  .vs .vb span { display: block; height: 100%; border-radius: 7px; background: #5b6385; }
   .vs .vn { grid-column: 1 / -1; margin-top: 8px; }
-  .vs .win { background: #2f4b9e; color: #fff; } .vs .win a { color: inherit; } .vs .win .vb { background: rgb(255 255 255 / 0.25); } .vs .win .vb span { background: #f4b731; }
-  @media (max-width: 600px) { .vs { grid-template-columns: 1fr; gap: 10px; } .vs li { grid-template-columns: 68px 1fr; padding: 14px 16px 16px; } .vs i { width: 68px; height: 68px; } .vs .vt { margin-bottom: 4px; } .vs .vb { margin-top: 8px; } .vs .vn { margin-top: 4px; } }
-  .opt { margin: 14px 0 0; border-radius: 12px; background: var(--mist); padding: 0 18px; } .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; } .opt[open] { padding-bottom: 18px; } .opt .other { margin-top: 4px; } .whenbox { margin: 0 0 22px; } .whenbox > summary span { color: var(--accent); margin-left: 8px; } .whenbox fieldset { margin: 0; } .whenbox legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .opt .chip span { background: #fff; } .opt .chip input:checked + span { background: var(--accent); }
-  .alonep { margin: 18px 0 0; } .linkish { font: inherit; font-weight: 700; padding: 10px 2px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-  .create { margin: 56px 0 0; scroll-margin-top: 16px; } fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
-  legend { font-family: var(--display); font-size: 28px; margin-bottom: 12px; padding: 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { position: relative; } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+  .vs .win { background: #2f4b9e; color: #fff; }
+  .vs .win a { color: inherit; }
+  .vs .win .vb { background: rgb(255 255 255 / 0.25); }
+  .vs .win .vb span { background: #ecd3a4; }
+  @media (max-width: 600px) {
+    .vs { grid-template-columns: 1fr; gap: 10px; }
+    .vs li { grid-template-columns: 68px 1fr; padding: 14px 16px 16px; }
+    .vs i { width: 68px; height: 68px; }
+    .vs .vt { margin-bottom: 4px; }
+    .vs .vb { margin-top: 8px; }
+    .vs .vn { margin-top: 4px; }
+  }
+  .opt { margin: 14px 0 0; border-radius: 12px; background: var(--mist); padding: 0 18px; }
+  .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; }
+  .opt[open] { padding-bottom: 18px; }
+  .opt .other { margin-top: 4px; }
+  .whenbox { margin: 0 0 22px; }
+  .whenbox > summary span { color: var(--accent); margin-left: 8px; }
+  .whenbox fieldset { margin: 0; }
+  .whenbox legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .opt .chip span { background: #fff; }
+  .opt .chip input:checked + span { background: var(--accent); }
+  .alonep { margin: 18px 0 0; }
+  .linkish { font: inherit; font-weight: 700; padding: 10px 2px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .create { margin: 56px 0 0; scroll-margin-top: 16px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+  legend { font-family: var(--display); font-weight: 700; font-size: 24px; margin-bottom: 12px; padding: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
   .chip span { display: block; padding: 11px 18px; background: var(--mist); border-radius: 12px; cursor: pointer; font-size: 17px; }
-  .chip input:checked + span { background: var(--accent); color: #fff; } .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .chip small { font-size: 15px; opacity: .85; font-variant-numeric: tabular-nums; } .other[hidden] { display: none; }
+  .chip input:checked + span { background: var(--accent); color: #fff; }
+  .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .chip small { font-size: 15px; opacity: .85; font-variant-numeric: tabular-nums; }
+  .other[hidden] { display: none; }
   .other { display: block; margin-top: 20px; font-weight: 700; font-size: 17px; }
-  .other input { font: inherit; font-weight: 400; display: block; padding: 11px 14px; border: 2px solid var(--slate); margin-top: 8px; width: 100%; max-width: 360px; box-sizing: border-box; background: #fff; border-radius: 12px; } .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  button.primary { font-family: var(--display); font-size: 22px; padding: 16px 24px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; } button.primary:disabled { opacity: 0.6; }
-  .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; } .err:empty { display: none; } .small { font-size: 15px; margin: 10px 0 0; }
+  .other input { font: inherit; font-weight: 400; display: block; padding: 11px 14px; border: 1.5px solid #8a877c; margin-top: 8px; width: 100%; max-width: 360px; box-sizing: border-box; background: #fff; border-radius: 12px; }
+  .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  button.primary { font-family: var(--display); font-weight: 700; font-size: 18px; padding: 16px 24px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
+  button.primary:disabled { opacity: 0.6; }
+  .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; }
+  .err:empty { display: none; }
+  .small { font-size: 15px; margin: 10px 0 0; }
   /* 이어 붙인 세 조각 */
-  .patch .a a { color: inherit; } .create legend { font-size: 22px; } .create h2 { margin: 0 0 18px; } .mixfold > summary, .wa > summary { border-radius: 12px; }
-  .quilt { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .patch .a a { color: inherit; }
+  .create legend { font-size: 22px; }
+  .create h2 { margin: 0 0 18px; }
+  .mixfold > summary, .wa > summary { border-radius: 12px; }
+  .quilt { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 12px; overflow: hidden; }
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
-  .patch.q1 { background: #dde7f7; color: var(--ink); } .patch .k { font-size: 15px; } .pi img { display: block; width: 100%; height: 100%; object-fit: contain; } .pi { width: 172px; height: 172px; margin: 14px auto 10px; } .patch .v { font-family: var(--display); font-size: 28px; line-height: 1.15; margin: 4px 0; } .patch .w { font-weight: 700; } .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
-  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; } .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; } .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; } .mi .gi { width: 168px; height: 168px; } .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 400; font-size: 22px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; } .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
+
+  .patch.q1, .patch.q2 { --c: var(--mist); --on: var(--ink); } .patch .k { font-size: 15px; }
+  .pi img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .pi { width: 172px; height: 172px; margin: 14px auto 10px; }
+  .patch .v { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.15; margin: 4px 0; }
+  .patch .w { font-weight: 700; }
+  .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
+  .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; }
+  .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; }
+  .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; }
+  .mi .gi { width: 168px; height: 168px; }
+  .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 700; font-size: 18px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
   /* 선물 조각 벽: 묶음마다 옅은 천 위에 그림을 크게 이어 붙인다 */
-  .wall { margin: 10px 0 0; } .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); } .wall summary::after { color: inherit; margin-left: 0; padding-left: 0; flex: none; } .wn { white-space: nowrap; } .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0; } .wt { display: flex; margin-left: auto; } .wt .gi { width: 56px; height: 56px; } .wall[open] .wt { visibility: hidden; } .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } @media (max-width: 480px) { .wall summary { gap: 8px; padding: 8px 12px; } .wt .gi { width: 40px; height: 40px; } .wt .gi:nth-child(n+4) { display: none; } }
-  #kidage { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; } #agerow label { font-weight: 700; margin-right: 8px; } #agerow .small { display: block; margin-top: 6px; }
-  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 22px; }
-  .wa { margin: 14px 0 0; } .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-size: 22px; }
-  .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); } .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
-  @media (min-width: 721px) { .wall .n7 li:nth-child(n+5), .wall .n5 li { grid-column: span 4; } .wall .n5 li:nth-child(n+4) { grid-column: span 6; } }
+  .wall { margin: 10px 0 0; }
+  .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); }
+  .wall summary::after { color: inherit; margin-left: 0; padding-left: 0; flex: none; }
+  .wn { white-space: nowrap; }
+  .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 700; font-size: 18px; margin: 0; }
+  .wt { display: flex; margin-left: auto; }
+  .wt .gi { width: 56px; height: 56px; }
+  .wall[open] .wt { visibility: hidden; }
+  .wall summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  @media (max-width: 480px) {
+    .wall summary { gap: 8px; padding: 8px 12px; }
+    .wt .gi { width: 40px; height: 40px; }
+    .wt .gi:nth-child(n+4) { display: none; }
+  }
+  #kidage { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; }
+  #agerow label { font-weight: 700; margin-right: 8px; }
+  #agerow .small { display: block; margin-top: 6px; }
+  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-weight: 700; font-size: 18px; }
+  .wa { margin: 14px 0 0; }
+  .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-weight: 700; font-size: 18px; }
+  .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); }
+  .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
+  @media (min-width: 721px) {
+    .wall .n7 li:nth-child(n+5), .wall .n5 li { grid-column: span 4; }
+    .wall .n5 li:nth-child(n+4) { grid-column: span 6; }
+  }
   .gp { display: block; width: min(100%, 150px); aspect-ratio: 1; margin: 0 auto 8px; }
-  .wall .ct { display: block; font-size: 15px; line-height: 1.4; } .wall .cq { display: inline-block; font-family: var(--display); font-size: 22px; line-height: 1.3; color: var(--ink); } .wall .brands { display: block; font-size: 15px; line-height: 1.5; } .wall .brands a { color: inherit; }
-  @media (max-width: 640px) { .wall[open] .wt { display: none; } .wall[open] summary::after { margin-left: auto; } .wt .gi { width: 40px; height: 40px; } }
+  .wall .ct { display: block; font-size: 15px; line-height: 1.4; }
+  .wall .cq { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.3; color: var(--ink); }
+  .wall .brands { display: block; font-size: 15px; line-height: 1.5; }
+  .wall .brands a { color: inherit; }
+  @media (max-width: 640px) {
+    .wall[open] .wt { display: none; }
+    .wall[open] summary::after { margin-left: auto; }
+    .wt .gi { width: 40px; height: 40px; }
+  }
   @media (max-width: 720px) {
-    .hin { grid-template-columns: 1fr; padding: 16px 20px 24px; min-height: 0; } .say h1 { margin: 0 0 8px; font-size: 38px; } .say .lead { font-size: 17px; margin: 0 0 12px; } .hin > * { min-width: 0; } .res { margin-top: 16px; }
-    .trio li { padding: 12px 11px; } .trio i { width: min(100%, 80px); margin: 2px auto 4px; } .trio b { font-size: 19px; } .tw, .trio small { font-size: 15px; } .ctas { margin-top: 14px; gap: 8px; } .ctas > * { flex: 1 1 140px; padding: 15px 8px; font-size: 22px; }
-    .ex { margin: 64px -20px 0; padding: 38px 20px 24px; border-radius: 0; } .stamp { left: 20px; } .vs { grid-template-columns: 1fr; } .tc { font-size: 17px; padding: 10px 13px; }
-    .mixes { grid-template-columns: 1fr; gap: 24px; } button.primary { max-width: none; }
-    .wall ul li:nth-child(n) { grid-column: span 6; } .wall ul li:last-child:nth-child(odd) { grid-column: span 12; } .wall li { padding: 12px 12px 16px; } .wall .cq { font-size: 22px; } .quilt { grid-template-columns: 1fr; } .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; } .patch .v { font-size: 22px; margin: 0; } .patch .a { padding-top: 4px; } .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
-  } .wa, .mixfold { margin: 0; border-top: 1px solid var(--rule); } .wa > summary, .mixfold > summary { min-height: 56px; padding: 8px 0; background: none; border-radius: 0; font-size: 22px; } .mixfold { border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
-  @media (max-width: 360px) { .patch .wk { white-space: normal; display: block; } .trio li { padding-inline: 11px; } .trio b { font-size: 17px !important; } }
-  @media (max-width: 360px) { } .hs a { color: inherit; font-weight: 700; } .hf + .hf { margin-top: 6px; } .tryc { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .tryc button { position: relative; font: inherit; font-size: 17px; line-height: 1.35; text-align: left; min-height: 64px; padding: 10px 34px 10px 14px; border: 0; background: #fff; color: var(--ink); cursor: pointer; } .tryc button[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: 700; outline: 1.5px dashed #fff; outline-offset: -6px; } .tryc button::after { content: attr(data-n); position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 400; font-size: 24px; } .tryc button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; } .facts .tc { background: var(--mist); } .facts .tc[aria-pressed='true'] { background: var(--ink); color: #fff; } .hs[hidden] { display: none; }
-  @media (max-width: 720px) { .tryc button { font-size: 15px; min-height: 54px; padding: 7px 26px 7px 11px; } .tryc button::after { right: 10px; font-size: 20px; } #got i { width: min(100%, 66px); } .say .lead { margin-bottom: 10px; } #got li { padding-block: 10px; } }
-  .hin { grid-template-areas: 'say res' 'pick res'; grid-template-rows: 1fr auto; } .say { grid-area: say; align-self: end; } .res { grid-area: res; } .pick { grid-area: pick; align-self: start; }
-  .ba { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 0 0 8px; } .ba b { font-size: 17px; } .ba span { font-family: var(--display); font-size: 26px; line-height: 1.2; } .ba .bad { color: #a81d47; } .bf + .ba { margin-top: 18px; }
-  .bf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; } .bf li { display: grid; grid-template-columns: 52px 1fr; gap: 0 8px; align-items: center; min-width: 0; padding: 8px 10px; background: #fff; font-size: 15px; line-height: 1.3; } .bf i { grid-row: 1 / 3; width: 52px; aspect-ratio: 1; } .bf span { align-self: end; } .bf b { align-self: start; } .bf .dup { background: #a81d47; color: #fff; }
-  #got small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .two { list-style: none; margin: 18px 0 14px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .two li { padding: 20px 18px; background: var(--mist); } .two .hot { background: #a81d47; color: #fff; } .two strong { display: block; font-family: var(--display); font-weight: 400; font-size: 64px; line-height: 1; margin-bottom: 8px; } .two b { font-size: 17px; line-height: 1.4; }
-  .todo2 { list-style: none; margin: 14px 0; padding: 0; } .todo2 li { padding: 6px 0; } .todo2 b { display: block; }
-  .nextday { margin: 48px 0 0; padding: 22px 24px; background: #fcefc9; } .nextday h2 { margin: 0 0 6px; } .nextday p { margin: 0; } .nextday .exgo { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; } #ndb { font: inherit; font-weight: 700; padding: 13px 20px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; cursor: pointer; } #ndb[hidden], .nextday[hidden] { display: none; } #ndm:empty { display: none; }
-  @media (max-width: 720px) { .hin { grid-template-areas: 'say' 'res' 'pick'; grid-template-rows: none; } #hero .res { margin-top: 6px; } .pick { margin-top: 24px; } .ba { margin-bottom: 6px; } .ba b { font-size: 15px; } .ba span { font-size: 22px; } .bf + .ba { margin-top: 12px; } .bf li { grid-template-columns: 1fr; justify-items: start; padding: 7px 10px; } .bf i { display: none; } .bf li { font-size: 15px; } .two strong { font-size: 52px; } .two li { padding: 16px 14px; } .two b { font-size: 15px; } }
-  .facts .exgo { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 14px 0 0; }
-  .hf { margin: 14px 0 0; font-size: 15px; } .hf b { font-family: var(--display); font-weight: 400; font-size: 22px; } .hf a { color: inherit; font-weight: 700; }
+    .ex { margin: 64px -20px 0; padding: 38px 20px 24px; border-radius: 0; }
+    .stamp { left: 20px; }
+    .vs { grid-template-columns: 1fr; }
+    .tc { font-size: 17px; padding: 10px 13px; }
+    .mixes { grid-template-columns: 1fr; gap: 24px; }
+    button.primary { max-width: none; }
+    .wall ul li:nth-child(n) { grid-column: span 6; }
+    .wall ul li:last-child:nth-child(odd) { grid-column: span 12; }
+    .wall li { padding: 12px 12px 16px; }
+    .wall .cq { font-size: 22px; }
+    .quilt { grid-template-columns: 1fr; }
+    .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; }
+    .patch .v { font-size: 22px; margin: 0; }
+    .patch .a { padding-top: 4px; }
+    .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
+  }
+  .wa, .mixfold { margin: 0; border-top: 1px solid var(--rule); }
+  .wa > summary, .mixfold > summary { min-height: 56px; padding: 8px 0; background: none; border-radius: 0; font-size: 22px; }
+  .mixfold { border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
+  @media (max-width: 360px) {
+    .patch .wk { white-space: normal; display: block; }
+  }
+  .nextday { margin: 56px 0 0; padding: 20px 0 0; border-top: 1px solid var(--rule); }
+  .nextday h2 { margin: 0 0 6px; }
+  .nextday p { margin: 0; }
+  .nextday .exgo { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  #ndb { font: inherit; font-weight: 700; min-height: 48px; padding: 0 18px; border: 1.5px solid var(--accent); border-radius: 12px; background: #fff; color: var(--accent); cursor: pointer; }
+  #ndb[hidden], .nextday[hidden] { display: none; }
+  #ndm:empty { display: none; }
 </style>

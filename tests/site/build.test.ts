@@ -15,8 +15,16 @@ describe('built site', () => {
   });
   it('첫 화면의 HTML에 AI가 답한 이름과 겹칠 확률, 측정한 날이 들어 있다', () => {
     const h = html('index.html');
-    expect(h).toMatch(/그냥 샀다면[\s\S]*?셋 다 온수매트[\s\S]*?나눠 맡으면[\s\S]*?셋 다 다른 선물/); expect(h).toMatch(/class="two"[\s\S]*?\d+%[\s\S]*?\d+%/); expect(h).toMatch(/\d+월 \d+일~\d+월 \d+일 측정/);
+    const s = h.slice(h.indexOf('id="demo"'), h.indexOf('id="mk"'));
+    expect(s).toContain('조카 선물 예시 · 가상 인물'); expect(s).toMatch(/단서는 다른데 같은 추천 이름[\s\S]*?24번 중 \d+번[\s\S]*?24번 중 \d+번/); expect(s).toMatch(/\d{4}\.\d\d\.\d\d~\d\d\.\d\d 측정/);
+    expect(s.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/q\//g)!.length).toBe(2);
+    expect(s).not.toContain('%'); // 77%, 27%는 첫 화면이 아니라 계산법과 함께 /overlap에 둔다
     expect(html('overlap/index.html').match(/<li[^>]* data-aud=/g)!.length).toBeGreaterThan(60); expect(existsSync('dist/og/overlap.png')).toBe(true);
+  });
+  it('겹침 추정치 옆에 가정, 분모, 한계, 질문 원문이 있다', () => {
+    const h = html('overlap/index.html'), s = h.slice(h.indexOf('class="model"'), h.indexOf('</section>', h.indexOf('class="model"')));
+    for (const w of ['세 사람이 같은 추천 이름을 볼 가능성', '모형 추정치', '서로 독립적으로 질문한다고 가정', '실제 구매 중복률이나 pickbox로 줄인 비율이 아니에요', '분모', '한계']) expect(s).toContain(w);
+    expect(s.match(/genrank\.com\/ko-kr\/q\//g)!.length).toBe(24);
   });
   it('제목과 설명에 코드 조각이 그대로 나오지 않는다', () => {
     for (const p of ['index.html', 'overlap/index.html', 'solo/index.html', 'example/index.html', 'book/index.html', 'about/index.html'])

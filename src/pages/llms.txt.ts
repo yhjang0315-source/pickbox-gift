@@ -25,7 +25,7 @@ export const GET: APIRoute = () => {
     '',
     '## 안내',
     `- [선물 수첩](${new URL('/book', SITE_URL).href}): 드린 선물을 내 기기에 적어 두고 다음 선물에서 뺍니다`,
-    `- [AI에게 물으면 겹치기 쉬운 선물](${new URL('/overlap', SITE_URL).href}): 세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 확률. 식구마다 쓰는 AI를 고르면 우리 집 확률을 계산합니다`,
+    `- [AI에게 물으면 겹치기 쉬운 선물](${new URL('/overlap', SITE_URL).href}): 세 사람이 서로 다른 AI에게 물었을 때 셋 다 같은 이름을 볼 가능성(어림값). 식구마다 쓰는 AI를 고르면 우리 집 값을 계산합니다`,
     `- [예시 결과](${new URL('/example', SITE_URL).href}): 세 사람이 엄마 선물을 나눴을 때 한 사람이 받는 결과`,
     `- [판정 방법](${new URL('/about', SITE_URL).href})`,
   ];
