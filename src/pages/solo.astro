@@ -24,7 +24,7 @@ const data = {
   mixes: buildMixes(L).map((m) => ({ ...slim(m), text: '', pairs: m.pairs, on: m.on ?? null, occ: m.occ, why: m.why, whys: MIX_WHY[m.key], tip: MIX_TIP[m.key], ask: m.ask, add: m.add, card: m.card, img: giftImg(mixPic(m)) })),
   SEASON: { ...SEASON, ...MIX_SEASON }, COMMON, OCC_FIT, AUDS, MADE_AI: buildMade(),
 };
-const BUDGETS = [['안 정했어요', 0, 0, 5], ['3만원 이하', 0, 30000], ['3~5만원', 30000, 50000], ['5~10만원', 50000, 100000], ['10~20만원', 100000, 200000], ['20만원 이상', 200000, 0]] as [string, number, number, number?][];
+const BUDGETS = [['안 정했어요', 0, 0, 5], ['3만원 이하', 0, 30000], ['3~5만원', 30000, 50000], ['5~10만원', 50000, 100000], ['10~20만원', 100000, 200000], ['20~50만원', 200000, 500000], ['50만원 이상', 500000, 0, 6]] as [string, number, number, number?][];
 const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', name: '혼자 고르는 선물', url: new URL('/solo', SITE_URL).href, inLanguage: 'ko', applicationCategory: 'LifestyleApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' }, isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } };
 ---
 <Base title="혼자 고르는 선물" description="받는 분에게 맞는 단서를 고르면 선물을 추천해요. AI 6곳의 답에서 많이 나온 이름과 덜 흔한 이름, 카드 문구를 함께 볼 수 있어요." jsonLd={jsonLd} ogImage="/og/solo.png">
@@ -52,7 +52,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
           </div>
         </div>
       ))}
-      <p class="muted small">고른 내용은 서버로 보내지 않아요. 다시 보려면 이 화면의 주소를 저장해 두세요.</p>
+      <p class="muted small">고른 내용은 서버로 보내지 않아요. 선물 보기를 누른 뒤 그 화면의 주소를 저장해 두면 다시 볼 수 있어요.</p>
       <div class="bar"><p id="open" class="open" role="status"></p><p id="err" class="err" role="alert"></p>
         <div class="row"><button type="submit" class="primary big" id="go">선물 보기</button></div></div>
     </form>

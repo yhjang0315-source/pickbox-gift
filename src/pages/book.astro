@@ -62,6 +62,7 @@ const jsonLd = { '@context': 'https://schema.org', '@type': 'WebApplication', na
       e.preventDefault();
       const f = new FormData(form), who = nameOf(String(f.get('who'))), label = String(f.get('what')).trim(), aud = audOf(who, ''),
         same = Object.entries(D.items).filter(([, v]) => v[0] === label).map(([k]) => k), key = same.find((k) => audOf('', k) === aud) ?? same[0] ?? '';
+      if (!who || !label) { $('addmsg').textContent = '이름과 선물을 적어 주세요.'; return; }
       const ok = add({ who, aud: aud || audOf('', key), key, label, occ: String(f.get('occ')), day: String(f.get('day')), at: addDays(todayOf(), -1) }); // 여기에는 이미 드린 것을 적으므로 바로 빼고 고르게 한다
       $('addmsg').textContent = ok ? `${who}, ${label}. 적었어요.` : '적지 못했어요. 브라우저가 저장을 막고 있는지 확인해 주세요.';
       if (ok) { form.reset(); ($('addbox') as HTMLDetailsElement).open = false; draw(); }

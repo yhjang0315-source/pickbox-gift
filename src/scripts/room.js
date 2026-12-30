@@ -306,14 +306,16 @@ async function load(focus) {
           : owner
             ? me || ownerIn
               ? '함께 준비할 사람을 초대해 주세요.'
-              : '방을 만들었어요. 내 단서를 고른 다음 초대장을 보내요.'
+              : info.count ? `${info.count}명이 골랐어요. 내 단서도 고르면 나눌 수 있어요.` : '방을 만들었어요. 내 단서를 고른 다음 초대장을 보내요.'
             : '방장이 사람들을 초대하는 중이에요.'
       : info.expected
         ? `${info.expected}명 중 ${info.count}명이 골랐어요.${info.count >= info.expected ? ' 이제 방장이 나누면 돼요.' : ''}`
         : info.count
           ? `${info.count}명이 골랐어요. 모두 고르면 방장이 나눠요.`
           : '아직 아무도 안 골랐어요.'
-    : `${info.count}명, 겹친 선물 0개`;
+    : info.count
+      ? `${info.count}명, 겹친 선물 0개`
+      : '';
   // 공유 상자: 방장이거나 이미 고른 사람에게만(고르는 중에는 폼이 먼저)
   $('sharebox').hidden = !(open && (owner || (me && !editing && !info.invite)));
   $('invbox').hidden = !info.invite;
@@ -1217,7 +1219,7 @@ async function showMine() {
             ? swapWhy(rank, n)
             : !me.ranking.length
               ? `<span class="aibadge">AI 답으로 골랐어요</span> 단서를 안 골라서, ${me.hi ? '내 예산에서 ' : ''}AI가 같은 답을 많이 한 선물로 골랐어요.`
-              : '<span class="aibadge">AI 답으로 채움</span> 예산에 맞는 단서가 모자라서, 내 예산에서 AI가 같은 답을 가장 많이 한 선물로 채웠어요.';
+              : `<span class="aibadge">AI 답으로 채움</span> ${me.hi && me.ranking.every((k) => !byKey[k] || byKey[k].min >= me.hi) ? '고른 단서가 모두 예산보다 비싸서, 내 예산에서' : `고른 단서가 겹치거나 비슷한 선물이 생겨서, ${me.hi ? '내 예산에서' : '남은 것 중'}`} AI가 같은 답을 많이 한 선물로 채웠어요.`;
         } else {
           const said = me.given ? swapWhy(rank, n) : whyText(rank, n, o.mine, o.lost, o.effect === 0);
           $('why').innerHTML =
@@ -1461,6 +1463,13 @@ $('join').addEventListener('submit', async (e) => {
     await load(true);
   } catch (err) {
     const m = err.message || '';
+    // 고치는 사이에 방장이 나눴으면 결과를 바로 보여 준다
+    if (/room closed/.test(m) && localStorage.getItem(meKey)) {
+      editing = false;
+      $('cancel').hidden = true;
+      await load(true);
+      return;
+    }
     if (/name taken/.test(m)) {
       goStep(1);
       if (nick === autoNick) rollNick();
@@ -1593,7 +1602,7 @@ async function drawInvites() {
       ? waitText(left)
       : me
         ? '함께 준비할 사람을 초대해 주세요.'
-        : '방을 만들었어요. 내 단서를 고른 다음 초대장을 보내요.';
+        : info.count ? `${info.count}명이 골랐어요. 내 단서도 고르면 나눌 수 있어요.` : '방을 만들었어요. 내 단서를 고른 다음 초대장을 보내요.';
   if (list.length && info.status === 'open') {
     $('ownerbox').classList.remove('quiet');
     $('ownernew').hidden = q.get('new') !== '1' || !!localStorage.getItem(`pb_saved_${room}`);
@@ -1616,7 +1625,8 @@ $('invlist').addEventListener('click', async (e) => {
   const b = e.target.closest('button'),
     li = e.target.closest('li');
   if (!b) return;
-  const name = li.querySelector('strong').textContent;
+  const name = li.querySelector('strong').textContent,
+    joined = !li.querySelector('.send');
   if (b.classList.contains('send')) {
     const text = `${name}님을 초대해요. ${shareText()} ${info.aud === 'kid' ? '아이에게 맞는 단서를 하나만 골라도 돼요.' : '예산과 단서는 아는 만큼만 고르면 돼요.'}`,
       url = inviteLink(li.dataset.t);
@@ -1653,8 +1663,8 @@ $('invlist').addEventListener('click', async (e) => {
       'invmsg',
     );
     if (ok) mark(); // 복사도 못 했으면 보냈다고 적지 않는다
-  } else if (confirm(`${name}님 초대를 취소할까요? 이미 골랐다면 고른 내용도 지워져요.`)) {
-    $('invmsg').textContent = `${name}님 초대를 취소하는 중이에요.`;
+  } else if (confirm(joined ? `${name}님을 내보낼까요? 고른 내용도 지워져요.` : `${name}님 초대를 취소할까요? 보낸 초대장은 못 쓰게 돼요.`)) {
+    $('invmsg').textContent = joined ? `${name}님을 내보내는 중이에요.` : `${name}님 초대를 취소하는 중이에요.`;
     await rpc('pb_uninvite', { p_room: room, p_owner: localStorage.getItem(ownKey), p_invite: li.dataset.t })
       .catch(() => {
         $('invmsg').textContent = '취소하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
@@ -1663,7 +1673,7 @@ $('invlist').addEventListener('click', async (e) => {
       .then(async (ok) => {
         if (ok) li.remove();
         await refresh(); // 이름과 기다리는 사람 수를 먼저 바꾸고 알린다
-        if (ok) $('invmsg').textContent = `${name}님 초대를 취소했어요.`;
+        if (ok) $('invmsg').textContent = joined ? `${name}님을 내보냈어요.` : `${name}님 초대를 취소했어요.`;
       });
   }
 });
@@ -1728,7 +1738,7 @@ function keepLink(target) {
   if (ageOf()) p.set('g', ageOf());
   copyText(`${link}#${p}`, '내 기록 링크를 복사했어요. 나만 볼 수 있게 저장해 두세요(남에게 보내지 마세요).', target);
 }
-$('mylink').addEventListener('click', () => keepLink());
+$('mylink').addEventListener('click', () => keepLink('mylinkmsg'));
 $('cancel').addEventListener('click', () => {
   editing = false;
   $('cancel').hidden = true;
@@ -1744,7 +1754,7 @@ const saveOwner = (target) => {
 };
 $('ownlink').addEventListener('click', () => saveOwner('ownermsg'));
 $('ownsave').addEventListener('click', () => saveOwner('savemsg'));
-$('notify').addEventListener('click', async () => {
+$('tellall').addEventListener('click', async () => {
   const text = `${info.title}, 다 나눴어요. 처음 고른 휴대폰이나 컴퓨터에서 링크를 눌러 내 담당을 확인하세요.`;
   if (navigator.share) {
     try {
@@ -1754,7 +1764,7 @@ $('notify').addEventListener('click', async () => {
       if (e && e.name === 'AbortError') return;
     }
   }
-  copyText(`${text} ${link}`, '알림 문구를 복사했어요. 초대한 사람과의 채팅에 붙여 넣어 주세요.', 'notifymsg');
+  copyText(`${text} ${link}`, '알림 문구를 복사했어요. 초대한 사람과의 채팅에 붙여 넣어 주세요.', 'tellallmsg');
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !editing && $('join').hidden) load(false);
@@ -1817,5 +1827,5 @@ async function endRoom(msg) {
   } else $(msg).textContent = '방을 파하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 }
 $('del').addEventListener('click', () => endRoom('ownermsg'));
-$('end').addEventListener('click', () => endRoom('notifymsg'));
+$('end').addEventListener('click', () => endRoom('tellallmsg'));
 load(false);

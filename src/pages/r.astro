@@ -64,8 +64,8 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
     <p id="savemsg" class="muted small" role="status"></p>
     <div id="donewrap" class="panel share" hidden>
       <p><strong>초대한 사람들에게 알려 주세요.</strong></p>
-      <div class="row"><button type="button" id="notify" class="primary">초대한 사람에게 알리기</button><button type="button" id="end">방 파하기</button></div>
-      <p id="notifymsg" class="muted small" role="status"></p>
+      <div class="row"><button type="button" id="tellall" class="primary">초대한 사람에게 알리기</button><button type="button" id="end">방 파하기</button></div>
+      <p id="tellallmsg" class="muted small" role="status"></p>
       <p id="endhint" class="muted small">모두 확인했으면 방을 파해 주세요. 고른 내용과 결과가 바로 지워져요.</p>
     </div>
     <div id="ownerbox" class="panel owner" hidden>
@@ -92,9 +92,9 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
       <div id="invbox" hidden>
         <h2>함께할 사람 초대하기</h2>
         <details id="invmore" open><summary>더 초대하기</summary>
-        <p class="muted small">이름마다 초대장이 하나씩 만들어져요. 초대받은 사람만 방에 들어올 수 있어요. 선물 받을 사람은 빼고 초대하세요. 여기 적은 이름은 방장에게만 보이고, 방에서는 각자 닉네임을 써요.</p>
+        <p class="muted small">이름마다 초대장이 하나씩 만들어져요. 초대받은 사람만 방에 들어올 수 있어요. 선물 받을 사람은 빼고 초대하세요. 여기 적은 이름은 초대장에 들어가요. 단서를 고른 뒤에는 방장에게도 닉네임으로만 보여요.</p>
         <p id="agetip" class="small" hidden><label for="agesel">아이 나이대</label> <select id="agesel"><option value="">안 정했어요</option>{GROUPS.kid.map((gr) => <option value={ALL_GROUPS.indexOf(gr)}>{gr}</option>)}</select><span>고르면 초대받은 사람 화면에도 나이대에 맞는 단서가 먼저 나와요.</span></p>
-        <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="90" placeholder="이름 (여럿이면 쉼표로: 민지, 수현)" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
+        <form id="invform" class="row" novalidate><label class="sr-only" for="invname">초대할 사람 이름</label><input type="text" id="invname" maxlength="200" placeholder="이름 (여럿이면 쉼표로: 민지, 수현)" autocomplete="off" /><button type="submit" class="primary">초대장 만들기</button></form>
         </details>
         <ul id="invlist" class="invlist"></ul>
         <p id="invmsg" class="muted small" role="status"></p>
@@ -174,7 +174,7 @@ const BUDGETS: { label: string; lo: number; hi: number | null; v?: number }[] = 
 
     <p class="small demoo" id="demoo" hidden><span id="demoother"></span> <a href="/">선물방 만들기</a></p>
     <div id="keepbox" class="keep" hidden>
-      <p><strong>내 기록 링크를 저장해 두세요.</strong> 다른 브라우저에서 내 담당을 볼 때 필요해요.</p><button type="button" id="mylink">내 기록 링크 복사</button>
+      <p><strong>내 기록 링크를 저장해 두세요.</strong> 다른 브라우저에서 내 담당을 볼 때 필요해요.</p><button type="button" id="mylink">내 기록 링크 복사</button><p id="mylinkmsg" class="small" role="status"></p>
     </div>
   </section>
 
