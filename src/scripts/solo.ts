@@ -459,7 +459,7 @@ function paint() {
   // 아이 선물은 나이에 맞아야 해서 나이대는 받는다
   const free = audNow() === 'kid' ? '나이대만 골라도 추천받을 수 있어요.' : '안 골라도 돼요.';
   $('lead').textContent = uncommon()
-    ? `둘이 잘 맞으면 새 선물이 나와요. ${free}`
+    ? `두 가지를 고르면 둘 다 맞는 선물도 찾아요. ${free}`
     : `AI가 가장 많이 답한 무난한 선물부터 보여 줘요. ${free}`;
   $('go').textContent = order.length ? '선물 보기' : '단서 없이 추천받기';
   $('go').classList.toggle('soft', !order.length);

@@ -1,6 +1,6 @@
 .status {
   display: inline;
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin: 0;
 }
 .when {
@@ -15,7 +15,7 @@
 .pick .now {
   display: block;
   margin-top: 4px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--accent);
 }
@@ -45,7 +45,7 @@
 }
 #agesel {
   font: inherit;
-  font-size: 17px;
+  font-size: 1.0625rem;
   padding: 10px 12px;
   border: 0;
   border-bottom: 3px solid var(--ink);
@@ -80,7 +80,7 @@
 #room button,
 .btn {
   font: inherit;
-  font-size: 17px;
+  font-size: 1.0625rem;
   padding: 12px 18px;
   min-height: 48px;
   border-radius: 12px;
@@ -100,7 +100,7 @@
 #room .big {
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   padding: 14px 24px;
   flex: 1;
   max-width: 420px;
@@ -167,7 +167,7 @@
 }
 .expect select {
   font: inherit;
-  font-size: 17px;
+  font-size: 1.0625rem;
   padding: 8px 10px;
   border: 0;
   border-bottom: 3px solid var(--ink);
@@ -180,7 +180,7 @@
     right 10px center no-repeat;
 }
 .small {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .nw {
   white-space: nowrap;
@@ -235,7 +235,7 @@ legend:focus {
 .prog li {
   flex: 1;
   padding: 7px 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   background: var(--mist);
   color: var(--slate);
@@ -258,14 +258,14 @@ legend:focus {
 .q {
   display: block;
   font-family: var(--display); font-weight: 700;
-  font-size: clamp(28px, 7.4vw, 38px);
+  font-size: clamp(1.75rem, 7.4vw, 2.375rem);
   line-height: 1.2;
   margin-bottom: 14px;
   padding: 0;
 }
 #nick {
   font: inherit;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
   padding: 10px 0;
   border: 0;
@@ -299,7 +299,7 @@ legend:focus {
   flex: 1 0 auto;
   text-align: center;
   padding: 11px 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
@@ -320,7 +320,7 @@ legend:focus {
 .cgt {
   margin: 14px 0 8px;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .picks {
   display: grid;
@@ -335,7 +335,7 @@ legend:focus {
   color: var(--ink);
   min-height: 88px;
   padding: 14px 36px 14px 16px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.35;
   display: flex;
   align-items: flex-start;
@@ -393,7 +393,7 @@ legend:focus {
   right: 15px;
   bottom: 9px;
   font-family: var(--display);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 400;
   line-height: 1;
 }
@@ -415,7 +415,7 @@ legend:focus {
   display: block;
   padding: 20px 16px;
   background: var(--mist);
-  font-size: 17px;
+  font-size: 1.0625rem;
   box-shadow: inset 0 0 0 1px #fff;
   cursor: pointer;
 }
@@ -461,7 +461,7 @@ legend:focus {
   flex: 1;
   height: 26px;
   background: var(--mist);
-  font: 700 14px/26px var(--display);
+  font: 700 0.875rem/26px var(--display);
   text-align: center;
   border-radius: 6px;
 }
@@ -471,7 +471,7 @@ legend:focus {
 }
 .order {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
   margin: 0 0 8px;
 }
 .order:empty {
@@ -490,7 +490,7 @@ legend:focus {
 /* 내 담당: 보자기 */
 .kicker {
   font-family: var(--display); font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   margin: 0 0 8px;
 }
 .gift {
@@ -564,7 +564,7 @@ legend:focus {
 }
 .tag-v {
   font-family: var(--display); font-weight: 700;
-  font-size: clamp(28px, 8vw, 38px);
+  font-size: clamp(1.75rem, 8vw, 2.375rem);
   line-height: 1.25;
   text-align: center;
   display: block;
@@ -583,14 +583,14 @@ legend:focus {
   }
 }
 .clue {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
   margin: 8px 0 4px;
 }
 #votes {
   display: block;
   color: var(--knot);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .cl {
   color: var(--knot);
@@ -602,7 +602,7 @@ legend:focus {
   background: var(--knot);
   color: #fff;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
   padding: 2px 8px;
   margin-right: 4px;
 }
@@ -616,21 +616,21 @@ legend:focus {
   margin: 14px 0;
 }
 .plain span {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .plain s {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin-right: 8px;
 }
 .plain strong {
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .panel h3 {
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   margin: 34px 0 10px;
 }
 .panel h3 span {
@@ -639,7 +639,7 @@ legend:focus {
 .many li small {
   display: block;
   color: var(--slate);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .many li .pl {
   display: inline-block;
@@ -648,7 +648,7 @@ legend:focus {
   background: var(--accent);
   color: #fff;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-decoration: none;
   line-height: 24px;
   white-space: nowrap;
@@ -672,7 +672,7 @@ legend:focus {
   font-weight: 700;
 }
 #demobar .demowho button[aria-pressed='true'] {
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
 }
 .demoo a {
@@ -712,18 +712,18 @@ legend:focus {
   margin: 14px 0;
 }
 .pickone span {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .pickone strong {
   display: block;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.25;
 }
 .pickone p {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .pickone a {
   color: inherit;
@@ -760,7 +760,7 @@ legend:focus {
 .care summary::after {
   content: '+';
   margin-left: auto;
-  font-size: 22px;
+  font-size: 1.375rem;
   color: var(--accent);
 }
 .pool[open] summary::after,
@@ -793,7 +793,7 @@ legend:focus {
 @media (max-width: 720px) {
   .tabs a {
     padding: 11px 5px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 .fam {
@@ -893,7 +893,7 @@ legend:focus {
   grid-row: 2;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.15;
 }
 .fam .fc {
@@ -923,7 +923,7 @@ legend:focus {
 .aidid {
   padding: 0;
   margin: 14px 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .many ul {
   list-style: none;
@@ -931,10 +931,10 @@ legend:focus {
   margin: 8px 0;
   display: grid;
   gap: 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .many ul strong {
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .pickone strong.pf {
   font-family: inherit;
@@ -966,12 +966,12 @@ legend:focus {
   display: block;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .mates span {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 @media (max-width: 480px) {
   .invlist li {
@@ -989,10 +989,10 @@ legend:focus {
   border-top: 1px solid var(--rule);
 }
 .invlist strong {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .invlist span {
-  font-size: 15px;
+  font-size: 0.9375rem;
   margin-right: auto;
 }
 #invname {
@@ -1023,11 +1023,11 @@ legend:focus {
 }
 .pool p {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .pool strong {
   display: block;
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin-bottom: 4px;
 }
 .ownsteps {
@@ -1041,7 +1041,7 @@ legend:focus {
   margin: 0;
   list-style: none;
   color: var(--slate);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ownsteps li {
   padding: 4px 0;
@@ -1059,7 +1059,7 @@ legend:focus {
 }
 .whyq #ctext {
   font-family: var(--display); font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.3;
   margin: 0 0 6px;
 }
@@ -1102,7 +1102,7 @@ legend:focus {
   padding: 12px 14px;
   background: var(--t);
   box-shadow: inset 0 0 0 1px #fff;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.35;
   display: flex;
   flex-direction: column;
@@ -1114,7 +1114,7 @@ legend:focus {
   font-weight: 700;
 }
 .fcnt {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ask {
   margin: 34px 0 20px;
@@ -1127,7 +1127,7 @@ legend:focus {
 .fd summary {
   cursor: pointer;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
   padding: 12px 0;
 }
 .mine-c {
@@ -1156,11 +1156,11 @@ legend:focus {
 }
 .blist .bn {
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .blist .bc {
   color: var(--slate);
-  font-size: 15px;
+  font-size: 0.9375rem;
   grid-column: 1;
 }
 .blist .lk {
@@ -1168,7 +1168,7 @@ legend:focus {
   grid-row: 1 / span 2;
   display: flex;
   gap: 14px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 .blist .lk a {
@@ -1195,10 +1195,10 @@ legend:focus {
 }
 .blist.first .bn {
   display: block;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .blist.first .bc {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .touch {
   display: grid;
@@ -1228,7 +1228,7 @@ legend:focus {
 }
 .scene .was p {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .scene .heap {
   display: flex;
@@ -1244,7 +1244,7 @@ legend:focus {
 }
 .scene .now {
   font-family: var(--display); font-weight: 700;
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1.3;
   margin: 14px 0 8px;
 }
@@ -1270,15 +1270,15 @@ legend:focus {
   margin: 0 0 4px;
 }
 .scene .mates strong {
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .scene .mates span {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 /* 횟수보다 이름이 먼저 보이게 한다 */
 .buybox .pickone p,
 .buybox .many li {
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--slate);
 }
 .buybox .many li strong,
@@ -1313,7 +1313,7 @@ legend:focus {
 @media (max-width: 420px) {
   .tabs a {
     padding: 11px 5px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 .mbt {
@@ -1330,7 +1330,7 @@ legend:focus {
   align-items: center;
   gap: 2px 10px;
   padding: 9px 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .mr + .mr {
   border-top: 1px solid #e5e1d9;
@@ -1365,12 +1365,12 @@ legend:focus {
 .mbt small {
   display: block;
   font-weight: 400;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .mr small {
   grid-column: 1 / -1;
   font-weight: 400;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .sendbox {
   display: grid;
@@ -1463,7 +1463,7 @@ legend:focus {
   margin: 0;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.25;
 }
 .mades p {
@@ -1475,7 +1475,7 @@ legend:focus {
   border-radius: 8px;
   background: var(--ink);
   color: #fff;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .mades .mn {
   list-style: none;
@@ -1500,13 +1500,13 @@ legend:focus {
   border-radius: 12px;
   background: #e9eee9;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 /* 단서 없이 찾았을 때: 첫 추천만 크게, 나머지는 선으로 나눈 줄 */
 .forwho {
   flex: 1;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .cat {
   position: relative;
@@ -1517,7 +1517,7 @@ legend:focus {
   margin: 0;
   font-family: inherit;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .cat p {
   margin: 2px 0 0;
@@ -1540,7 +1540,7 @@ legend:focus {
   margin: 0;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.2;
 }
 .catb,
@@ -1568,7 +1568,7 @@ legend:focus {
   border-radius: 12px;
   background: #e9eee9;
   color: var(--ink);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 #room .cat .cato {
   margin-top: 12px;
@@ -1615,7 +1615,7 @@ legend:focus {
   border-radius: 8px;
   background: var(--ink);
   color: #fff;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .top5 ol {
@@ -1627,6 +1627,7 @@ legend:focus {
   margin: 0 0 28px;
 }
 .todo ol {
+  grid-auto-columns: minmax(0, 1fr);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1637,7 +1638,7 @@ legend:focus {
   font-family: var(--display);
   font-weight: 700;
   margin: 0 0 10px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .todo p {
   margin: 6px 0 0;
@@ -1653,7 +1654,7 @@ legend:focus {
 }
 .cmp a {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
   gap: 0 12px;
   align-items: center;
   padding: 11px 16px;
@@ -1663,11 +1664,11 @@ legend:focus {
   text-decoration: none;
 }
 .cmp b {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .cmp span {
   grid-column: 1;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .cmp em {
   grid-column: 2;
@@ -1717,7 +1718,8 @@ legend:focus {
 .gift.done {
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
-  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-rows: repeat(3, auto);
+  align-content: center;
   gap: 0 16px;
   align-items: start;
   margin-inline: 0;
@@ -1748,7 +1750,7 @@ legend:focus {
 .gift.done .pfact {
   display: block;
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 .gift.done .clq {
@@ -1759,7 +1761,7 @@ legend:focus {
   margin: 2px 0 6px;
 }
 .gift.done .tag-v {
-  font-size: 26px;
+  font-size: 1.625rem;
   line-height: 1.25;
   text-align: left;
   text-wrap: balance;
@@ -1772,10 +1774,10 @@ legend:focus {
   }
   .gift.done .clq,
   .gift.done .pfact {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .gift.done .tag-v {
-    font-size: 34px;
+    font-size: 2.125rem;
   }
 }
 @media (max-width: 350px) {
@@ -1783,13 +1785,13 @@ legend:focus {
     grid-template-columns: 104px minmax(0, 1fr);
   }
   .gift.done .tag-v {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
 }
 .cmp i {
   grid-column: 1;
   font-style: normal;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .cmp:has(i) a em {
   grid-row: 1 / span 3;
@@ -1815,10 +1817,6 @@ legend:focus {
 #room[hidden] {
   display: none;
 }
-.cmp span,
-.cmp em {
-  white-space: nowrap;
-}
 #room h1:has(+ .when:not([hidden])),
 #room h1 {
   margin-bottom: 10px;
@@ -1831,7 +1829,7 @@ legend:focus {
 }
 #mine .aihead + .kicker {
   font-family: inherit;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 @media (max-width: 720px) {
@@ -1859,7 +1857,7 @@ legend:focus {
     height: 72px;
   }
   #room .cat:not(:first-child) h3 {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .q {
     margin-bottom: 8px;
@@ -1899,7 +1897,7 @@ legend:focus {
   }
   #solo #go.soft {
     padding-block: 11px;
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 }
 @media (max-width: 350px) {
@@ -1925,8 +1923,7 @@ legend:focus {
 .todo h3 small {
   margin-left: 4px;
   font-family: inherit;
-  font-size: 15px;
-  white-space: nowrap;
+  font-size: 0.9375rem;
 }
 .todo .over {
   margin: 10px 0 0;
@@ -1959,9 +1956,6 @@ legend:focus {
   }
 }
 @media (max-width: 360px) {
-  .gift.done .pfact {
-    padding: 10px 8px;
-  }
 }
 @media (max-width: 720px) {
   #room .pick {
@@ -1977,4 +1971,23 @@ legend:focus {
   background: #fff;
   color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+#room .status + .notice,
+#room .status ~ .notice {
+  margin-top: 14px;
+}
+.ownsteps {
+  margin: 14px 0 22px;
+}
+#room .ownsteps button {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 14px;
+}
+#room .invlist li .send {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  font-weight: 700;
 }

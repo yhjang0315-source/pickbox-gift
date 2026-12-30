@@ -8,7 +8,7 @@ import { buildClues, buildMixes, lowPick, topLine, ties, gi as gn, GROUPS, AUDS,
 import DEMOS from '../lib/gift/demo.json';
 import { sumHtml } from '../lib/gift/summary.js';
 import { giftImg, mixPic } from '../lib/gift/icons';
-import { DUO, DUO_WHO, shared } from '../lib/gift/duo';
+import { DUO, DUO_WHO, rankOf, shared } from '../lib/gift/duo';
 import { genrankEntityUrl, genrankQuestionUrl } from '../lib/genrank/links';
 import { SITE_NAME, SITE_TAGLINE, SITE_URL, SUPABASE_URL, SUPABASE_KEY } from '../site.config';
 const loaded = loadAll();
@@ -51,11 +51,11 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     <div class="demo" id="demo" data-s={S0 ? 'same' : 'none'}>
       <p class="tag">조카 선물 예시 · 가상 인물</p>
       <div class="cloth">
-        <div class="cl" role="group" aria-label="두 사람이 고른 단서">{DUO_WHO.map((w, i) => <button type="button" data-i={i}><span class="cw">{w} <u>바꾸기</u></span><b>{TRY[i].text}</b></button>)}</div>
+        <div class="cl" role="group" aria-label="두 사람이 고른 단서">{DUO_WHO.map((w, i) => <button type="button" data-i={i}><span class="cw"><span>{josa(w, '이', '가')}<i> 고른 단서</i></span> <u>바꾸기</u></span><b>{TRY[i].text}</b></button>)}</div>
         <div class="stage" aria-hidden="true">{[0, 1].map((i) => <i class={`p p${i}`}><span class="own" set:html={TRY[i].img} /><span class="sam" set:html={TRY[0].img} /></i>)}</div>
         <div class="says" role="status">
-          <div class="one"><b>{S0?.name}</b><span>단서는 다른데 같은 추천 이름이 나왔어요</span><span class="ns"><em>AI 답 {TRY[0].tries}번 중 {S0?.hits[0]}번</em><em>AI 답 {TRY[1].tries}번 중 {S0?.hits[1]}번</em></span></div>
-          <div class="two"><p id="dm">이렇게 각자 다른 선물을 맡아요.</p><ul>{[0, 1].map((i) => <li><b>{TRY[i].brands[0].name}</b><span>AI 답 {TRY[i].tries}번 중 {TRY[i].brands[0].hits}번</span></li>)}</ul></div>
+          <div class="one"><b>{S0?.name}</b><span>단서는 다른데 같은 추천 이름이 나왔어요</span><span class="ns">{S0 && [0, 1].map((i) => <em>{DUO_WHO[i]} 질문 {rankOf(TRY[i].brands, S0.slug)}위<br />{TRY[i].tries}번 중 {S0.hits[i]}번</em>)}</span></div>
+          <div class="two"><p id="dm">이렇게 각자 다른 선물을 맡아요.</p><ul>{[0, 1].map((i) => <li><b>{TRY[i].label}</b><span>1위 {TRY[i].brands[0].name}, <span class="nw">{TRY[i].tries}번 중 {TRY[i].brands[0].hits}번</span></span></li>)}</ul></div>
         </div>
         <button type="button" class="split" id="split" aria-describedby="dm">겹치지 않게 나눠 보기</button>
       </div>
@@ -145,7 +145,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 
   <script type="application/json" id="herodata" set:html={JSON.stringify({ tryout: TRY, days: DAYS }).replace(/</g, '\\u003c')} />
   <script>
-    import { shared, type DuoBrand } from '../lib/gift/duo';
+    import { DUO_WHO, rankOf, shared, type DuoBrand } from '../lib/gift/duo';
     import { addDays, leadDays, saveIcs } from '../lib/gift/ics.js';
     interface Try { key: string; text: string; label: string; img: string; q: string; tries: number; brands: DuoBrand[] }
     const $ = (id: string) => document.getElementById(id)!;
@@ -164,9 +164,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
         const pic = two[same.hits[0] >= same.hits[1] ? 0 : 1].img;
         all('.sam').forEach((e) => { e.innerHTML = pic; });
         all('.one b')[0].textContent = same.name;
-        all('.one em').forEach((e, i) => { e.textContent = `AI 답 ${two[i].tries}번 중 ${same.hits[i]}번`; });
+        all('.one em').forEach((e, i) => { e.replaceChildren(`${DUO_WHO[i]} 질문 ${rankOf(two[i].brands, same.slug)}위`, document.createElement('br'), `${two[i].tries}번 중 ${same.hits[i]}번`); });
       }
-      all('.two li').forEach((li, i) => { li.children[0].textContent = two[i].brands[0].name; li.children[1].textContent = `AI 답 ${two[i].tries}번 중 ${two[i].brands[0].hits}번`; });
+      all('.two li').forEach((li, i) => { const n = Object.assign(document.createElement('span'), { className: 'nw', textContent: `${two[i].tries}번 중 ${two[i].brands[0].hits}번` }); li.children[0].textContent = two[i].label; li.children[1].replaceChildren(`1위 ${two[i].brands[0].name}, `, n); });
       $('dm').textContent = same ? '이렇게 각자 다른 선물을 맡아요.' : '같은 후보가 없어요. 고른 대로 맡아요.';
       $('split').textContent = !same ? '겹친 예시로 돌아가기' : split ? '나누기 전으로' : '겹치지 않게 나눠 보기';
       all('.dq').forEach((a, i) => { a.textContent = two[i].label; (a as HTMLAnchorElement).href = two[i].q; });
@@ -262,33 +262,34 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
 <style is:global>
   /* 첫 화면: 단서 둘이 같은 이름으로 모였다가 갈라진다 */
   .hero { display: grid; grid-template-columns: 1fr minmax(0, 480px); grid-template-areas: 'say demo' 'cta demo'; grid-template-rows: 1fr auto; column-gap: 64px; align-items: center; padding: 8px 0 32px; }
-  .say { grid-area: say; align-self: end; } .say h1 { margin: 0 0 12px; } .say .lead { margin: 0; font-size: 18px; line-height: 1.6; color: var(--ink); }
+  .say { grid-area: say; align-self: end; } .say h1 { margin: 0 0 12px; } .say .lead { margin: 0; font-size: 1.125rem; line-height: 1.6; color: var(--ink); }
   .ctas { grid-area: cta; align-self: start; display: grid; gap: 4px; max-width: 360px; margin-top: 28px; text-align: center; }
-  .cta { display: grid; place-items: center; min-height: 54px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; } .cta:active { transform: scale(.985); }
+  .cta { display: grid; place-items: center; min-height: 54px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 1.0625rem; font-weight: 700; text-decoration: none; } .cta:active { transform: scale(.985); }
   .cta2 { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; color: var(--accent); font-weight: 600; }
-  .priv { margin: 0; font-size: 14px; color: var(--slate); }
-  .demo { grid-area: demo; min-width: 0; } .tag { margin: 0 0 8px; font-size: 14px; color: var(--slate); }
+  .priv { margin: 0; font-size: 0.875rem; color: var(--slate); }
+  .demo { grid-area: demo; min-width: 0; } .tag { margin: 0 0 8px; font-size: 0.875rem; color: var(--slate); }
   .cloth { background: #fff; border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; }
-  .cl { display: grid; grid-template-columns: 1fr 1fr; } .cl button { font: inherit; font-size: 15px; line-height: 1.4; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 56px; padding: 10px 14px; border: 0; border-bottom: 1.5px dashed #cfcabf; background: #f6ecd8; color: var(--ink); cursor: pointer; } .cl button + button { background: #e2ebe5; border-left: 1.5px dashed #cfcabf; }
-  .cl b { font-weight: 600; } .cw { display: flex; justify-content: space-between; font-size: 13px; color: #55554e; } .cw u { text-underline-offset: 3px; } .cl button:focus-visible { outline-offset: -4px; }
+  .cl { display: grid; grid-template-columns: 1fr 1fr; } .cl button { font: inherit; font-size: 0.9375rem; line-height: 1.4; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 56px; padding: 10px 14px; border: 0; border-bottom: 1.5px dashed #cfcabf; background: #f6ecd8; color: var(--ink); cursor: pointer; } .cl button + button { background: #e2ebe5; border-left: 1.5px dashed #cfcabf; }
+  .cl b { font-weight: 600; } .cw { display: flex; justify-content: space-between; font-size: 0.8125rem; color: #55554e; } .cw i { font-style: normal; } .cw u { flex: none; text-underline-offset: 3px; } .cl button:focus-visible { outline-offset: -4px; }
   .stage { position: relative; height: 150px; margin-top: 12px; overflow: hidden; }
   .p { position: absolute; top: 0; left: 25%; width: 150px; height: 150px; margin-left: -75px; transition: transform .3s cubic-bezier(.2, .8, .3, 1); } .p1 { left: 75%; }
   .p span { position: absolute; inset: 0; transition: opacity .22s; } .sam { opacity: 0; }
   .demo[data-s='same'] .sam { opacity: 1; } .demo[data-s='same'] .own { opacity: 0; }
   .demo[data-s='same'] .p0 { transform: translateX(var(--in)) rotate(-5deg); } .demo[data-s='same'] .p1 { transform: translateX(calc(var(--in) * -1)) rotate(5deg); }
-  .stage { --in: 82px; }
-  .says { display: grid; padding: 6px 14px 0; text-align: center; font-size: 14px; line-height: 1.45; } .says > * { grid-area: 1 / 1; min-width: 0; transition: opacity .2s; }
-  .says b { display: block; font-size: 16px; line-height: 1.4; } .says p { margin: 0 0 4px; } .says ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .says li span, .one > span { color: var(--slate); }
+  .stage { container-type: inline-size; } .p { --in: calc(25cqw - 34px); }
+  .says { display: grid; min-height: 96px; padding: 6px 14px 0; text-align: center; font-size: 0.875rem; line-height: 1.45; } .says > * { grid-area: 1 / 1; min-width: 0; transition: opacity .2s; }
+  .says b { display: block; font-size: 1rem; line-height: 1.4; } .says p { margin: 0 0 4px; } .says ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .says li span, .one > span { color: var(--slate); }
   .ns { display: grid; grid-template-columns: 1fr 1fr; margin-top: 4px; } .ns em { font-style: normal; font-weight: 600; color: var(--ink); }
   .demo[data-s='same'] .two, .demo:not([data-s='same']) .one { opacity: 0; visibility: hidden; }
-  .split { font: inherit; font-size: 16px; font-weight: 700; display: block; width: calc(100% - 28px); min-height: 48px; margin: 10px 14px 14px; border: 1.5px solid var(--accent); border-radius: 12px; background: #fff; color: var(--accent); cursor: pointer; } .split:active { background: #e2ebe5; }
-  .srcl { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--slate); } .srcl a { color: inherit; }
+  .split { font: inherit; font-size: 1rem; font-weight: 700; display: block; width: calc(100% - 28px); min-height: 48px; margin: 10px 14px 14px; border: 1.5px solid var(--accent); border-radius: 12px; background: #fff; color: var(--accent); cursor: pointer; } .split:active { background: #e2ebe5; }
+  .srcl { margin: 8px 0 0; font-size: 0.8125rem; line-height: 1.6; color: var(--slate); } .srcl a { color: inherit; padding: 8px 0; }
   @media (max-width: 820px) {
-    .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'say' 'demo' 'cta'; grid-template-rows: none; margin-top: -14px; padding: 0 0 8px; }
-    .say h1 { margin-bottom: 6px; font-size: 30px; } .say .lead { font-size: 16px; line-height: 1.5; } .demo { margin-top: 12px; } .tag { margin-bottom: 6px; }
-    .stage { height: 112px; margin-top: 8px; --in: 62px; } .p { width: 112px; height: 112px; margin-left: -56px; }
-    .ctas { max-width: none; margin-top: 14px; gap: 0; }
+    .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'say' 'demo' 'cta'; grid-template-rows: none; justify-items: stretch; margin-top: -14px; padding: 0 0 8px; }
+    .say h1 { margin-bottom: 6px; font-size: 1.875rem; } .say .lead { font-size: 1rem; line-height: 1.5; } .demo { margin-top: 12px; } .tag { margin-bottom: 6px; }
+    .stage { height: 108px; margin-top: 6px; } .p { --in: calc(25cqw - 26px); width: 108px; height: 108px; margin-left: -54px; }
+    .say, .demo, .ctas { width: 100%; max-width: 480px; margin-inline: auto; } .ctas { margin-top: 14px; gap: 0; }
   }
+  @media (max-width: 350px) { .cw i { display: none; } .cl button { min-height: 104px; } .says { min-height: 138px; } }
   .wk { white-space: nowrap; font-size: .88em; opacity: .85; }
   .endednote:not([hidden]) ~ .hero { margin-top: 16px; }
   /* 세 사람의 답을 이어 붙인 천. 이름이 같으면 색도 같아 한 장처럼 보인다 */
@@ -300,20 +301,20 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   /* 예시 칸: 내 답과 헷갈리지 않게 바탕을 바꾸고 바느질 선으로 두른 뒤 '예시' 표를 단다 */
   .ex { position: relative; margin: 72px 0 0; padding: 36px 28px 24px; background: #fff; border: 1px solid var(--rule); border-radius: 16px; }
   .ex h2 { margin: 0 0 16px; }
-  .stamp { position: absolute; left: 32px; top: -17px; margin: 0; padding: 4px 16px 5px; background: #ecd3a4; color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.2; border-radius: 10px; }
+  .stamp { position: absolute; left: 32px; top: -17px; margin: 0; padding: 4px 16px 5px; background: #ecd3a4; color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 1.125rem; line-height: 1.2; border-radius: 10px; }
   .faces { display: flex; flex-wrap: wrap; gap: 8px; }
-  .face { font: inherit; font-weight: 700; font-size: 17px; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
-  .face[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .face { font: inherit; font-weight: 700; font-size: 1.0625rem; min-height: 46px; padding: 8px 18px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
+  .face[aria-pressed='true'] { background: var(--accent); color: #fff; }
   .face:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .exb[hidden] { display: none; }
   .exl { margin: 16px 0 0; }
   .flow { list-style: none; counter-reset: s; margin: 0; padding: 0; }
   .flow > li { margin-top: 8px; }
   .flow > li:first-child { margin-top: 24px; }
-  .flow h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.25; }
+  .flow h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.5rem; line-height: 1.25; }
   .flow > li > p { margin: 6px 0 14px; }
   .tchips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tc { font: inherit; font-size: 17px; padding: 10px 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--t); color: var(--ink); cursor: pointer; text-align: left; }
+  .tc { font: inherit; font-size: 1.0625rem; padding: 10px 16px; min-height: 46px; border: 0; border-radius: 12px; background: var(--t); color: var(--ink); cursor: pointer; text-align: left; }
   .tc[aria-pressed='true'] { background: var(--c); color: var(--on); font-weight: 700; }
   .tc:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .ex .sum { margin: 0; background: #fff; border-radius: 12px; }
@@ -325,7 +326,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .vs .vt { grid-column: 1 / -1; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
   .vs i { grid-row: span 2; width: 96px; height: 96px; }
   .vs i :global(img) { width: 100%; height: 100%; }
-  .vs b { align-self: end; font-family: var(--display); font-weight: 700; font-size: 18px; }
+  .vs b { align-self: end; font-family: var(--display); font-weight: 700; font-size: 1.125rem; }
   .vs small { align-self: start; font-size: 0.95rem; }
   .vs .vb { grid-column: 1 / -1; height: 14px; margin-top: 14px; border-radius: 7px; background: #e5e1d9; overflow: hidden; }
   .vs .vb span { display: block; height: 100%; border-radius: 7px; background: #5b6385; }
@@ -343,7 +344,7 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     .vs .vn { margin-top: 4px; }
   }
   .opt { margin: 14px 0 0; border-radius: 12px; background: var(--mist); padding: 0 18px; }
-  .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 17px; }
+  .opt > summary { cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 1.0625rem; }
   .opt[open] { padding-bottom: 18px; }
   .opt .other { margin-top: 4px; }
   .whenbox { margin: 0 0 22px; }
@@ -356,50 +357,50 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   .linkish { font: inherit; font-weight: 700; padding: 10px 2px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
   .create { margin: 56px 0 0; scroll-margin-top: 16px; }
   fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
-  legend { font-family: var(--display); font-weight: 700; font-size: 24px; margin-bottom: 12px; padding: 0; }
+  legend { font-family: var(--display); font-weight: 700; font-size: 1.5rem; margin-bottom: 12px; padding: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { position: relative; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; }
-  .chip span { display: block; padding: 11px 18px; background: var(--mist); border-radius: 12px; cursor: pointer; font-size: 17px; }
+  .chip span { display: block; padding: 11px 18px; background: var(--mist); border-radius: 12px; cursor: pointer; font-size: 1.0625rem; }
   .chip input:checked + span { background: var(--accent); color: #fff; }
   .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .chip small { font-size: 15px; opacity: .85; font-variant-numeric: tabular-nums; }
+  .chip small { font-size: 0.9375rem; opacity: .85; font-variant-numeric: tabular-nums; }
   .other[hidden] { display: none; }
-  .other { display: block; margin-top: 20px; font-weight: 700; font-size: 17px; }
+  .other { display: block; margin-top: 20px; font-weight: 700; font-size: 1.0625rem; }
   .other input { font: inherit; font-weight: 400; display: block; padding: 11px 14px; border: 1.5px solid #8a877c; margin-top: 8px; width: 100%; max-width: 360px; box-sizing: border-box; background: #fff; border-radius: 12px; }
   .other input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  button.primary { font-family: var(--display); font-weight: 700; font-size: 18px; padding: 16px 24px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
+  button.primary { font-family: var(--display); font-weight: 700; font-size: 1.125rem; padding: 16px 24px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; cursor: pointer; width: 100%; max-width: 360px; }
   button.primary:disabled { opacity: 0.6; }
   .err { color: var(--hong); margin: 8px 0 0; font-weight: 700; }
   .err:empty { display: none; }
-  .small { font-size: 15px; margin: 10px 0 0; }
+  .small { font-size: 0.9375rem; margin: 10px 0 0; }
   /* 이어 붙인 세 조각 */
   .patch .a a { color: inherit; }
-  .create legend { font-size: 22px; }
+  .create legend { font-size: 1.375rem; }
   .create h2 { margin: 0 0 18px; }
   .mixfold > summary, .wa > summary { border-radius: 12px; }
   .quilt { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 12px; overflow: hidden; }
   .patch { background: var(--c); color: var(--on); padding: 20px; display: flex; flex-direction: column; outline: 1.5px dashed currentColor; outline-offset: -8px; min-width: 0; }
 
-  .patch.q1, .patch.q2 { --c: var(--mist); --on: var(--ink); } .patch .k { font-size: 15px; }
+  .patch.q1, .patch.q2 { --c: var(--mist); --on: var(--ink); } .patch .k { font-size: 0.9375rem; }
   .pi img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .pi { width: 172px; height: 172px; margin: 14px auto 10px; }
-  .patch .v { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.15; margin: 4px 0; }
+  .patch .v { font-family: var(--display); font-weight: 700; font-size: 1.5rem; line-height: 1.15; margin: 4px 0; }
   .patch .w { font-weight: 700; }
-  .patch .a { font-size: 15px; margin-top: auto; padding-top: 14px; }
+  .patch .a { font-size: 0.9375rem; margin-top: auto; padding-top: 14px; }
   .mixes { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .mixes li > a { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); text-decoration: none; align-content: start; }
-  .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 15px; line-height: 1.4; }
+  .mixes span { outline: 1.5px dashed currentColor; outline-offset: -5px; background: var(--c); color: var(--on); padding: 12px; font-size: 0.9375rem; line-height: 1.4; }
   .mi { grid-column: 1 / -1; background: var(--stage); display: grid; place-items: center; padding: 18px; }
   .mi .gi { width: 168px; height: 168px; }
-  .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 700; font-size: 18px; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-  .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 15px; }
+  .mixes strong { grid-column: 1 / -1; font-family: var(--display); font-weight: 700; font-size: 1.125rem; padding-top: 10px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .mixes small { grid-column: 1 / -1; color: var(--slate); font-size: 0.9375rem; }
   /* 선물 조각 벽: 묶음마다 옅은 천 위에 그림을 크게 이어 붙인다 */
   .wall { margin: 10px 0 0; }
   .wall summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 72px; background: var(--c); color: var(--on); }
   .wall summary::after { color: inherit; margin-left: 0; padding-left: 0; flex: none; }
   .wn { white-space: nowrap; }
-  .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 700; font-size: 18px; margin: 0; }
+  .wall h3 { white-space: nowrap; font-family: var(--display); font-weight: 700; font-size: 1.125rem; margin: 0; }
   .wt { display: flex; margin-left: auto; }
   .wt .gi { width: 56px; height: 56px; }
   .wall[open] .wt { visibility: hidden; }
@@ -412,9 +413,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
   #kidage { font: inherit; padding: 10px 12px; border: 0; border-bottom: 3px solid var(--ink); background: #fff; color: inherit; }
   #agerow label { font-weight: 700; margin-right: 8px; }
   #agerow .small { display: block; margin-top: 6px; }
-  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-weight: 700; font-size: 18px; }
+  .mixfold > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-weight: 700; font-size: 1.125rem; }
   .wa { margin: 14px 0 0; }
-  .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-weight: 700; font-size: 18px; }
+  .wa > summary { cursor: pointer; padding: 16px; background: var(--mist); font-family: var(--display); font-weight: 700; font-size: 1.125rem; }
   .wall ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); }
   .wall li { grid-column: span 3; background: var(--t); padding: 16px 16px 20px; box-shadow: inset 0 0 0 1px #fff; min-width: 0; }
   @media (min-width: 721px) {
@@ -422,9 +423,9 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     .wall .n5 li:nth-child(n+4) { grid-column: span 6; }
   }
   .gp { display: block; width: min(100%, 150px); aspect-ratio: 1; margin: 0 auto 8px; }
-  .wall .ct { display: block; font-size: 15px; line-height: 1.4; }
-  .wall .cq { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.3; color: var(--ink); }
-  .wall .brands { display: block; font-size: 15px; line-height: 1.5; }
+  .wall .ct { display: block; font-size: 0.9375rem; line-height: 1.4; }
+  .wall .cq { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 1.125rem; line-height: 1.3; color: var(--ink); }
+  .wall .brands { display: block; font-size: 0.9375rem; line-height: 1.5; }
   .wall .brands a { color: inherit; }
   @media (max-width: 640px) {
     .wall[open] .wt { display: none; }
@@ -435,21 +436,21 @@ const SHOWMIX = ['m-choco', 'm-hotel', 'm-solid', 'fm-highball', 'fm-silk', 'fm-
     .ex { margin: 64px -20px 0; padding: 38px 20px 24px; border-radius: 0; }
     .stamp { left: 20px; }
     .vs { grid-template-columns: 1fr; }
-    .tc { font-size: 17px; padding: 10px 13px; }
+    .tc { font-size: 1.0625rem; padding: 10px 13px; }
     .mixes { grid-template-columns: 1fr; gap: 24px; }
     button.primary { max-width: none; }
     .wall ul li:nth-child(n) { grid-column: span 6; }
     .wall ul li:last-child:nth-child(odd) { grid-column: span 12; }
     .wall li { padding: 12px 12px 16px; }
-    .wall .cq { font-size: 22px; }
+    .wall .cq { font-size: 1.375rem; }
     .quilt { grid-template-columns: 1fr; }
     .patch { padding: 20px 18px 20px 146px; min-height: 152px; position: relative; }
-    .patch .v { font-size: 22px; margin: 0; }
+    .patch .v { font-size: 1.375rem; margin: 0; }
     .patch .a { padding-top: 4px; }
     .pi { position: absolute; left: 16px; top: 50%; width: 120px; height: 120px; margin: -60px 0 0; }
   }
   .wa, .mixfold { margin: 0; border-top: 1px solid var(--rule); }
-  .wa > summary, .mixfold > summary { min-height: 56px; padding: 8px 0; background: none; border-radius: 0; font-size: 22px; }
+  .wa > summary, .mixfold > summary { min-height: 56px; padding: 8px 0; background: none; border-radius: 0; font-size: 1.375rem; }
   .mixfold { border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
   @media (max-width: 360px) {
     .patch .wk { white-space: normal; display: block; }

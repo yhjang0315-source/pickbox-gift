@@ -5,6 +5,8 @@ export interface DuoBrand {
   /** 24번 가운데 나온 횟수 */ hits: number;
   /** 이 이름을 답한 AI 수 */ n: number;
 }
+/** 많이 나온 순서에서 몇 위인지. 횟수가 같으면 같은 순위 */
+export const rankOf = (l: DuoBrand[], slug: string) => l.filter((b) => b.hits > l.find((x) => x.slug === slug)!.hits).length + 1;
 /** 예시에서 골라 볼 단서. 모두 "걷기 시작한 아이" 묶음이다. 앞의 둘이 처음에 골라져 있다 */
 export const DUO = ['k-sound', 'k-all', 'k-block', 'k-ride'];
 export const DUO_WHO = ['이모', '삼촌'];
