@@ -809,18 +809,18 @@ td a,
 .tb > a, .brands > a, main small > a, main p.small > a { padding-block: 7px; }
 
 
-/* 큰 제목과 선물 이름은 펠트 그림처럼 둥글고 통통한 글꼴로 */
+/* 큰 제목과 선물 이름은 모서리가 둥근 굵은 글꼴로 */
 h1,
 h2,
 .tag-v,
 .patch .v {
   font-family: var(--round);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 h1 {
-  font-size: clamp(1.9375rem, 5.6vw, 2.75rem);
-  line-height: 1.25;
+  font-size: clamp(1.875rem, 5.6vw, 2.75rem);
+  line-height: 1.28;
 }
 h2 {
   font-size: 1.5625rem;
