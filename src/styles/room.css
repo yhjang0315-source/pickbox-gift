@@ -26,7 +26,7 @@
   color: var(--knot);
 }
 .g3 .pick .now {
-  color: #9a3a26;
+  color: #c0263b;
 }
 #room .pick[aria-pressed='true'] .now {
   color: inherit;
@@ -34,7 +34,7 @@
 #room .pick.over:not([aria-pressed='true']) {
   background: #fff;
   color: var(--slate);
-  box-shadow: inset 0 0 0 1px #cfcabf;
+  box-shadow: inset 0 0 0 1px #d5d9df;
 }
 .ovk {
   display: inline-block;
@@ -65,7 +65,7 @@
 .share {
   background: var(--mist);
   padding: 22px 20px;
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .share p,
 .owner p {
@@ -83,9 +83,9 @@
   font-size: 1.0625rem;
   padding: 12px 18px;
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 0;
-  background: #e9eee9;
+  background: #f1f3f5;
   color: var(--ink);
   cursor: pointer;
   text-decoration: none;
@@ -106,7 +106,7 @@
   max-width: 420px;
 }
 #room .ghost {
-  background: #f1ede5;
+  background: #f3f4f6;
 }
 #room .danger {
   background: none;
@@ -115,7 +115,7 @@
   text-decoration: underline;
 }
 #room .primary:disabled {
-  background: #e5e1d9;
+  background: #e8eaed;
   color: var(--slate);
   cursor: not-allowed;
 }
@@ -127,8 +127,8 @@
   font-size: inherit;
 }
 .notice {
-  border-radius: 12px;
-  background: #f6ecd8;
+  border-radius: 16px;
+  background: #fff1b8;
   padding: 14px 16px;
   margin: 0 0 14px;
 }
@@ -198,10 +198,10 @@ legend:focus {
   padding: 10px;
   margin-top: 10px;
   border: 1px solid var(--slate);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .keep {
-  background: #f6ecd8;
+  background: #fff1b8;
   padding: 16px 18px;
   margin: 0 0 22px;
 }
@@ -244,7 +244,7 @@ legend:focus {
   border-radius: 8px;
 }
 .prog li.did {
-  background: #e9f0eb;
+  background: #e3f7ec;
   color: var(--knot);
 }
 .prog li.now {
@@ -283,7 +283,7 @@ legend:focus {
   border-color: var(--accent);
 }
 #nick::placeholder {
-  color: #75756d;
+  color: #6a707b;
   font-weight: 400;
 }
 .tabs {
@@ -446,7 +446,7 @@ legend:focus {
   margin: 0 -20px;
   padding: 10px 20px 14px;
   z-index: 5;
-  box-shadow: 0 -10px 14px -10px rgba(34, 35, 33, 0.22);
+  box-shadow: 0 -10px 14px -10px rgba(22, 23, 26, 0.22);
 }
 .bar .row {
   flex-wrap: nowrap;
@@ -499,7 +499,7 @@ legend:focus {
   background: var(--stage);
   margin: 0 0 22px;
   padding: 6px 16px 20px;
-  border-radius: 16px;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -525,7 +525,7 @@ legend:focus {
   height: 236px;
   margin: -126px 0 0 -118px;
   pointer-events: none;
-  filter: drop-shadow(0 10px 8px rgba(34, 35, 33, 0.35));
+  filter: drop-shadow(0 10px 8px rgba(22, 23, 26, 0.35));
   transition:
     transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 1s,
     opacity 0.15s 1s;
@@ -613,7 +613,7 @@ legend:focus {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-  background: #e2e8ee;
+  background: #e5ecff;
   padding: 14px 16px;
   margin: 14px 0;
 }
@@ -668,8 +668,8 @@ legend:focus {
   min-height: 46px;
   padding: 8px 6px;
   border: 0;
-  border-radius: 12px;
-  background: #e9eee9;
+  border-radius: 16px;
+  background: #f1f3f5;
   color: var(--ink);
   font-weight: 700;
 }
@@ -697,8 +697,8 @@ legend:focus {
   min-height: 44px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 12px;
-  background-color: #e9eee9;
+  border-radius: 16px;
+  background-color: #f1f3f5;
   color: var(--ink);
 }
 .owner.quiet {
@@ -709,7 +709,7 @@ legend:focus {
   display: none;
 }
 .pickone {
-  background: #e2ebe5;
+  background: #d9f2e4;
   padding: 18px 20px;
   margin: 14px 0;
 }
@@ -774,7 +774,7 @@ legend:focus {
   margin: 6px 0 4px;
 }
 .pool {
-  background: #f6ecd8;
+  background: #fff1b8;
   padding: 6px 18px;
 }
 .pool .gi {
@@ -955,7 +955,7 @@ legend:focus {
 }
 .mates li {
   background: var(--mist);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 14px 16px 18px;
 }
 .mates img {
@@ -1002,8 +1002,8 @@ legend:focus {
   min-width: 0;
   font: inherit;
   padding: 12px 14px;
-  border: 1.5px solid #8a877c;
-  border-radius: 12px;
+  border: 1.5px solid #8d939d;
+  border-radius: 16px;
   background: #fff;
   color: var(--ink);
 }
@@ -1017,7 +1017,7 @@ legend:focus {
   align-items: center;
   margin: 22px 0;
   padding: 16px 18px;
-  background: #f6ecd8;
+  background: #fff1b8;
 }
 .pool .gi {
   width: 84px;
@@ -1335,7 +1335,7 @@ legend:focus {
   font-size: 0.9375rem;
 }
 .mr + .mr {
-  border-top: 1px solid #e5e1d9;
+  border-top: 1px solid #e8eaed;
 }
 
 .mr span b {
@@ -1344,7 +1344,7 @@ legend:focus {
 .mr i {
   display: block;
   height: 10px;
-  background: #f1ede5;
+  background: #f3f4f6;
 }
 .mr i b {
   display: block;
@@ -1358,7 +1358,7 @@ legend:focus {
   font-weight: 700;
 }
 .mr.mine i b {
-  background: #ecd3a4;
+  background: #ffd95e;
 }
 #agetip span {
   display: block;
@@ -1405,7 +1405,7 @@ legend:focus {
   align-items: center;
   column-gap: 14px;
   padding: 12px 0;
-  border-top: 1px solid #c5d2ca;
+  border-top: 1px solid #cfd4da;
 }
 .many li small,
 .many li strong {
@@ -1499,8 +1499,8 @@ legend:focus {
 }
 .mades .ml a {
   padding: 11px 14px;
-  border-radius: 12px;
-  background: #e9eee9;
+  border-radius: 16px;
+  background: #f1f3f5;
   font-weight: 700;
   font-size: 1.0625rem;
 }
@@ -1557,8 +1557,8 @@ legend:focus {
 }
 .catb .pl {
   padding: 12px 16px;
-  border-radius: 12px;
-  background: #e9eee9;
+  border-radius: 16px;
+  background: #f1f3f5;
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
@@ -1567,8 +1567,8 @@ legend:focus {
   margin: 0;
   padding: 11px 14px;
   border: 0;
-  border-radius: 12px;
-  background: #e9eee9;
+  border-radius: 16px;
+  background: #f1f3f5;
   color: var(--ink);
   font-size: 1.0625rem;
 }
@@ -1660,7 +1660,7 @@ legend:focus {
   gap: 0 12px;
   align-items: center;
   padding: 11px 16px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--accent);
   color: #fff;
   text-decoration: none;
@@ -1692,7 +1692,7 @@ legend:focus {
   color: var(--accent);
 }
 #room .got #bought {
-  background: #e2e8ee;
+  background: #e5ecff;
 }
 #room .got #notify {
   background: var(--accent);
@@ -1727,7 +1727,7 @@ legend:focus {
   margin-inline: 0;
   padding: 18px 20px 18px 14px;
   background: var(--t);
-  border-radius: 16px;
+  border-radius: 24px;
   outline: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
   outline-offset: -7px;
 }
@@ -1845,7 +1845,7 @@ legend:focus {
   }
 }
 #room #go.soft {
-  background: #e9eee9;
+  background: #f1f3f5;
   color: var(--ink);
 }
 @media (max-width: 720px) {
@@ -1992,4 +1992,167 @@ legend:focus {
   color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent);
   font-weight: 700;
+}
+
+/* ── 캐주얼 손질: 알약 버튼, 사이를 띄운 둥근 조각, 점선 없음 ── */
+#room button,
+.btn {
+  border-radius: 999px;
+  transition: transform 0.12s;
+}
+#room button:active,
+.btn:active {
+  transform: scale(0.97);
+}
+#room .big {
+  min-height: 56px;
+}
+.owner,
+.share {
+  border-radius: 24px;
+}
+.picks {
+  gap: 8px;
+}
+#room .pick {
+  border-radius: 18px;
+  box-shadow: none;
+}
+#room .pick[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+#room .pick[aria-pressed='true']::before {
+  content: none;
+}
+#room .pick[aria-pressed='true'] .no {
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+#room .pick:focus-visible {
+  outline-offset: 2px;
+}
+.chips {
+  gap: 8px;
+}
+.chip span {
+  border-radius: 16px;
+  box-shadow: none;
+}
+.chip input:checked + span {
+  outline: 0;
+}
+.chip input:focus-visible + span {
+  outline-offset: 2px;
+}
+.tabs {
+  gap: 6px;
+}
+.tabs a {
+  flex: 0 0 auto;
+  padding: 9px 16px;
+  border-radius: 999px;
+}
+.tabs a[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.gift.done {
+  background: var(--c);
+  border-radius: 28px;
+  outline: 0;
+}
+.gift.done .gicon {
+  transform: rotate(-5deg);
+}
+.cmp a {
+  border-radius: 20px;
+  transition: transform 0.12s;
+}
+.cmp a:active {
+  transform: scale(0.98);
+}
+.cmp a + a,
+.got .cmp a {
+  background: #f1f3f5;
+  box-shadow: none;
+}
+.nextbuy {
+  border-top: 1px solid var(--rule);
+}
+.keep {
+  border-radius: 20px;
+}
+.prog li {
+  border-radius: 999px;
+  text-align: center;
+}
+.keep {
+  margin-top: 16px;
+}
+/* 단계 표시는 버튼처럼 보이지 않게 글자와 밑줄로 */
+.prog li,
+.prog li.did,
+.prog li.now {
+  padding: 6px 0 8px;
+  background: none;
+  border-radius: 0;
+  border-bottom: 3px solid var(--rule);
+  color: var(--slate);
+}
+.prog li.did {
+  border-color: var(--knot);
+  color: var(--knot);
+}
+.prog li.now {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+/* 버튼은 검정 알약(주), 회색 알약(보조), 밑줄 글자 세 가지 */
+#ownernew button,
+#room #donewrap #tellall,
+#room .invlist li .send {
+  background: #f1f3f5;
+  color: var(--ink);
+  box-shadow: none;
+}
+#room #end {
+  background: none;
+  padding-inline: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* 입력칸은 한 가지 모양 */
+#nick,
+#invname,
+.linkbox {
+  min-height: 52px;
+  padding: 12px 14px;
+  background: #f6f7f8;
+  border: 1.5px solid #8d939d;
+  border-radius: 16px;
+}
+#nick:focus,
+#invname:focus,
+.linkbox:focus {
+  outline: 0;
+  border-color: var(--ink);
+  background: #fff;
+}
+.ovk {
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px #b6bcc6;
+}
+@media (min-width: 721px) {
+  .gift.done {
+    max-width: 640px;
+  }
 }

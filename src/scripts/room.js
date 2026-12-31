@@ -1137,7 +1137,7 @@ async function showMine() {
     const ready = info.invite && info.count >= 2 && !info.waiting;
     box.innerHTML = `<p class="kicker">${esc(nim(me.nickname))}, 다 골랐어요</p>
       <h2>${ready ? '모두 골랐어요. 이제 나누면 돼요' : '다른 사람을 기다리는 중이에요'}</h2>
-      <p>${localStorage.getItem(ownKey) ? (ready ? '맨 위의 “지금 나누기”를 눌러 주세요.' : '모두 고르면 맨 위에 “지금 나누기”가 나와요.') : '방장이 나누면 이 화면에 결과가 나와요. 닫아도 괜찮아요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서도 보려면 방장 메뉴에서 “방장 링크 복사”를 눌러 저장해 두세요.' : '초대장은 한 번만 쓸 수 있어요. 다른 브라우저에서도 보려면 위 상자의 “내 기록 링크 복사”를 눌러 두세요.'}</p>
+      <p>${localStorage.getItem(ownKey) ? (ready ? '맨 위의 “지금 나누기”를 눌러 주세요.' : '모두 고르면 맨 위에 “지금 나누기”가 나와요.') : '방장이 나누면 이 화면에 결과가 나와요. 닫아도 괜찮아요.'}</p><p class="small muted">${localStorage.getItem(ownKey) ? '다른 브라우저에서도 보려면 방장 메뉴에서 “방장 링크 복사”를 눌러 저장해 두세요.' : '초대장은 한 번만 쓸 수 있어요.'}</p>
       ${me.ranking.length ? `<p class="small muted">내가 고른 단서</p><ol class="mine-c">${me.ranking.map((k) => `<li>${esc(textOf(k))}</li>`).join('')}</ol>` : '<p class="small muted">단서 없이 참여했어요. 나눌 때 AI 답이 많이 모인 선물로 골라 드려요. 떠오르는 단서가 있으면 “고치기”에서 넣을 수 있어요.</p>'}
       <div class="row"><button type="button" id="edit">고치기</button><button type="button" id="leave" class="ghost">참여 취소</button></div>`;
     $('edit').addEventListener('click', () => {

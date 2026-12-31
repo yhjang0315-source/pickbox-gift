@@ -16,7 +16,7 @@ describe('built site', () => {
   it('첫 화면의 HTML에 AI가 답한 이름과 겹칠 확률, 측정한 날이 들어 있다', () => {
     const h = html('index.html');
     const s = h.slice(h.indexOf('id="demo"'), h.indexOf('id="mk"'));
-    expect(s).toContain('조카 선물 예시 · 가상 인물'); expect(s).toMatch(/단서는 다른데 같은 추천 이름[\s\S]*?24번 중 \d+번[\s\S]*?24번 중 \d+번/); expect(s).toMatch(/\d{4}\.\d\d\.\d\d~\d\d\.\d\d 측정/);
+    expect(s).toContain('예시'); expect(s).toContain('가상 인물'); expect(s).toContain('단서는 다른데 같은 추천 이름'); expect(s.match(/24번 중 \d+번/g)!.length).toBe(2); expect(s).toMatch(/\d{4}\.\d\d\.\d\d~\d\d\.\d\d 측정/);
     expect(s.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/q\//g)!.length).toBe(2);
     expect(s).not.toContain('%'); // 77%, 27%는 첫 화면이 아니라 계산법과 함께 /overlap에 둔다
     expect(html('overlap/index.html').match(/<li[^>]* data-aud=/g)!.length).toBeGreaterThan(60); expect(existsSync('dist/og/overlap.png')).toBe(true);

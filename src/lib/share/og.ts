@@ -13,7 +13,7 @@ const fonts = [
   { name: 'Pretendard', data: readFileSync('assets/fonts/Pretendard-Bold.otf'), weight: 700 as const, style: 'normal' as const },
 ];
 const DO = 'Pretendard';
-const INK = '#222321', SLATE = '#5f5f58', COBALT = '#205a4b', HOLLOW = '#b9b4a8';
+const INK = '#16171a', SLATE = '#5d6470', COBALT = '#16171a', HOLLOW = '#b6bcc6';
 type El = { type: string; props: Record<string, unknown> };
 /** 제목 글꼴에 없는 글자가 섞인 이름은 통째로 본문 글꼴로 */
 const face = (t: string) => (rareGlyph(t) ? { fontFamily: 'Pretendard', fontWeight: 700 } : { fontFamily: DO, fontWeight: 700 });
@@ -25,20 +25,20 @@ const gift = async (key: string, size: number, style: Record<string, unknown> = 
   if (!art.has(key)) art.set(key, sharp(`public/gifts/${picKey(key)}.webp`).png().toBuffer().then((b) => `data:image/png;base64,${b.toString('base64')}`));
   return { type: 'img', props: { src: await art.get(key), width: size, height: size, style } };
 };
-const TILE = ['#205a4b', '#ecd3a4', '#46617a', '#a8432f', '#f6ecd8', '#e2ebe5', '#f5e2dc', '#e2e8ee'];
+const TILE = ['#a8e6c6', '#ffd95e', '#b9ccff', '#ffb8cc', '#fff1b8', '#d9f2e4', '#ffe3ea', '#e5ecff'];
 /** 천 조각마다 선물 하나씩 꿰맨 조각보. 공유 그림 오른쪽을 채운다 */
 const quilt = async (keys: string[], colors: number[], cols: number, size: number): Promise<El> => h('div', { display: 'flex', flexWrap: 'wrap', width: cols * size, position: 'absolute', right: 0, top: 0 },
   await Promise.all(keys.map(async (k, i) => h('div', { display: 'flex', position: 'relative', width: size, height: size, background: TILE[colors[i]], alignItems: 'center', justifyContent: 'center' }, [
-    h('div', { display: 'flex', position: 'absolute', left: 9, top: 9, width: size - 18, height: size - 18, border: `2px dashed ${colors[i] === 0 || colors[i] === 2 || colors[i] === 3 ? 'rgba(255,255,255,.75)' : 'rgba(34, 35, 33,.45)'}` }), await gift(k, Math.round(size * .84))]))));
+    h('div', { display: 'flex', position: 'absolute', left: 9, top: 9, width: size - 18, height: size - 18, border: `0px solid ${colors[i] === 0 || colors[i] === 2 || colors[i] === 3 ? 'rgba(255,255,255,.75)' : 'rgba(34, 35, 33,.45)'}` }), await gift(k, Math.round(size * .84))]))));
 
 export async function renderVerdictPng(v: BrandVerdict, categoryName: string, key = 'gift'): Promise<Uint8Array> {
-  const tone = [[COBALT, '#ffffff'], ['#ecd3a4', INK], ['#46617a', '#ffffff']];
+  const tone = [[COBALT, '#ffffff'], ['#ffd95e', INK], ['#b9ccff', INK]];
   let n = 0; // 꼽은 AI는 색 천, 꼽지 않은 AI는 빈 천
   const cells = v.picks.map((p) => { const [bg, fg] = p.picked ? tone[n++ % 3] : ['#ffffff', SLATE];
     return h('div', { display: 'flex', position: 'relative', flexDirection: 'column', justifyContent: 'space-between', width: 176, height: 160, boxSizing: 'border-box', padding: '20px 18px', background: bg, color: fg }, [
-      h('div', { display: 'flex', position: 'absolute', left: 7, top: 7, width: 162, height: 146, border: `2px dashed ${p.picked ? fg : '#c9c4b8'}` }),
+      h('div', { display: 'flex', position: 'absolute', left: 7, top: 7, width: 162, height: 146, border: `0px solid ${p.picked ? fg : '#d5d9df'}` }),
       h('div', { display: 'flex', fontSize: 23, fontWeight: 700, lineHeight: 1.25 }, shortModelName(p.modelId, p.name)), h('div', { display: 'flex', fontSize: 21 }, p.picked ? '꼽음' : '안 꼽음')]); });
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', flexDirection: 'column', background: '#f1ece2', fontFamily: 'Pretendard', color: INK, padding: '56px 72px 44px', boxSizing: 'border-box', wordBreak: 'keep-all' }, [
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', flexDirection: 'column', background: '#ffffff', fontFamily: 'Pretendard', color: INK, padding: '56px 72px 44px', boxSizing: 'border-box', wordBreak: 'keep-all' }, [
     await gift(key, 290, { position: 'absolute', right: 50, top: 26 }),
     h('div', { display: 'flex', fontSize: 30, color: SLATE }, categoryName),
     h('div', { display: 'flex', ...face(v.name), fontSize: v.name.length > 26 ? 46 : v.name.length > 14 ? 60 : 84, lineHeight: 1.2, marginTop: 10, width: 740 }, v.name),
@@ -56,12 +56,12 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
   const box = (c: { cat: string; brand: string } | null, i: number) => {
     const on = marked.has(i);
     return h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 92, height: 92, padding: 7, borderRadius: 8,
-      border: `2px solid ${c ? (on ? COBALT : '#e5e1d9') : INK}`, background: c ? (on ? COBALT : '#fff') : INK, color: on || !c ? '#fff' : INK }, c
-      ? [h('div', { display: 'flex', fontSize: 12, color: on ? '#e2ebe5' : SLATE }, c.cat), h('div', { display: 'flex', fontSize: 14, fontWeight: 700, lineHeight: 1.2 }, c.brand)]
+      border: `2px solid ${c ? (on ? COBALT : '#e8eaed') : INK}`, background: c ? (on ? COBALT : '#fff') : INK, color: on || !c ? '#fff' : INK }, c
+      ? [h('div', { display: 'flex', fontSize: 12, color: on ? '#d9f2e4' : SLATE }, c.cat), h('div', { display: 'flex', fontSize: 14, fontWeight: 700, lineHeight: 1.2 }, c.brand)]
       : [h('div', { display: 'flex', margin: 'auto', fontSize: 26, fontWeight: 700 }, 'AI')]);
   };
   const rows = [0, 1, 2, 3, 4].map((r) => h('div', { display: 'flex', gap: 6 }, grid.slice(r * 5, r * 5 + 5).map((c, k) => box(c, r * 5 + k))));
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#f1ece2', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: '#ffffff', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [
     h('div', { width: 460, display: 'flex', flexDirection: 'column', margin: '72px 0 64px 72px' }, [
       h('div', { display: 'flex', fontSize: 28, color: SLATE }, 'AI 6곳이 가장 많이 추천한 브랜드'),
       h('div', { display: 'flex', fontSize: 66, fontWeight: 700, letterSpacing: -2, lineHeight: 1.15, marginTop: 16, flexDirection: 'column' }, [h('div', { display: 'flex' }, '나는 몇 개나'), h('div', { display: 'flex' }, '써 봤을까?')]),
@@ -76,7 +76,7 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
 }
 
 export async function renderPickboxPng(): Promise<Uint8Array> {
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#f1ece2', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#ffffff', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [
     await quilt(['c-warm', 'k-block', 'c-neck', 'f-plant', 'gift', 'c-hike', 'k-cuddle', 'c-scent', 'f-light'], [1, 0, 6, 7, 5, 1, 3, 4, 2], 3, 210),
     h('div', { display: 'flex', flexDirection: 'column', padding: '56px 0 46px 56px', width: 570 }, [
       h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 88, lineHeight: 1.12 }, [h('div', { display: 'flex' }, '엄마, 친구,'), h('div', { display: 'flex' }, '아이 선물,'), h('div', { display: 'flex' }, '안 겹치게')]),
@@ -91,10 +91,10 @@ export async function renderPickboxPng(): Promise<Uint8Array> {
 /** 제목과 조각보 공유 그림(혼자 고르기, 품목 모음, 판정 방법). 혼자 고르기는 두 조각이 겹쳐 선물 하나가 열린다 */
 export async function renderPatchPng(title: string[], sub: string, keys: string[], open = ''): Promise<Uint8Array> {
   const right = open
-    ? h('div', { display: 'flex', position: 'absolute', right: 0, top: 0, width: 630, height: 630, flexWrap: 'wrap', background: '#f6ecd8' }, [await quilt(keys, [1, 3], 2, 315),
-      h('div', { display: 'flex', position: 'absolute', left: 135, top: 262, width: 360, height: 340, background: '#ffffff', alignItems: 'center', justifyContent: 'center' }, [h('div', { display: 'flex', position: 'absolute', left: 10, top: 10, width: 340, height: 320, border: '2px dashed #5f5f58' }), await gift(open, 300)])])
+    ? h('div', { display: 'flex', position: 'absolute', right: 0, top: 0, width: 630, height: 630, flexWrap: 'wrap', background: '#fff1b8' }, [await quilt(keys, [1, 3], 2, 315),
+      h('div', { display: 'flex', position: 'absolute', left: 135, top: 262, width: 360, height: 340, background: '#ffffff', alignItems: 'center', justifyContent: 'center' }, [h('div', { display: 'flex', position: 'absolute', left: 10, top: 10, width: 340, height: 320, border: '0px solid #5d6470' }), await gift(open, 300)])])
     : await quilt(keys, [5, 1, 3, 2, 4, 0, 6, 7, 1], 3, 210);
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#f1ece2', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [right,
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#ffffff', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [right,
     h('div', { display: 'flex', flexDirection: 'column', width: 570, padding: '56px 0 46px 56px' }, [
       h('div', { display: 'flex', flexDirection: 'column', fontFamily: DO, fontSize: 76, lineHeight: 1.14 }, title.map((t) => h('div', { display: 'flex' }, t))),
       h('div', { display: 'flex', fontSize: 30, lineHeight: 1.45, marginTop: 24, width: 470 }, sub),
@@ -106,8 +106,8 @@ export async function renderPatchPng(title: string[], sub: string, keys: string[
 
 /** 품목 페이지 공유 그림: 품목 이름과 AI 여러 곳이 꼽은 브랜드 3개를 선물 태그로. */
 export async function renderCategoryPng(key: string, name: string, brands: { name: string; picked: number }[], n: number, kicker = '여러 AI가 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
-  const BG = '#f1ece2', RED = '#205a4b', DARK = '#222321', WARM = '#5f5f58';
-  const tones = [['#205a4b', '#ffffff'], ['#ecd3a4', INK], ['#46617a', '#ffffff']];
+  const BG = '#ffffff', RED = '#16171a', DARK = '#16171a', WARM = '#5d6470';
+  const tones = [['#16171a', '#ffffff'], ['#ffd95e', INK], ['#b9ccff', INK]];
   const tag = (b: { name: string; picked: number }, i: number) => h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: [400, 352, 304][i], height: 200, flexShrink: 0, boxSizing: 'border-box', padding: '22px 24px', background: tones[i][0], color: tones[i][1] }, [
     h('div', { display: 'flex', fontSize: b.name.length > 8 ? 28 : 38, fontWeight: 700, lineHeight: 1.25, wordBreak: 'keep-all' }, b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name),
     h('div', { display: 'flex', fontSize: 25 }, `${unit} ${b.picked}곳`),
