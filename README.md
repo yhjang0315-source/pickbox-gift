@@ -43,7 +43,7 @@ GenRank.com은 같은 질문을 AI 6곳에 매주 묻습니다. 그 답으로 **
 
 ## 화면 디자인
 
-- 선물을 싸는 조각보에서 색을 가져왔어요. 흰 바탕에 초록·노랑·파랑·분홍 네 색 조각과 천 그림을 두고, 검정은 지금 할 일 단추 하나에만 써요.
+- 펠트 천 그림에서 색과 모양을 가져왔어요. 솜빛 바탕에 초록·노랑·파랑·분홍 네 색 조각을 두고, 지금 할 일 단추는 그림 속 데님 남색 하나로 써요. 큰 제목과 선물 이름은 둥근 글꼴(주아)로 적어요.
 - 옅은 네 색은 단서 묶음을 뜻해요. 부모님 선물이라면 몸과 잠은 초록, 입맛은 모래, 집안일은 하늘, 나들이와 취향은 살구예요.
 - 글꼴은 자주 쓰는 글자만 모은 165KB 파일 하나를 먼저 받습니다. 전에는 첫 화면에서 조각 16개를 받았습니다.
 - 폭 390px 화면을 먼저 맞췄고, 첫 화면의 “우리 선물방 만들기”는 390×844에서 밀지 않고 보여요.
@@ -180,3 +180,4 @@ Vercel에 저장소를 연결하면 됩니다(Framework: Astro, Build: `npm run 
 - 코드: MIT (`LICENSE`).
 - 데이터: GenRank.com 이용약관(Data license)에 따라 출처를 표기해 사용합니다.
 - 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`). 자주 쓰는 글자만 모은 파일은 이름을 `pickbox Sans`로 바꿔 함께 둡니다(`scripts/gen/font.py`).
+- 큰 제목 글꼴: [주아(Jua)](https://fonts.google.com/specimen/Jua), SIL Open Font License 1.1 (`public/fonts/LICENSE-Jua.txt`). 화면에 나오는 글자만 모은 파일은 이름을 `pickbox Round`로 바꿔 둡니다(`scripts/gen/round.py`).

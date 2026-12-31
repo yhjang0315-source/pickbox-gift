@@ -1,13 +1,13 @@
 // 다 나눴다고 알리는 그림(PNG). 브라우저 안에서만 그리고, 선물 이름은 받지도 그리지도 않는다.
 /** 조각 색 [바탕, 글자]. 몇 번째 사람이든 색이 있다 */
 export const TONES = [
-  ['#a8e6c6', '#16171a'],
-  ['#ffd95e', '#16171a'],
-  ['#b9ccff', '#16171a'],
-  ['#ffb8cc', '#16171a'],
+  ['#bfe6cf', '#262a4a'],
+  ['#ffd96e', '#262a4a'],
+  ['#c4d2f8', '#262a4a'],
+  ['#ffc4cc', '#262a4a'],
 ];
 export const toneOf = (i) => TONES[i % TONES.length];
-const INK = '#16171a',
+const INK = '#262a4a',
   W = 1080,
   ROW = 190;
 
@@ -46,7 +46,7 @@ export async function drawResult(m) {
     top = m.note ? 336 : 286;
   cv.width = W;
   cv.height = top + m.rows.length * ROW + 130;
-  x.fillStyle = '#f3f4f6';
+  x.fillStyle = '#f6f0e7';
   x.fillRect(0, 0, W, cv.height);
   x.fillStyle = INK;
   put(m.head, show, 92, W - 144, 72, 164);

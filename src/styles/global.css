@@ -1,43 +1,46 @@
 @import url('/fonts/pretendard.css');
 @import url('/fonts/pickbox-sans.css');
+@import url('/fonts/pickbox-round.css');
 :root {
-  /* 조각보에서 따온 네 색(초록, 노랑, 파랑, 분홍)은 단서 묶음을 뜻한다. 바탕은 흰색, 할 일 단추는 검정 */
+  /* 펠트 그림에서 따온 색. 네 색(초록, 노랑, 파랑, 분홍)은 단서 묶음을 뜻한다. 바탕은 솜빛, 할 일 단추는 데님 남색 */
   --paper: #fff;
-  --bg: #ffffff;
-  --mist: #f3f4f6;
-  --stage: #f3f4f6;
-  --ink: #16171a;
-  --slate: #5d6470;
-  --accent: #16171a;
-  --cobalt: #2c50d8;
-  --rule: #e8eaed;
-  --hollow: #b6bcc6;
+  --bg: #fffaf3;
+  --mist: #f6f0e7;
+  --stage: #f6f0e7;
+  --ink: #262a4a;
+  --slate: #6b645c;
+  --accent: #2e4a7a;
+  --cobalt: #2e4a7a;
+  --rule: #ece4d8;
+  --hollow: #c2b8aa;
   --knot: #0c7a55;
-  --hong: #e23d5c;
+  --hong: #c9403a;
   --display: 'pickbox Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  /* 큰 제목, 선물 이름, 딱지에만 쓰는 둥근 글꼴 */
+  --round: 'pickbox Round', 'pickbox Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --measure: 960px;
   --mt: 40px;
 }
 /* 묶음 색: c 조각, on 그 위 글자, t 더 옅은 조각. 넓은 면이라 모두 옅게 둔다 */
 .g0 {
-  --c: #a8e6c6;
-  --on: #16171a;
-  --t: #e3f7ec;
+  --c: #bfe6cf;
+  --on: #262a4a;
+  --t: #e9f6ee;
 }
 .g1 {
-  --c: #ffd95e;
-  --on: #16171a;
-  --t: #fff3c4;
+  --c: #ffd96e;
+  --on: #262a4a;
+  --t: #fff3cf;
 }
 .g2 {
-  --c: #b9ccff;
-  --on: #16171a;
-  --t: #e5ecff;
+  --c: #c4d2f8;
+  --on: #262a4a;
+  --t: #eaf0fe;
 }
 .g3 {
-  --c: #ffb8cc;
-  --on: #16171a;
-  --t: #ffe6ed;
+  --c: #ffc4cc;
+  --on: #262a4a;
+  --t: #ffecef;
 }
 * {
   box-sizing: border-box;
@@ -105,7 +108,7 @@ details[open] > summary::after {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 3px 2px rgba(22, 23, 26, 0.28));
+  filter: drop-shadow(0 3px 2px rgba(38, 42, 74, 0.28));
 }
 header.site a {
   color: var(--ink);
@@ -429,7 +432,7 @@ header.site .logo {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 3px;
-  background: #fff1b8;
+  background: #ffefc2;
   color: #6b4100;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -611,7 +614,7 @@ details.src li {
 }
 .duel.one p {
   padding: 14px 18px;
-  background: #fff1b8;
+  background: #ffefc2;
   color: var(--ink);
 }
 .duel.one a {
@@ -619,13 +622,13 @@ details.src li {
 }
 .duel li {
   padding: 16px 18px;
-  background: #fff1b8;
+  background: #ffefc2;
   color: var(--ink);
   border-radius: 20px;
   min-width: 0;
 }
 .duel li + li {
-  background: #d9f2e4;
+  background: #e3f3e9;
 }
 .duel strong {
   display: block;
@@ -707,7 +710,7 @@ td a,
   max-width: 100%;
 } /* 손가락으로 누를 수 있는 높이 */
 .endednote {
-  background: #fff1b8;
+  background: #ffefc2;
   padding: 14px 18px;
   margin: 16px 0 0;
   font-weight: 600;
@@ -762,7 +765,7 @@ td a,
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #e8eaed;
+  border-bottom: 1px solid #ece4d8;
 }
 .sum-l img {
   display: block;
@@ -782,7 +785,7 @@ td a,
   margin: 0;
   padding: 13px 20px;
   border-radius: 16px;
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
   font-weight: 700;
 }
@@ -804,3 +807,21 @@ td a,
 /* 글자 링크도 손가락으로 누르기 쉽게 위아래를 넓힌다. 줄 간격은 그대로다 */
 .exgo > a, .hf > a, .exb > a, main p > a:only-child, main li > a:not([class]), main li > strong > a, main strong > a, main td > a, .fbar small > a { padding-block: 10px; }
 .tb > a, .brands > a, main small > a, main p.small > a { padding-block: 7px; }
+
+
+/* 큰 제목과 선물 이름은 펠트 그림처럼 둥글고 통통한 글꼴로 */
+h1,
+h2,
+.tag-v,
+.patch .v {
+  font-family: var(--round);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: clamp(1.9375rem, 5.6vw, 2.75rem);
+  line-height: 1.25;
+}
+h2 {
+  font-size: 1.5625rem;
+}
