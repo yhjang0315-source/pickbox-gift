@@ -9,8 +9,8 @@
   --stage: #f6f0e7;
   --ink: #262a4a;
   --slate: #6b645c;
-  --accent: #2e4a7a;
-  --cobalt: #2e4a7a;
+  --accent: #344b70;
+  --cobalt: #344b70;
   --rule: #ece4d8;
   --hollow: #c2b8aa;
   --knot: #0c7a55;
@@ -23,24 +23,24 @@
 }
 /* 묶음 색: c 조각, on 그 위 글자, t 더 옅은 조각. 넓은 면이라 모두 옅게 둔다 */
 .g0 {
-  --c: #bfe6cf;
+  --c: #c9dfcb;
   --on: #262a4a;
-  --t: #e9f6ee;
+  --t: #edf3ea;
 }
 .g1 {
-  --c: #ffd96e;
+  --c: #f5d78d;
   --on: #262a4a;
-  --t: #fff3cf;
+  --t: #fbf0d9;
 }
 .g2 {
-  --c: #c4d2f8;
+  --c: #cbd4e9;
   --on: #262a4a;
-  --t: #eaf0fe;
+  --t: #edf0f7;
 }
 .g3 {
-  --c: #ffc4cc;
+  --c: #efc5c2;
   --on: #262a4a;
-  --t: #ffecef;
+  --t: #f8ebe9;
 }
 * {
   box-sizing: border-box;
@@ -432,7 +432,7 @@ header.site .logo {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 3px;
-  background: #ffefc2;
+  background: #f9ebcb;
   color: #6b4100;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -614,7 +614,7 @@ details.src li {
 }
 .duel.one p {
   padding: 14px 18px;
-  background: #ffefc2;
+  background: #f9ebcb;
   color: var(--ink);
 }
 .duel.one a {
@@ -622,13 +622,13 @@ details.src li {
 }
 .duel li {
   padding: 16px 18px;
-  background: #ffefc2;
+  background: #f9ebcb;
   color: var(--ink);
   border-radius: 20px;
   min-width: 0;
 }
 .duel li + li {
-  background: #e3f3e9;
+  background: #e6efe4;
 }
 .duel strong {
   display: block;
@@ -710,7 +710,7 @@ td a,
   max-width: 100%;
 } /* 손가락으로 누를 수 있는 높이 */
 .endednote {
-  background: #ffefc2;
+  background: #f9ebcb;
   padding: 14px 18px;
   margin: 16px 0 0;
   font-weight: 600;

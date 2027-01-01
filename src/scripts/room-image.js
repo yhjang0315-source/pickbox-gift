@@ -1,10 +1,10 @@
 // 다 나눴다고 알리는 그림(PNG). 브라우저 안에서만 그리고, 선물 이름은 받지도 그리지도 않는다.
 /** 조각 색 [바탕, 글자]. 몇 번째 사람이든 색이 있다 */
 export const TONES = [
-  ['#bfe6cf', '#262a4a'],
-  ['#ffd96e', '#262a4a'],
-  ['#c4d2f8', '#262a4a'],
-  ['#ffc4cc', '#262a4a'],
+  ['#c9dfcb', '#262a4a'],
+  ['#f5d78d', '#262a4a'],
+  ['#cbd4e9', '#262a4a'],
+  ['#efc5c2', '#262a4a'],
 ];
 export const toneOf = (i) => TONES[i % TONES.length];
 const INK = '#262a4a',

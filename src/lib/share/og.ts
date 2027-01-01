@@ -25,14 +25,14 @@ const gift = async (key: string, size: number, style: Record<string, unknown> = 
   if (!art.has(key)) art.set(key, sharp(`public/gifts/${picKey(key)}.webp`).png().toBuffer().then((b) => `data:image/png;base64,${b.toString('base64')}`));
   return { type: 'img', props: { src: await art.get(key), width: size, height: size, style } };
 };
-const TILE = ['#bfe6cf', '#ffd96e', '#c4d2f8', '#ffc4cc', '#ffefc2', '#e3f3e9', '#ffe8ec', '#eaf0fe'];
+const TILE = ['#c9dfcb', '#f5d78d', '#cbd4e9', '#efc5c2', '#f9ebcb', '#e6efe4', '#f7e7e5', '#edf0f7'];
 /** 천 조각마다 선물 하나씩 꿰맨 조각보. 공유 그림 오른쪽을 채운다 */
 const quilt = async (keys: string[], colors: number[], cols: number, size: number): Promise<El> => h('div', { display: 'flex', flexWrap: 'wrap', width: cols * size, position: 'absolute', right: 0, top: 0 },
   await Promise.all(keys.map(async (k, i) => h('div', { display: 'flex', position: 'relative', width: size, height: size, background: TILE[colors[i]], alignItems: 'center', justifyContent: 'center' }, [
     h('div', { display: 'flex', position: 'absolute', left: 9, top: 9, width: size - 18, height: size - 18, border: `0px solid ${colors[i] === 0 || colors[i] === 2 || colors[i] === 3 ? 'rgba(255,255,255,.75)' : 'rgba(34, 35, 33,.45)'}` }), await gift(k, Math.round(size * .84))]))));
 
 export async function renderVerdictPng(v: BrandVerdict, categoryName: string, key = 'gift'): Promise<Uint8Array> {
-  const tone = [[COBALT, '#ffffff'], ['#ffd96e', INK], ['#c4d2f8', INK]];
+  const tone = [[COBALT, '#ffffff'], ['#f5d78d', INK], ['#cbd4e9', INK]];
   let n = 0; // 꼽은 AI는 색 천, 꼽지 않은 AI는 빈 천
   const cells = v.picks.map((p) => { const [bg, fg] = p.picked ? tone[n++ % 3] : ['#ffffff', SLATE];
     return h('div', { display: 'flex', position: 'relative', flexDirection: 'column', justifyContent: 'space-between', width: 176, height: 160, boxSizing: 'border-box', padding: '20px 18px', background: bg, color: fg }, [
@@ -57,7 +57,7 @@ export async function renderBingoPng(cells: { cat: string; brand: string }[]): P
     const on = marked.has(i);
     return h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 92, height: 92, padding: 7, borderRadius: 8,
       border: `2px solid ${c ? (on ? COBALT : '#ece4d8') : INK}`, background: c ? (on ? COBALT : '#fff') : INK, color: on || !c ? '#fff' : INK }, c
-      ? [h('div', { display: 'flex', fontSize: 12, color: on ? '#e3f3e9' : SLATE }, c.cat), h('div', { display: 'flex', fontSize: 14, fontWeight: 700, lineHeight: 1.2 }, c.brand)]
+      ? [h('div', { display: 'flex', fontSize: 12, color: on ? '#e6efe4' : SLATE }, c.cat), h('div', { display: 'flex', fontSize: 14, fontWeight: 700, lineHeight: 1.2 }, c.brand)]
       : [h('div', { display: 'flex', margin: 'auto', fontSize: 26, fontWeight: 700 }, 'AI')]);
   };
   const rows = [0, 1, 2, 3, 4].map((r) => h('div', { display: 'flex', gap: 6 }, grid.slice(r * 5, r * 5 + 5).map((c, k) => box(c, r * 5 + k))));
@@ -91,7 +91,7 @@ export async function renderPickboxPng(): Promise<Uint8Array> {
 /** 제목과 조각보 공유 그림(혼자 고르기, 품목 모음, 판정 방법). 혼자 고르기는 두 조각이 겹쳐 선물 하나가 열린다 */
 export async function renderPatchPng(title: string[], sub: string, keys: string[], open = ''): Promise<Uint8Array> {
   const right = open
-    ? h('div', { display: 'flex', position: 'absolute', right: 0, top: 0, width: 630, height: 630, flexWrap: 'wrap', background: '#ffefc2' }, [await quilt(keys, [1, 3], 2, 315),
+    ? h('div', { display: 'flex', position: 'absolute', right: 0, top: 0, width: 630, height: 630, flexWrap: 'wrap', background: '#f9ebcb' }, [await quilt(keys, [1, 3], 2, 315),
       h('div', { display: 'flex', position: 'absolute', left: 135, top: 262, width: 360, height: 340, background: '#ffffff', alignItems: 'center', justifyContent: 'center' }, [h('div', { display: 'flex', position: 'absolute', left: 10, top: 10, width: 340, height: 320, border: '0px solid #6b645c' }), await gift(open, 300)])])
     : await quilt(keys, [5, 1, 3, 2, 4, 0, 6, 7, 1], 3, 210);
   const tree = h('div', { width: 1200, height: 630, display: 'flex', position: 'relative', background: '#fffaf3', fontFamily: 'Pretendard', color: INK, wordBreak: 'keep-all' }, [right,
@@ -107,7 +107,7 @@ export async function renderPatchPng(title: string[], sub: string, keys: string[
 /** 품목 페이지 공유 그림: 품목 이름과 AI 여러 곳이 꼽은 브랜드 3개를 선물 태그로. */
 export async function renderCategoryPng(key: string, name: string, brands: { name: string; picked: number }[], n: number, kicker = '여러 AI가 함께 꼽은 브랜드', unit = `AI ${n}곳 중`): Promise<Uint8Array> {
   const BG = '#fffaf3', RED = '#262a4a', DARK = '#262a4a', WARM = '#6b645c';
-  const tones = [['#262a4a', '#ffffff'], ['#ffd96e', INK], ['#c4d2f8', INK]];
+  const tones = [['#262a4a', '#ffffff'], ['#f5d78d', INK], ['#cbd4e9', INK]];
   const tag = (b: { name: string; picked: number }, i: number) => h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: [400, 352, 304][i], height: 200, flexShrink: 0, boxSizing: 'border-box', padding: '22px 24px', background: tones[i][0], color: tones[i][1] }, [
     h('div', { display: 'flex', fontSize: b.name.length > 8 ? 28 : 38, fontWeight: 700, lineHeight: 1.25, wordBreak: 'keep-all' }, b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name),
     h('div', { display: 'flex', fontSize: 25 }, `${unit} ${b.picked}곳`),

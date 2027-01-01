@@ -128,7 +128,7 @@
 }
 .notice {
   border-radius: 16px;
-  background: #ffefc2;
+  background: #f9ebcb;
   padding: 14px 16px;
   margin: 0 0 14px;
 }
@@ -201,7 +201,7 @@ legend:focus {
   border-radius: 16px;
 }
 .keep {
-  background: #ffefc2;
+  background: #f9ebcb;
   padding: 16px 18px;
   margin: 0 0 22px;
 }
@@ -244,7 +244,7 @@ legend:focus {
   border-radius: 8px;
 }
 .prog li.did {
-  background: #e9f6ee;
+  background: #edf3ea;
   color: var(--knot);
 }
 .prog li.now {
@@ -613,7 +613,7 @@ legend:focus {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-  background: #eaf0fe;
+  background: #edf0f7;
   padding: 14px 16px;
   margin: 14px 0;
 }
@@ -709,7 +709,7 @@ legend:focus {
   display: none;
 }
 .pickone {
-  background: #e3f3e9;
+  background: #e6efe4;
   padding: 18px 20px;
   margin: 14px 0;
 }
@@ -774,7 +774,7 @@ legend:focus {
   margin: 6px 0 4px;
 }
 .pool {
-  background: #ffefc2;
+  background: #f9ebcb;
   padding: 6px 18px;
 }
 .pool .gi {
@@ -1017,7 +1017,7 @@ legend:focus {
   align-items: center;
   margin: 22px 0;
   padding: 16px 18px;
-  background: #ffefc2;
+  background: #f9ebcb;
 }
 .pool .gi {
   width: 84px;
@@ -1358,7 +1358,7 @@ legend:focus {
   font-weight: 700;
 }
 .mr.mine i b {
-  background: #ffd96e;
+  background: #f5d78d;
 }
 #agetip span {
   display: block;
@@ -1692,7 +1692,7 @@ legend:focus {
   color: var(--accent);
 }
 #room .got #bought {
-  background: #eaf0fe;
+  background: #edf0f7;
 }
 #room .got #notify {
   background: var(--accent);
@@ -1997,7 +1997,7 @@ legend:focus {
 /* ── 캐주얼 손질: 알약 버튼, 사이를 띄운 둥근 조각, 점선 없음 ── */
 #room button,
 .btn {
-  border-radius: 999px;
+  border-radius: 18px;
   transition: transform 0.12s;
 }
 #room button:active,
@@ -2159,16 +2159,17 @@ legend:focus {
 #demobar .demowho button {
   border-radius: 999px;
 }
-/* 가격 카드: 남색 통판은 "지금 할 일" 단추에만 쓰고, 첫 카드는 옅은 노랑 판에 남색 알약 하나로 눈길을 잡는다 */
+/* 가격 카드: 남색 통판은 "지금 할 일" 단추에만 쓰고, 첫 카드는 옅은 보리색 판에 남색 단추 하나로 눈길을 잡는다 */
 .cmp a {
   padding: 14px 16px;
-  background: #fff3cf;
+  border-radius: 16px;
+  background: #fbf0d9;
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px #ecd27e;
+  box-shadow: inset 0 0 0 1px #e4cfab;
 }
 .cmp a em {
   padding: 7px 13px;
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--accent);
   color: #fff;
   font-size: 0.9375rem;
@@ -2178,7 +2179,7 @@ legend:focus {
 .got .cmp a {
   padding: 11px 16px;
   background: #f6f0e7;
-  box-shadow: inset 0 0 0 1.5px #e6d8be;
+  box-shadow: inset 0 0 0 1px #e8dfd0;
 }
 .cmp a + a em,
 .got .cmp a em {

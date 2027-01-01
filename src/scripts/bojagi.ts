@@ -170,7 +170,7 @@ export function createBojagi(cv: HTMLCanvasElement, colors: string[], opts: { t?
 }
 
 /** 네 묶음 색(몸과 잠, 입맛, 집안일, 나들이와 취향) 뒤에 옅은 조각들 */
-export const GROUP_COLORS = ['#7fcfa3', '#ffd25e', '#8ea6ea', '#f29aa5', '#fff8ea', '#2e4a7a', '#ffe9b0', '#c93f37', '#cfe9d9'];
+export const GROUP_COLORS = ['#9cc7a4', '#f0c869', '#9fb0d8', '#e3a3a0', '#fff8ea', '#344b70', '#ffe9b0', '#c93f37', '#cfe9d9'];
 /** WebGL이 없으면 미리 그려 둔 두 장(싼 것, 편 것)으로 대신한다. */
 export function mountBojagi(cv: HTMLCanvasElement, opts: { t?: number; hot?: number } = {}): Bojagi {
   const b = createBojagi(cv, GROUP_COLORS, opts);
